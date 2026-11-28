@@ -211,11 +211,11 @@ Version V3.2
 	"Adding Music to Appearance.",
 	"Increased the z-index for all menus and script objects so they are not overlapped by the game interface."
 
-Version = V3.1", date = "Oct 6
+Version = V3.1
 			
 	"Release Septus hub V3",
 				
-Version V3.2
+Version V3
 			
 	"Fixing menu bugs",
 	"Pre-release",
