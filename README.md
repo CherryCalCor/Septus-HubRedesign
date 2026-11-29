@@ -40,6 +40,5 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/CherryCalCor/Septus-H
 
 - [Functions](Functions.md)
 - [ChangelogEN](ChangelogEN.md)
-- [ChangelogRU](ChangelogRU.md)
 - [FAQ](FAQ.md)
 
