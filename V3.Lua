@@ -144,6 +144,8 @@ local App = {
 		CyberpunkColor = Color3.fromRGB(170, 60, 255),
 		Shader_SilentHill = false,
 		Shader_Halloween = false,
+		Shader_NewYear = false,
+		NewYearCfg = { Snow = 60, Garland = true, Fireworks = true },
 
 		AntiAFK = false,
 		Noclip = false,
@@ -164,6 +166,13 @@ local App = {
 
 		FakeLagSuspension = false,
 		FakeLagUsual = false,
+		FakeLagCfg = {
+			SpeedPct = 100, Animate = true, Walls = true, Jump = true,
+			Release = false, ReleaseEvery = 6, ReleaseHold = 0.25,
+			Mode = "Random", IntervalMin = 1, IntervalMax = 3, FreezeMin = 0.4, FreezeMax = 0.8,
+			Burst = 3, BurstGap = 0.15, Local = false,
+			Style = "In Place", CrawlSpeed = 3, CrawlEvery = 0.4, CrawlHold = 0.08, CrawlMax = 0, Mirror = true
+		},
 
 		FlingTarget = nil,
 		IsFlinging = false,
@@ -219,8 +228,8 @@ local Refs = App.Refs
 
 Lib.Conns = {}
 Lib.Version = {
-	Current = "3.9",
-	Display = "V3.9",
+	Current = "4.0",
+	Display = "V4.0",
 	Url = "https://raw.githubusercontent.com/CherryCalCor/Septus-HubRedesign/refs/heads/main/version.json",
 	Repo = "https://github.com/CherryCalCor/Septus-HubRedesign",
 	Status = "idle",
@@ -250,6 +259,7 @@ Lib.ChoiceControls = {}
 Lib.ConfigExtras = {}
 Lib.FontSelectors = {}
 Lib.BoundCorners = {}
+Lib.ProtectStats = { Fling = 0, Sit = 0, Void = 0, Stun = 0 }
 Lib.ImageTheme = {}
 Lib.ThemeHooks = {}
 
@@ -336,6 +346,106 @@ function Lib.Create(className, props)
 	if State.CurrentRegularFont and Lib.TextClasses[className] then Lib.StyleFont(inst) end
 	if props and props.Parent then inst.Parent = props.Parent end
 	return inst
+end
+
+Lib.CanvasBound = setmetatable({}, { __mode = "k" })
+
+function Lib.UIScaleOf(inst)
+	local scale = 1
+	while inst do
+		local ui = inst:FindFirstChildOfClass("UIScale")
+		if ui then scale *= ui.Scale end
+		inst = inst.Parent
+	end
+	return math.max(scale, 0.01)
+end
+
+function Lib.LayoutExtent(holder, scale)
+	scale = scale or Lib.UIScaleOf(holder)
+	local width, height = 0, 0
+	if holder:FindFirstChildWhichIsA("UIGridStyleLayout") then
+		local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
+		for _, child in ipairs(holder:GetChildren()) do
+			if child:IsA("GuiObject") and child.Visible then
+				local pos, size = child.AbsolutePosition, child.AbsoluteSize
+				x0, y0 = math.min(x0, pos.X), math.min(y0, pos.Y)
+				x1, y1 = math.max(x1, pos.X + size.X), math.max(y1, pos.Y + size.Y)
+			end
+		end
+		if x1 >= x0 then width, height = (x1 - x0) / scale, (y1 - y0) / scale end
+	else
+		for _, child in ipairs(holder:GetChildren()) do
+			if child:IsA("GuiObject") and child.Visible then
+				width = math.max(width, child.Position.X.Offset + child.AbsoluteSize.X / scale)
+				height = math.max(height, child.Position.Y.Offset + child.AbsoluteSize.Y / scale)
+			end
+		end
+	end
+	return width, height
+end
+
+function Lib.BindCanvas(scroll, extra, axis, after)
+	if Lib.CanvasBound[scroll] then return end
+	Lib.CanvasBound[scroll] = true
+	local auto = scroll.AutomaticCanvasSize
+	if auto ~= Enum.AutomaticSize.None then scroll.AutomaticCanvasSize = Enum.AutomaticSize.None end
+	local useX, useY
+	if axis then
+		useX, useY = axis:find("X") ~= nil, axis:find("Y") ~= nil
+	else
+		useX = auto == Enum.AutomaticSize.X or auto == Enum.AutomaticSize.XY
+		useY = auto ~= Enum.AutomaticSize.X
+	end
+	local pending = false
+	local function Apply()
+		pending = false
+		if not scroll.Parent then return end
+		local width, height = Lib.LayoutExtent(scroll)
+		local pad = scroll:FindFirstChildOfClass("UIPadding")
+		local padX = extra or (pad and pad.PaddingLeft.Offset + pad.PaddingRight.Offset) or 0
+		local padY = extra or (pad and pad.PaddingTop.Offset + pad.PaddingBottom.Offset) or 0
+		local current = scroll.CanvasSize
+		local x = useX and width + padX or current.X.Offset
+		local y = useY and height + padY or current.Y.Offset
+		if math.abs(current.X.Offset - x) > 0.5 or math.abs(current.Y.Offset - y) > 0.5 then
+			scroll.CanvasSize = UDim2.new(useX and 0 or current.X.Scale, x, useY and 0 or current.Y.Scale, y)
+		end
+		if after then after() end
+	end
+	local function Schedule()
+		if pending then return end
+		pending = true
+		task.defer(Apply)
+	end
+	local function Hook(child)
+		if child:IsA("UIGridStyleLayout") then
+			Lib.C(child:GetPropertyChangedSignal("AbsoluteContentSize"), Schedule)
+		elseif child:IsA("GuiObject") and not scroll:FindFirstChildWhichIsA("UIGridStyleLayout") then
+			Lib.C(child:GetPropertyChangedSignal("AbsoluteSize"), Schedule)
+			Lib.C(child:GetPropertyChangedSignal("Visible"), Schedule)
+			Lib.C(child:GetPropertyChangedSignal("Position"), Schedule)
+		end
+	end
+	for _, child in ipairs(scroll:GetChildren()) do Hook(child) end
+	Lib.C(scroll.ChildAdded, function(child)
+		Hook(child)
+		Schedule()
+	end)
+	Lib.C(scroll.ChildRemoved, Schedule)
+	Lib.C(scroll:GetPropertyChangedSignal("AbsoluteSize"), Schedule)
+	Schedule()
+end
+
+function Lib.WatchCanvases(root)
+	local function Check(inst)
+		if inst:IsA("ScrollingFrame") and inst.AutomaticCanvasSize ~= Enum.AutomaticSize.None and not Lib.CanvasBound[inst] then
+			Lib.BindCanvas(inst)
+		end
+	end
+	Lib.C(root.DescendantAdded, function(inst)
+		if inst:IsA("ScrollingFrame") then task.defer(Check, inst) end
+	end)
+	for _, inst in ipairs(root:GetDescendants()) do Check(inst) end
 end
 
 function Lib.Tween(obj, time, style, dir, props)
@@ -456,6 +566,7 @@ function Lib.Luma(color)
 end
 
 function Lib.ResolveTheme(index)
+	if index and index <= -100 then return Lib.Advent and Lib.Advent.ThemeSpec(-100 - index) end
 	if index == 0 then return Lib.HalloweenTheme end
 	if index == -1 then return Lib.WinterTheme end
 	if index == -2 then return Lib.GTATheme end
@@ -700,6 +811,10 @@ function Lib.ApplyTheme(spec, instant)
 
 	if Lib.SetGTADecor then
 		Lib.SetGTADecor(typeof(spec) == "table" and spec.GTA == true)
+	end
+
+	if Lib.SetAdventDecor then
+		Lib.SetAdventDecor(typeof(spec) == "table" and spec.Decor or nil)
 	end
 
 	if UI.Main then
@@ -1297,6 +1412,62 @@ do
 		["What's New"] = "Что нового",
 		["Projects"] = "Проекты",
 		["Projects made in Lua"] = "Проекты, созданные на Lua",
+		["Advent Calendar"] = "Адвент-календарь",
+		["Reworked the Advent Calendar: every claimed reward is now kept forever in its own section, with themes and colours in Settings > Appearance > Theme and badges, profile frames, avatar frames and cursor effects in Home > Account > Profile Decorations, so there is no need to switch back and forth to apply them."] = "Переработан адвент-календарь: каждая полученная награда теперь навсегда остаётся в своём разделе: темы и цвета в Настройки > Внешний вид > Тема, значки, рамки профиля, рамки аватара и эффекты курсора в Главная > Аккаунт > Украшения профиля, поэтому больше не нужно переключаться туда-сюда, чтобы их применить.",
+		["The six Advent themes are now full themes with their own decorations: a starry night with an aurora and snowy hills for Silent Night, candy stripes and spinning lollipops for Candy Cane, a pine garland and trees for Evergreen, icing, gumdrops and a gingerbread man for Gingerbread, swaying ornaments and warm bokeh for Christmas Eve, and streamers, confetti, sparkles and rising bubbles for New Year Gold."] = "Шесть адвент-тем стали полноценными темами со своими украшениями: звёздная ночь с северным сиянием и сугробами для «Тихой ночи», полосы и крутящиеся леденцы для «Леденца», еловая гирлянда и ёлки для «Вечнозелёной», глазурь, мармеладки и пряничный человечек для «Пряника», качающиеся шары и тёплое боке для «Рождественского сочельника», серпантин, конфетти, искры и поднимающиеся пузырьки для «Новогоднего золота».",
+		["Fixed the card highlight in Home > Account on hover: the outline was cut off on the outer edges of the cards and the same happened with the Profile Decorations card and the frames around your profile card and avatar."] = "Исправлена подсветка карточек в Главная > Аккаунт при наведении: обводка обрезалась по внешним краям карточек, то же происходило с карточкой украшений профиля и рамками вокруг карточки профиля и аватара.",
+		["Dec 1 - 31"] = "1 - 31 декабря",
+		["TEST MODE: all rewards unlocked"] = "ТЕСТ: все награды открыты",
+		["Next reward in"] = "До следующей награды",
+		["Event starts in"] = "До начала ивента",
+		["Event ends in"] = "До конца ивента",
+		["Event ended"] = "Ивент завершён",
+		["Rewards refresh every day at 12:00 MSK"] = "Награды обновляются каждый день в 12:00 по МСК",
+		["Not started"] = "Не начался",
+		["Finished"] = "Завершено",
+		["Unequip"] = "Снять",
+		["Missed"] = "Пропущено",
+		["Claimed"] = "Получено",
+		["Unlocked"] = "Открыто",
+		["Color"] = "Цвет",
+		["Badge"] = "Значок",
+		["Cursor Effect"] = "Эффект курсора",
+		["Profile Frame"] = "Рамка профиля",
+		["Avatar Frame"] = "Рамка аватарки",
+		["A festive menu theme. Applies its full palette to the whole interface."] = "Праздничная тема меню. Применяет всю палитру ко всему интерфейсу.",
+		["A festive colour tint built around a single colour for the whole interface."] = "Праздничный оттенок интерфейса, построенный вокруг одного цвета.",
+		["A badge shown on your profile card in Home > Account."] = "Значок, который отображается на карточке профиля в «Главная > Аккаунт».",
+		["A particle trail that follows your cursor. Works on devices with a mouse."] = "Шлейф из частиц, который следует за курсором. Работает на устройствах с мышью.",
+		["An animated frame around your profile card in Home > Account."] = "Анимированная рамка вокруг карточки профиля в «Главная > Аккаунт».",
+		["An animated ring around your avatar in Home > Account."] = "Анимированное кольцо вокруг аватарки в «Главная > Аккаунт».",
+		["Silent Night"] = "Тихая ночь",
+		["Candy Cane"] = "Леденец",
+		["Evergreen"] = "Вечнозелёная",
+		["Gingerbread"] = "Пряник",
+		["Christmas Eve"] = "Рождественский сочельник",
+		["New Year Gold"] = "Новогоднее золото",
+		["Holly Red"] = "Красный падуб",
+		["Pine"] = "Сосна",
+		["Amethyst"] = "Аметист",
+		["Snowflake"] = "Снежинка",
+		["Snowman"] = "Снеговик",
+		["Gold Star"] = "Золотая звезда",
+		["Ice Crystal"] = "Ледяной кристалл",
+		["Snow Trail"] = "Снежный след",
+		["Star Dust"] = "Звёздная пыль",
+		["Candy Sparks"] = "Конфетные искры",
+		["Aurora Mist"] = "Дымка северного сияния",
+		["Gift Confetti"] = "Подарочное конфетти",
+		["Peppermint Stripes"] = "Мятные полоски",
+		["Northern Lights"] = "Северное сияние",
+		["Golden Garland"] = "Золотая гирлянда",
+		["Frozen Edge"] = "Ледяная кромка",
+		["Pine Boughs"] = "Еловые ветви",
+		["Snow Ring"] = "Снежное кольцо",
+		["Festive Wreath"] = "Праздничный венок",
+		["Golden Halo"] = "Золотой нимб",
+		["Bulb Lights"] = "Огоньки гирлянды",
+		["Frost Pulse"] = "Ледяной пульс",
 		["Utility"] = "Утилита",
 		["Try it"] = "Попробовать",
 		["Show less"] = "Свернуть",
@@ -1384,6 +1555,13 @@ do
 		["Wear"] = "Надеть",
 		["Take off"] = "Снять",
 		["Try on"] = "Примерить",
+		["Preview"] = "Предпросмотр",
+		["Unable to load the avatar"] = "Не удалось загрузить аватар",
+		["Could not load this animation"] = "Не удалось загрузить анимацию",
+		["Loading animation..."] = "Загрузка анимации...",
+		["This avatar cannot play animations"] = "Этот аватар не может проигрывать анимации",
+		["Adding Preview for emotes: a Preview button on every emote and animation pack card opens a window with your avatar playing it on a loop, can be rotated by dragging and has a Play button to run it on your character; animation packs get buttons to switch between idle, walk, run and other animations."] = "Добавлен предпросмотр эмоций: кнопка «Предпросмотр» на каждой карточке эмоции и набора анимаций открывает окно с вашим аватаром, который зациклено проигрывает анимацию; его можно вращать перетаскиванием, а кнопка «Play» запускает анимацию на вашем персонаже; у наборов анимаций есть кнопки переключения между idle, walk, run и другими анимациями.",
+		["Fixed the accessory Try on window failing with an avatar loading error: if the current character cannot be copied, the preview now builds the avatar from your Roblox outfit."] = "Исправлено: окно примерки аксессуаров выдавало ошибку загрузки аватара; если текущего персонажа не удаётся скопировать, предпросмотр теперь собирает аватар из вашего образа Roblox.",
 		["Failed to load accessories"] = "Не удалось загрузить аксессуары",
 		["Drag to rotate"] = "Перетащите, чтобы повернуть",
 		["Unable to copy the current avatar"] = "Не удалось скопировать текущий аватар",
@@ -2741,6 +2919,292 @@ do
 		["Unexpected result"] = "Неожиданный результат",
 		["Report copied to the clipboard."] = "Отчёт скопирован в буфер обмена.",
 		["Clipboard is unavailable"] = "Буфер обмена недоступен",
+		["Adding Players Hub: a new Players tab in Features that gathers everything about other players in one place, including everything that used to be spread across Stalk, Fling and Bring."] = "Добавлен Players Hub: новая вкладка Players в Features, где собрано всё про других игроков, в том числе всё, что раньше было разбросано по Stalk, Fling и Bring.",
+		["The player list shows everyone in the server with an avatar, ping, equipped tool and tags, has a search field and keeps blacklisted and watched players at the top."] = "Список игроков показывает всех на сервере с аватаром, пингом, инструментом в руках и метками, имеет поле поиска и держит игроков из чёрного списка и слежки вверху.",
+		["Selecting a player opens their card: a large avatar, display name, username, user ID, ping, account age and the list of their tools."] = "При выборе игрока открывается его карточка: большой аватар, отображаемое имя, ник, ID, пинг, возраст аккаунта и список его инструментов.",
+		["Adding Spectate: view the world through the selected player's camera and switch to another player instantly by choosing them in the list."] = "Добавлен Spectate: наблюдайте за миром глазами выбранного игрока и мгновенно переключайтесь на другого, выбрав его в списке.",
+		["Follow replaces Stalk: it keeps you at an adjustable offset from the selected player and no longer takes over the camera, so it can be combined with Spectate."] = "Follow заменяет Stalk: он удерживает вас на настраиваемом смещении от выбранного игрока и больше не забирает камеру, поэтому его можно сочетать со Spectate.",
+		["Fling and Bring Parts moved from Funny into Players Hub and now act on the selected player, and Teleport To Player was added next to them."] = "Fling и Bring Parts перенесены из Funny в Players Hub и теперь работают с выбранным игроком, а рядом добавлен Teleport To Player.",
+		["Adding notes for every player: they are saved to a file, shown as a tag in the list and restored when the player joins again."] = "Добавлены заметки для каждого игрока: они сохраняются в файл, показываются меткой в списке и возвращаются, когда игрок заходит снова.",
+		["Adding the blacklist and the watchlist: mark players from their card or add them by username even when they are offline, and manage everyone in the Saved Players list."] = "Добавлены чёрный список и список слежки: отмечайте игроков из их карточки или добавляйте по нику, даже когда они не в сети, и управляйте всеми в списке сохранённых игроков.",
+		["Adding alerts: join and leave notifications with the player's avatar for watched players, a separate warning for blacklisted players, a notice if one is already in the server and an optional mode for everyone."] = "Добавлены оповещения: уведомления о входе и выходе с аватаром игрока для тех, за кем вы следите, отдельное предупреждение для игроков из чёрного списка, уведомление, если такой уже на сервере, и необязательный режим для всех.",
+		["Notes, blacklist, watchlist and alert settings are saved to SeptusHub/PlayersHub.json."] = "Заметки, чёрный список, список слежки и настройки оповещений сохраняются в SeptusHub/PlayersHub.json.",
+		["Roblox does not give the client the ping of other players, so it is read from the game when the game shares it and shows N/A otherwise; tools from a backpack are listed only when the game makes them visible."] = "Roblox не передаёт клиенту пинг других игроков, поэтому он берётся из игры, если она его раскрывает, иначе показывается N/A; инструменты из рюкзака отображаются, только если игра делает их видимыми.",
+		["Removed the Stalk Mode, Fling Target and Bring Parts groups from Funny."] = "Группы Stalk Mode, Fling Target и Bring Parts удалены из Funny.",
+		["Redesigned the Movement tab into a single character control panel: a live speed card with a speed graph, a speed bar, your current state and your walk, jump and fly values, then a large Fly card that glows while you fly and grouped cards for walking, ghost modes and Fake Lag."] = "Вкладка Movement переработана в единую панель управления персонажем: карточка живой скорости с графиком и шкалой, текущим состоянием и значениями ходьбы, прыжка и полёта, затем крупная карточка Fly, которая светится во время полёта, и сгруппированные карточки ходьбы, призрачных режимов и Fake Lag.",
+		["Noclip and Invisibility moved from Misc into Movement, Fake Lag moved there from Funny and the empty Funny tab was removed; the rest of Misc is now called Session."] = "Noclip и Invisibility перенесены из Misc в Movement, Fake Lag перенесён туда из Funny, а пустая вкладка Funny удалена; оставшаяся часть Misc теперь называется «Сессия».",
+		["Every Movement function got a mini-icon that lights up when it is on, and the Fly toggle became a large card with a bigger switch."] = "Каждая функция в Movement получила мини-иконку, которая загорается при включении, а переключатель Fly стал крупной карточкой с увеличенным тумблером.",
+		["Adding the New Year Magic shader: a deep blue winter night with soft fog, glowing bloom, falling snow around the camera, drifting glints, a twinkling garland across the top of the screen and occasional fireworks, with settings for the amount of snow, the garland and the fireworks."] = "Добавлен шейдер «Новогодняя магия»: глубокая синяя зимняя ночь с мягким туманом, свечением, снегом вокруг камеры, плывущими бликами, мерцающей гирляндой вдоль верха экрана и редкими салютами; можно настроить количество снега, гирлянду и салюты.",
+		["Reworked Complete Suspension in Fake Lag: others now see your character running in place with a running animation while you really move, it follows your current WalkSpeed so sprinting on Shift no longer breaks it, and it stays on until you turn it off."] = "Переработан Complete Suspension в Fake Lag: остальные видят, что персонаж бежит на месте с анимацией бега, пока вы реально двигаетесь; функция следует текущему WalkSpeed, поэтому бег на Shift её больше не ломает, и она работает, пока вы её не выключите.",
+		["Adding Complete Suspension settings: movement speed, running animation, wall collision, jumping and Auto Release that briefly shows your real position to others."] = "Добавлены настройки Complete Suspension: скорость движения, анимация бега, столкновение со стенами, прыжок и Auto Release, который ненадолго показывает остальным вашу настоящую позицию.",
+		["Adding Usual Lag settings: Fixed, Random and Burst modes, how often it freezes, how long each freeze lasts, how many freezes come in a burst, the gap between them and an option to keep moving while frozen."] = "Добавлены настройки Usual Lag: режимы Fixed, Random и Burst, как часто он замирает, как долго длится каждая заморозка, сколько заморозок в серии, пауза между ними и возможность двигаться во время заморозки.",
+		["Fixing scrolling and card sizes on the mobile version: every page, list and the What's New and Update Log cards now take the menu scale into account, so all features, servers, configs and release notes can be reached."] = "Исправлены скролл и размеры карточек в мобильной версии: все страницы, списки, а также карточки What's New и Update Log теперь учитывают масштаб меню, и до всех функций, серверов, конфигов и пунктов обновлений можно долистать.",
+		["Adding the Slow Crawl style to Complete Suspension: others see your character running very slowly forward, as if the connection is weak or the game is lagging, while you really move at full speed; the old run in place mode stays as the In Place style, and Crawl Speed, Crawl Update, Crawl Send Time and Max Lag Distance can be adjusted."] = "Добавлен стиль Slow Crawl для Complete Suspension: остальные видят, как ваш персонаж очень медленно бежит вперёд, будто у вас слабый интернет или игра лагает, пока вы реально двигаетесь с обычной скоростью; прежний бег на месте остался как стиль In Place, а скорость, частоту обновления, время отправки и максимальную дистанцию отставания можно настроить.",
+		["Adding Favorites: every function in Features now has a star, and starred functions appear in the new Favorites tab at the top with quick switches, a search field and their binds; favorites are saved to SeptusHub_Favorites.json."] = "Добавлено Избранное: у каждой функции в Features появилась звёздочка, а отмеченные функции собираются во вкладке Favorites сверху с быстрыми переключателями, поиском и их биндами; избранное сохраняется в SeptusHub_Favorites.json.",
+		["Favorites"] = "Избранное",
+		["Quick Access"] = "Быстрый доступ",
+		["Search favorites"] = "Поиск по избранному",
+		["No favorites yet. Tap the star on any function to add it here."] = "Пока пусто. Нажмите на звёздочку у любой функции, чтобы добавить её сюда.",
+		["No favorites match your search."] = "В избранном ничего не найдено.",
+		["Added to Favorites"] = "Добавлено в избранное",
+		["Removed from Favorites"] = "Убрано из избранного",
+		["Suspension Style"] = "Стиль заморозки",
+		["In Place"] = "На месте",
+		["Slow Crawl"] = "Медленный бег",
+		["Crawl Speed"] = "Скорость медленного бега",
+		["How slowly others see you move forward, in studs per second"] = "Насколько медленно остальные видят ваше движение вперёд, в стадах в секунду",
+		["Crawl Update"] = "Частота обновления",
+		["Seconds between the moments your slow position is sent to others"] = "Секунды между отправками вашей медленной позиции остальным",
+		["Crawl Send Time"] = "Время отправки",
+		["How long each update is sent, raise it if others do not see you move"] = "Как долго отправляется каждое обновление, увеличьте, если остальные не видят движения",
+		["Max Lag Distance"] = "Макс. дистанция отставания",
+		["Largest gap between you and your slow copy, 0 means no limit"] = "Наибольший разрыв между вами и вашей медленной копией, 0 — без ограничения",
+		["New Year Magic"] = "Новогодняя магия",
+		["Winter night, falling snow, a twinkling garland & fireworks"] = "Зимняя ночь, падающий снег, мерцающая гирлянда и салюты",
+		["Snow Amount"] = "Количество снега",
+		["How much snow falls around you"] = "Сколько снега падает вокруг",
+		["Garland"] = "Гирлянда",
+		["Twinkling lights across the top of the screen"] = "Мерцающие огоньки вдоль верха экрана",
+		["Fireworks"] = "Салюты",
+		["Occasional fireworks over the screen"] = "Редкие салюты на экране",
+		["Complete Suspension Settings"] = "Настройки полной заморозки",
+		["Self View"] = "Свой вид",
+		["Show Fake Copy"] = "Показывать копию",
+		["Shows a translucent copy of your character where and how others see you"] = "Показывает полупрозрачную копию вашего персонажа там и так, как его видят остальные",
+		["Safe"] = "Безопасная",
+		["Safe ✓"] = "Безопасная ✓",
+		["Safe point saved"] = "Безопасная точка сохранена",
+		["Marked as safe point"] = "Отмечена как безопасная",
+		["Safe mark removed"] = "Отметка безопасной точки снята",
+		["Save Safe Waypoint"] = "Сохранить безопасную точку",
+		["Saves your current position as a safe point for Anti Void"] = "Сохраняет текущую позицию как безопасную точку для Анти-бездны",
+		["Adding safe points to Waypoints in Features > Teleport: mark any point as Safe or save a new one with the Save Safe Waypoint bind, and Anti Void returns you to the nearest safe point instead of your last position; a point in the list also teleports you when you click its name."] = "Добавлены безопасные точки в Features > Teleport: отметьте любую точку как Safe или сохраните новую биндом «Сохранить безопасную точку», и Анти-бездна вернёт вас к ближайшей безопасной точке вместо последней позиции; клик по названию точки в списке тоже телепортирует.",
+		["Complete Suspension now shows you a translucent copy of your character exactly where and how other players see it; it can be turned off with Show Fake Copy in its settings."] = "Полная заморозка теперь показывает вам полупрозрачную копию вашего персонажа ровно там и так, как его видят другие игроки; её можно отключить переключателем «Показывать копию» в настройках.",
+		["Usual Lag Settings"] = "Настройки обычного лага",
+		["Others see you running in place while you really move"] = "Остальные видят, что вы бежите на месте, пока вы реально двигаетесь",
+		["Simulates ping spikes: you freeze for others at set moments"] = "Имитирует скачки пинга: для остальных вы замираете в нужные моменты",
+		["Fake Speed"] = "Скорость движения",
+		["Speed of your real movement while frozen, in percent of WalkSpeed"] = "Скорость реального движения при заморозке в процентах от WalkSpeed",
+		["Run Animation"] = "Анимация бега",
+		["Others see you run in place instead of standing still"] = "Остальные видят бег на месте вместо стояния",
+		["Wall Collision"] = "Столкновение со стенами",
+		["Stops you at walls and slides along them"] = "Останавливает у стен и скользит вдоль них",
+		["Allow Jump"] = "Разрешить прыжок",
+		["Lets you jump while frozen"] = "Позволяет прыгать во время заморозки",
+		["Auto Release"] = "Авто-отпускание",
+		["Briefly unfreezes so others see you snap to your real position"] = "Ненадолго размораживает, и остальные видят, как вы перескакиваете в реальную позицию",
+		["Release Interval"] = "Интервал отпускания",
+		["Seconds between releases"] = "Секунд между отпусканиями",
+		["Release Duration"] = "Длительность отпускания",
+		["How long each release lasts"] = "Сколько длится каждое отпускание",
+		["Pattern"] = "Паттерн",
+		["Lag Mode"] = "Режим лага",
+		["Fixed"] = "Фиксированный",
+		["Random"] = "Случайный",
+		["Interval Min"] = "Интервал мин.",
+		["Seconds between freezes, the fixed interval in Fixed mode"] = "Секунд между заморозками, в режиме Fixed это точный интервал",
+		["Interval Max"] = "Интервал макс.",
+		["Longest wait between freezes"] = "Самая долгая пауза между заморозками",
+		["Freeze Min"] = "Заморозка мин.",
+		["How long a freeze lasts, the fixed length in Fixed mode"] = "Сколько длится заморозка, в режиме Fixed это точная длина",
+		["Freeze Max"] = "Заморозка макс.",
+		["Longest freeze"] = "Самая долгая заморозка",
+		["Burst Count"] = "Заморозок в серии",
+		["Freezes in a row in Burst mode"] = "Заморозок подряд в режиме Burst",
+		["Burst Gap"] = "Пауза в серии",
+		["Seconds of free movement between freezes in a burst"] = "Секунд свободного движения между заморозками в серии",
+		["Move While Frozen"] = "Двигаться при заморозке",
+		["Keep moving locally while frozen, others see you snap forward"] = "Вы продолжаете двигаться, а остальные видят рывок вперёд",
+		["LIVE SPEED"] = "СКОРОСТЬ СЕЙЧАС",
+		["studs/s"] = "стадов/с",
+		["Standing"] = "Стоит",
+		["Moving"] = "Движется",
+		["In air"] = "В воздухе",
+		["Flying"] = "Летит",
+		["Seated"] = "Сидит",
+		["Frozen"] = "Заморожен",
+		["Swimming"] = "Плывёт",
+		["Climbing"] = "Лезет",
+		["No character"] = "Нет персонажа",
+		["Flight"] = "Полёт",
+		["Walk & Jump"] = "Ходьба и прыжок",
+		["Ghost"] = "Призрак",
+		["Session"] = "Сессия",
+		["Protection"] = "Защита",
+		["active"] = "активно",
+		["Unprotected"] = "Без защиты",
+		["Partial"] = "Частично",
+		["Fortified"] = "Полная защита",
+		["Enable all"] = "Включить все",
+		["Disable all"] = "Выключить все",
+		["VELOCITY"] = "СКОРОСТЬ",
+		["STOPPED"] = "ОТРАЖЕНО",
+		["Physics"] = "Физика",
+		["Control"] = "Управление",
+		["Void"] = "Бездна",
+		["Stun"] = "Стан",
+		["Ragdoll"] = "Рэгдолл",
+		["Redesigned the Protect tab: a protection card with a shield that lights up, a status (Unprotected, Partial or Fortified), an Enable all button, five quick switches for every protection and a live velocity bar that turns red when it gets close to the Anti Fling limit."] = "Вкладка Protect переработана: карточка защиты со щитом, который загорается, статусом (Без защиты, Частично или Полная защита), кнопкой «Включить все», пятью быстрыми переключателями для каждой защиты и живой шкалой скорости, которая краснеет рядом с лимитом Anti Fling.",
+		["Protect now counts how many times each protection stepped in, and its functions are grouped into Physics and Control cards that glow while something in them is on, with a mini-icon on every function."] = "Protect теперь считает, сколько раз сработала каждая защита, а функции сгруппированы в карточки «Физика» и «Управление», которые светятся, пока в них что-то включено, и у каждой функции есть мини-иконка.",
+		["Player List"] = "Список игроков",
+		["Search players"] = "Поиск игроков",
+		["Select a player from the list"] = "Выберите игрока из списка",
+		["Selected Player"] = "Выбранный игрок",
+		["PING"] = "ПИНГ",
+		["AGE"] = "ВОЗРАСТ",
+		["TOOLS"] = "ИНСТРУМЕНТЫ",
+		["Notes about this player"] = "Заметки об этом игроке",
+		["BLOCKED"] = "В ЧС",
+		["WATCH"] = "СЛЕЖКА",
+		["NOTE"] = "ЗАМЕТКА",
+		["Player Actions"] = "Действия с игроком",
+		["Spectate Player"] = "Наблюдать за игроком",
+		["Views the world through the selected player's camera"] = "Показывает мир глазами выбранного игрока",
+		["Follow Player"] = "Следовать за игроком",
+		["Locks your position relative to the selected player"] = "Фиксирует вашу позицию относительно выбранного игрока",
+		["Teleport To Player"] = "Телепорт к игроку",
+		["Adding the Camera tab in Features with Freecam: fly the camera with WASD, Q and E, hold the right mouse button to look, use Shift to speed up and Z and X to zoom, with adjustable speed, sensitivity, smoothness, FOV and roll and on-screen controls on mobile."] = "Добавлена вкладка Camera в Features с Freecam: камера летает на WASD, Q и E, правая кнопка мыши включает обзор, Shift ускоряет, Z и X меняют приближение; настраиваются скорость, чувствительность, плавность, FOV и наклон, на телефоне есть экранные кнопки.",
+		["Adding camera paths: save keyframes from the current view, edit their timing, scrub the timeline to preview, and play them along a smooth spline with Smooth, Linear or Keyframes easing, looping and a route preview in the world."] = "Добавлены пути камеры: ключевые кадры сохраняются из текущего вида, их время редактируется, таймлайн позволяет просматривать путь, а воспроизведение идёт по плавной кривой с easing Smooth, Linear или Keyframes, зацикливанием и показом маршрута в мире.",
+		["Adding Cinematic Mode for recording video: it hides the hub, the Roblox interface, the game's own interface, player names and the cursor, adds letterbox bars, a start countdown, optional auto-play of the path and an exit key you can change."] = "Добавлен Cinematic Mode для записи видео: он скрывает хаб, интерфейс Roblox, интерфейс игры, ники игроков и курсор, добавляет чёрные полосы, обратный отсчёт, автозапуск пути и настраиваемую клавишу выхода.",
+		["Camera paths can be saved by name and loaded later; paths and camera settings are stored in SeptusHub/CameraPaths.json."] = "Пути камеры можно сохранять под именем и загружать позже; пути и настройки камеры хранятся в SeptusHub/CameraPaths.json.",
+		["The Command Palette is now a Command Bar: press ; or Ctrl + K and type commands such as ;tp name, ;rejoin, ;fly 80, ;speed 100, ;spectate name, ;toggle feature and ;path play, with live suggestions and Tab completion."] = "Палитра команд стала Command Bar: нажмите ; или Ctrl + K и вводите команды вроде ;tp ник, ;rejoin, ;fly 80, ;speed 100, ;spectate ник, ;toggle функция и ;path play с подсказками на лету и автодополнением по Tab.",
+		["Adding custom aliases: ;alias name command creates your own command, commands can be chained with &&, and aliases can be managed in QoL and are saved to SeptusHub/Commands.json."] = "Добавлены свои алиасы: ;alias имя команда создаёт собственную команду, команды можно объединять через &&, а алиасами можно управлять в QoL; они сохраняются в SeptusHub/Commands.json.",
+		["Camera"] = "Камера",
+		["Freecam"] = "Свободная камера",
+		["Camera Path"] = "Путь камеры",
+		["Saved Paths"] = "Сохранённые пути",
+		["Cinematic Mode"] = "Режим кино",
+		["Command Bar"] = "Командная строка",
+		["WASD move, Q/E down and up, hold right mouse to look"] = "WASD — движение, Q/E — вниз и вверх, правая кнопка мыши — обзор",
+		["Freecam Speed"] = "Скорость Freecam",
+		["Flight speed, the mouse wheel changes it too"] = "Скорость полёта, меняется и колесом мыши",
+		["Freecam Sensitivity"] = "Чувствительность Freecam",
+		["Mouse and touch look sensitivity"] = "Чувствительность мыши и касаний",
+		["Freecam Smoothness"] = "Плавность Freecam",
+		["Inertia of movement and rotation"] = "Инерция движения и поворота",
+		["Freecam FOV"] = "FOV Freecam",
+		["Field of view, Z and X change it"] = "Угол обзора, меняется клавишами Z и X",
+		["Freecam Roll"] = "Наклон Freecam",
+		["Camera tilt for dutch angle shots"] = "Наклон камеры для голландского угла",
+		["Freeze Character"] = "Заморозить персонажа",
+		["Keeps your character still while the camera is free"] = "Персонаж стоит на месте, пока камера свободна",
+		["Add Keyframe"] = "Добавить кадр",
+		["Pause"] = "Пауза",
+		["Resume"] = "Далее",
+		["Set"] = "Обновить",
+		["No keyframes yet. Turn on Freecam, pick a view and press Add Keyframe."] = "Ключевых кадров пока нет. Включите Freecam, выберите вид и нажмите «Добавить кадр».",
+		["Keyframe Spacing"] = "Интервал кадров",
+		["Default seconds between new keyframes"] = "Секунды между новыми ключевыми кадрами по умолчанию",
+		["Path Easing"] = "Плавность пути",
+		["Linear"] = "Линейно",
+		["Keyframes"] = "По кадрам",
+		["Smooth Curve"] = "Гладкая кривая",
+		["Passes through keyframes along a smooth spline"] = "Проходит через кадры по плавной кривой",
+		["Loop Path"] = "Зациклить путь",
+		["Restarts the path when it reaches the end"] = "Запускает путь заново, когда он заканчивается",
+		["Show Path In World"] = "Показывать путь в мире",
+		["Draws keyframes and the route while you edit"] = "Рисует кадры и маршрут во время редактирования",
+		["Path name"] = "Имя пути",
+		["Save Path"] = "Сохранить путь",
+		["No saved paths yet."] = "Сохранённых путей пока нет.",
+		["Hides the interface so you can record clean video"] = "Скрывает интерфейс для записи чистого видео",
+		["Hide Septus UI"] = "Скрыть интерфейс Septus",
+		["Hides the hub window, island and notifications"] = "Скрывает окно хаба, остров и уведомления",
+		["Hide Roblox UI"] = "Скрыть интерфейс Roblox",
+		["Hides chat, player list, backpack, health and the top bar"] = "Скрывает чат, список игроков, инвентарь, здоровье и верхнюю панель",
+		["Hide Game UI"] = "Скрыть интерфейс игры",
+		["Turns off the game's own interface while recording"] = "Отключает собственный интерфейс игры на время записи",
+		["Hide Player Names"] = "Скрыть ники игроков",
+		["Removes name tags and health bars above characters"] = "Убирает ники и полоски здоровья над персонажами",
+		["Hide Cursor"] = "Скрыть курсор",
+		["Hides the mouse cursor"] = "Скрывает курсор мыши",
+		["Letterbox"] = "Чёрные полосы",
+		["Auto-Play Path"] = "Автозапуск пути",
+		["Starts the camera path when Cinematic Mode turns on"] = "Запускает путь камеры при включении режима кино",
+		["Start Delay"] = "Задержка старта",
+		["Countdown before the path starts"] = "Обратный отсчёт перед стартом пути",
+		["Exit When Path Ends"] = "Выйти после пути",
+		["Leaves Cinematic Mode after the path finishes"] = "Выходит из режима кино, когда путь закончился",
+		["Show Exit Hint"] = "Показывать подсказку выхода",
+		["Shows the exit key for a few seconds when recording starts"] = "Показывает клавишу выхода на несколько секунд при старте",
+		["Exit Key"] = "Клавиша выхода",
+		["Press this key to leave Cinematic Mode"] = "Нажмите эту клавишу, чтобы выйти из режима кино",
+		["Open Command Bar With ;"] = "Открывать строку по ;",
+		["Press the semicolon key to open the bar in command mode"] = "Клавиша «;» открывает строку в режиме команд",
+		["Add Alias"] = "Добавить алиас",
+		["No aliases yet. Chain commands with &&, then run them as ;name."] = "Алиасов пока нет. Объединяйте команды через &&, затем запускайте как ;имя.",
+		["Camera: Add Keyframe"] = "Камера: добавить кадр",
+		["Adds a keyframe at the current camera view"] = "Добавляет ключевой кадр в текущем виде камеры",
+		["Camera: Play / Pause Path"] = "Камера: путь играть / пауза",
+		["Starts, pauses or resumes the camera path"] = "Запускает, ставит на паузу или продолжает путь камеры",
+		["Camera: Stop Path"] = "Камера: остановить путь",
+		["Stops the camera path"] = "Останавливает путь камеры",
+		["Opens the command bar in command mode"] = "Открывает командную строку в режиме команд",
+		["↑↓ navigate     ↵ select     tab complete     ; commands     esc close"] = "↑↓ выбор     ↵ принять     tab дополнить     ; команды     esc закрыть",
+		["Command"] = "Команда",
+		["Teleport to a player or coordinates"] = "Телепорт к игроку или по координатам",
+		["Rejoin the current server"] = "Перезайти на текущий сервер",
+		["Switch to another server"] = "Перейти на другой сервер",
+		["Toggle flight or set its speed"] = "Включить полёт или задать скорость",
+		["Turn flight off"] = "Выключить полёт",
+		["Set the walk speed"] = "Задать скорость ходьбы",
+		["Set the jump power"] = "Задать силу прыжка",
+		["Set the camera field of view"] = "Задать угол обзора камеры",
+		["Toggle Box ESP"] = "Переключить Box ESP",
+		["Toggle FullBright"] = "Переключить FullBright",
+		["Toggle Anti-AFK"] = "Переключить Anti-AFK",
+		["Toggle Boost FPS"] = "Переключить Boost FPS",
+		["Toggle any feature"] = "Переключить любую функцию",
+		["Turn a feature on"] = "Включить функцию",
+		["Turn a feature off"] = "Выключить функцию",
+		["Spectate a player"] = "Наблюдать за игроком",
+		["Stop spectating"] = "Прекратить наблюдение",
+		["Follow a player"] = "Следовать за игроком",
+		["Stop following"] = "Прекратить следование",
+		["Respawn your character"] = "Возродить персонажа",
+		["Go to, save or delete a waypoint"] = "Перейти к точке, сохранить или удалить её",
+		["Toggle Freecam"] = "Переключить Freecam",
+		["Toggle Cinematic Mode"] = "Переключить режим кино",
+		["Control the camera path"] = "Управлять путём камеры",
+		["Change the interface language"] = "Сменить язык интерфейса",
+		["Create a custom alias"] = "Создать свой алиас",
+		["Delete a custom alias"] = "Удалить свой алиас",
+		["Moves your character next to the selected player"] = "Перемещает персонажа к выбранному игроку",
+		["Fling Player"] = "Бросить игрока",
+		["Applies high-speed rotational thrust against the selected player"] = "Применяет скоростную вращающую тягу к выбранному игроку",
+		["Pulls unanchored physics parts to the selected player"] = "Притягивает незакреплённые физические детали к выбранному игроку",
+		["Watch Player"] = "Следить за игроком",
+		["Alerts you when this player joins or leaves"] = "Оповещает, когда этот игрок заходит или выходит",
+		["Blacklist Player"] = "В чёрный список",
+		["Marks this player and warns you when they join"] = "Отмечает игрока и предупреждает, когда он заходит",
+		["Follow Settings"] = "Настройки слежения",
+		["Follow Offset X"] = "Смещение слежения X",
+		["Follow Offset Y"] = "Смещение слежения Y",
+		["Follow Offset Z"] = "Смещение слежения Z",
+		["Sideways distance from the selected player"] = "Расстояние вбок от выбранного игрока",
+		["Height above or below the selected player"] = "Высота над выбранным игроком или под ним",
+		["Distance behind the selected player, negative is in front"] = "Расстояние позади выбранного игрока, отрицательное значение — впереди",
+		["Lock Movement While Following"] = "Блокировать движение при слежении",
+		["Anchors your character in place while following"] = "Закрепляет вашего персонажа на месте во время слежения",
+		["Alerts"] = "Оповещения",
+		["Join & Leave Alerts"] = "Оповещения о входе и выходе",
+		["Notifies when watched or blacklisted players join or leave"] = "Уведомляет, когда игроки из слежки или чёрного списка заходят или выходят",
+		["Alert For Everyone"] = "Оповещать обо всех",
+		["Notifies about every player joining or leaving the server"] = "Уведомляет о каждом игроке, который заходит или выходит",
+		["Saved Players"] = "Сохранённые игроки",
+		["Username to add"] = "Ник для добавления",
+		["Block"] = "В ЧС",
+		["Watch"] = "Слежка",
+		["No saved players yet"] = "Пока нет сохранённых игроков",
+		["Select a player first"] = "Сначала выберите игрока",
+		["Player not found"] = "Игрок не найден",
+		["Added to blacklist"] = "Добавлен в чёрный список",
+		["Added to watchlist"] = "Добавлен в список слежки",
+		["Watched Player Joined"] = "Отслеживаемый игрок зашёл",
+		["Watched Player Left"] = "Отслеживаемый игрок вышел",
+		["Blacklisted Player Joined"] = "Игрок из чёрного списка зашёл",
+		["Blacklisted Player Left"] = "Игрок из чёрного списка вышел",
+		["Blacklisted Player In Server"] = "Игрок из чёрного списка на сервере",
 	}
 	local Prefixes = {
 		{ "Testing ", "Тестирование " },
@@ -2800,6 +3264,7 @@ do
 	}
 	local Months = { Jan = "янв", Feb = "фев", Mar = "мар", Apr = "апр", May = "мая", Jun = "июн", Jul = "июл", Aug = "авг", Sep = "сен", Oct = "окт", Nov = "ноя", Dec = "дек" }
 	local Rules = {
+		{ "^Walk (%S+) | Jump (%S+) | Fly (%S+)$", "Ходьба %1 | Прыжок %2 | Полёт %3" },
 		{ "^(%d+) results$", "Результатов: %1" },
 		{ "^(.+)  \u{00B7}  (%d+)%% passed$", "%1  \u{00B7}  пройдено %2%%" },
 		{ "^Passed (%d+)  \u{00B7}  Failed (%d+)  \u{00B7}  Skipped (%d+)$", "Пройдено %1  \u{00B7}  Ошибок %2  \u{00B7}  Пропущено %3" },
@@ -2830,6 +3295,11 @@ do
 		{ "^(%d+) Players$", "%1 игроков" },
 		{ "^Received (%d+) argument%(s%) via (.+)$", "Получено аргументов: %1 через %2" },
 		{ "^Sent (%d+) argument%(s%) to (.-) through (.+)$", "Отправлено аргументов: %1 в %2 через %3" },
+		{ "^Day (%d+) / (%d+)$", "День %1 / %2" },
+		{ "^Day (%d+)$", "День %1" },
+		{ "^Collected (%d+) / (%d+)$", "Собрано: %1 / %2" },
+		{ "^Day (%d+) reward claimed!$", "Награда за день %1 получена!" },
+		{ "^(%d+)d (%d+:%d+:%d+)$", "%1д %2" },
 		{ "^Auto%-load for (.-): (.+)$", "Автозагрузка для %1: %2" }
 	}
 	local Orig = setmetatable({}, { __mode = "k" })
@@ -4775,6 +5245,7 @@ UI.Screen = Lib.Create("ScreenGui", {
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	DisplayOrder = 2147483647
 })
+Lib.WatchCanvases(UI.Screen)
 
 function Lib.MountGui(gui)
 	if syn and syn.protect_gui then pcall(syn.protect_gui, gui) end
@@ -5075,6 +5546,573 @@ do
 				end
 			end)
 		end
+	end
+end
+
+do
+	local Tweens, C3, Circle, Anchor = Services.Tween, Color3.fromRGB, UDim.new(1, 0), Vector2.new(0.5, 0.5)
+	local Sine, Linear, InOut, Out = Enum.EasingStyle.Sine, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, Enum.EasingDirection.Out
+	local Quad = Enum.EasingStyle.Quad
+	local White = Color3.new(1, 1, 1)
+
+	local function Bands(colors, count)
+		local points = {}
+		for i = 1, count do
+			local color = colors[(i - 1) % #colors + 1]
+			points[#points + 1] = ColorSequenceKeypoint.new((i - 1) / count, color)
+			points[#points + 1] = ColorSequenceKeypoint.new(i == count and 1 or i / count - 0.0001, color)
+		end
+		return ColorSequence.new(points)
+	end
+
+	local function Scene(parent, seed)
+		local S = { rng = Random.new(seed), root = parent }
+		local loops, falls, cycles = {}, {}, {}
+
+		function S.Frame(props)
+			props.BorderSizePixel = 0
+			props.Parent = props.Parent or parent
+			return Lib.Create("Frame", props)
+		end
+
+		function S.Dot(o)
+			return Lib.Create("Frame", {
+				Size = UDim2.fromOffset(o.size, o.size), AnchorPoint = Anchor, Position = UDim2.new(o.x or 0, o.ox or 0, o.y or 0, o.oy or 0),
+				BackgroundColor3 = o.color, BackgroundTransparency = o.alpha or 0, BorderSizePixel = 0, Parent = o.parent or parent,
+				Lib.Create("UICorner", { CornerRadius = Circle })
+			})
+		end
+
+		function S.Glyph(o)
+			return Lib.Create("TextLabel", {
+				Size = UDim2.fromOffset(o.size * 3, o.size * 1.6), AnchorPoint = Anchor, Position = UDim2.new(o.x or 0, o.ox or 0, o.y or 0, o.oy or 0),
+				BackgroundTransparency = 1, Text = o.text, TextSize = o.size, Font = Enum.Font.GothamBold, TextColor3 = o.color,
+				TextTransparency = o.alpha or 0, Parent = o.parent or parent
+			})
+		end
+
+		function S.Loop(inst, seconds, goal)
+			loops[#loops + 1] = Tweens:Create(inst, TweenInfo.new(seconds, Sine, InOut, -1, true), goal)
+		end
+
+		function S.Spin(inst, seconds)
+			loops[#loops + 1] = Tweens:Create(inst, TweenInfo.new(seconds, Linear, Out, -1), { Rotation = inst.Rotation + 360 })
+		end
+
+		function S.Cycle(inst, seconds, goal)
+			local origin = {}
+			for key in pairs(goal) do origin[key] = inst[key] end
+			cycles[#cycles + 1] = { inst = inst, origin = origin, tween = Tweens:Create(inst, TweenInfo.new(seconds, Linear, Out, -1), goal) }
+		end
+
+		function S.Fall(inst, x, y, drift, seconds, up)
+			local origin = UDim2.fromScale(x, y)
+			local startY, endY = up and 1.06 or -0.06, up and -0.06 or 1.06
+			local goal = { Position = UDim2.fromScale(math.clamp(x + drift, 0, 1), endY) }
+			local restart = UDim2.fromScale(x, startY)
+			local first = Tweens:Create(inst, TweenInfo.new(seconds * math.abs(endY - y) / 1.12, Linear), goal)
+			local loop = Tweens:Create(inst, TweenInfo.new(seconds, Linear, Out, -1), goal)
+			inst.Position = origin
+			first.Completed:Connect(function(state)
+				if state == Enum.PlaybackState.Completed then
+					inst.Position = restart
+					loop:Play()
+				end
+			end)
+			falls[#falls + 1] = { inst = inst, origin = origin, first = first, loop = loop }
+		end
+
+		function S.Control()
+			return {
+				Play = function()
+					for _, item in ipairs(falls) do
+						item.inst.Position = item.origin
+						item.first:Play()
+					end
+					for _, item in ipairs(cycles) do
+						for key, value in pairs(item.origin) do item.inst[key] = value end
+						item.tween:Play()
+					end
+					for _, tween in ipairs(loops) do tween:Play() end
+				end,
+				Stop = function()
+					for _, item in ipairs(falls) do
+						item.first:Cancel()
+						item.loop:Cancel()
+					end
+					for _, item in ipairs(cycles) do item.tween:Cancel() end
+					for _, tween in ipairs(loops) do tween:Cancel() end
+				end
+			}
+		end
+
+		return S
+	end
+
+	local Kinds = {}
+
+	Kinds.silent = function(S)
+		local rng = S.rng
+		S.Frame({
+			Name = "Aurora", Size = UDim2.fromScale(1, 0.34), BackgroundColor3 = White,
+			Lib.Create("UIGradient", {
+				Rotation = 90, Color = ColorSequence.new(C3(86, 224, 196), C3(96, 128, 255)),
+				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.86), NumberSequenceKeypoint.new(1, 1) })
+			})
+		})
+		for _ = 1, 24 do
+			local star = S.Dot({ size = rng:NextInteger(2, 3), x = rng:NextNumber(), y = rng:NextNumber(0, 0.62), color = White, alpha = rng:NextNumber(0.2, 0.55) })
+			S.Loop(star, rng:NextNumber(1.1, 2.6), { BackgroundTransparency = 0.92 })
+		end
+		S.Dot({ size = 46, x = 0.93, y = 0.14, color = C3(190, 215, 255), alpha = 0.95 })
+		S.Dot({ size = 26, x = 0.93, y = 0.14, color = C3(232, 242, 255), alpha = 0.12 })
+		for i = 0, 9 do
+			S.Dot({ size = rng:NextInteger(70, 110), x = i / 9, y = 1, oy = rng:NextInteger(26, 40), color = White, alpha = rng:NextNumber(0.84, 0.9) })
+		end
+		for _ = 1, 16 do
+			local flake = S.Dot({ size = rng:NextInteger(3, 5), color = White, alpha = rng:NextNumber(0.15, 0.6) })
+			S.Fall(flake, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(-0.06, 0.06), 9 + rng:NextNumber() * 8)
+		end
+	end
+
+	Kinds.candy = function(S)
+		local rng = S.rng
+		local Red, Cream, Green = C3(235, 60, 80), C3(255, 244, 244), C3(70, 200, 130)
+		local stripes = Bands({ Red, Cream }, 10)
+		for row = 0, 1 do
+			for i = 0, 7 do
+				S.Frame({
+					Name = "Stripe", Size = UDim2.new(1 / 8, 1, 0, 5), Position = UDim2.new(i / 8, 0, row, -5 * row), BackgroundColor3 = White, BackgroundTransparency = 0.12,
+					Lib.Create("UIGradient", { Color = stripes, Rotation = 50 })
+				})
+			end
+		end
+		local shine = S.Frame({
+			Name = "Shine", Size = UDim2.fromOffset(46, 5), Position = UDim2.fromScale(0, 0), BackgroundColor3 = White,
+			Lib.Create("UIGradient", {
+				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(1, 1) })
+			})
+		})
+		S.Loop(shine, 3.2, { Position = UDim2.new(1, -46, 0, 0) })
+		for _, spec in ipairs({ { 0.05, 0.93, 22 }, { 0.955, 0.93, 22 }, { 0.1, 0.965, 14 }, { 0.905, 0.965, 14 } }) do
+			local x, y, size = spec[1], spec[2], spec[3]
+			S.Frame({ Name = "Stick", Size = UDim2.fromOffset(2, size), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(x, 0, y, size * 0.45), BackgroundColor3 = Cream, BackgroundTransparency = 0.1 })
+			local pop = S.Dot({ size = size, x = x, y = y, color = White })
+			S.Spin(Lib.Create("UIGradient", { Color = Bands({ Red, Cream }, 8), Parent = pop }), 7)
+		end
+		local palette = { Red, Cream, Green }
+		for i = 1, 14 do
+			local bit = S.Frame({
+				Name = "Sprinkle", Size = UDim2.fromOffset(8, 3), AnchorPoint = Anchor, BackgroundColor3 = palette[i % 3 + 1],
+				BackgroundTransparency = rng:NextNumber(0.1, 0.45), Rotation = rng:NextInteger(0, 180),
+				Lib.Create("UICorner", { CornerRadius = Circle })
+			})
+			S.Fall(bit, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(-0.05, 0.05), 10 + rng:NextNumber() * 8)
+			S.Spin(bit, 6 + rng:NextNumber() * 6)
+		end
+	end
+
+	local Snow = C3(240, 248, 255)
+
+	local function Piece(parent, o)
+		local frame = Lib.Create("Frame", {
+			Name = o.name or "Piece",
+			Size = UDim2.fromOffset(o.w, o.h),
+			AnchorPoint = o.anchor or Anchor,
+			Position = UDim2.new(o.sx or 0, o.x or 0, o.sy or 0, o.y or 0),
+			BackgroundColor3 = o.grad and White or o.color or White,
+			BackgroundTransparency = o.alpha or 0,
+			BorderSizePixel = 0,
+			Rotation = o.rot or 0,
+			Parent = parent
+		})
+		if o.r then
+			Lib.Create("UICorner", { CornerRadius = o.r == true and Circle or UDim.new(0, o.r), Parent = frame })
+		end
+		if o.stroke then
+			Lib.Create("UIStroke", { Color = o.stroke, Thickness = o.thick or 1.5, Parent = frame })
+		end
+		if o.grad then
+			Lib.Create("UIGradient", { Color = o.grad, Rotation = o.grot or 90, Parent = frame })
+		end
+		return frame
+	end
+
+	local function Star(parent, o)
+		local holder = Piece(parent, { name = "Star", sx = o.sx, sy = o.sy, x = o.x, y = o.y, w = o.size, h = o.size, alpha = 1 })
+		local side = math.floor(o.size * 0.7 / 2 + 0.5) * 2
+		local mid = o.size / 2
+		Piece(holder, { x = mid, y = mid, w = side, h = side, color = o.color, r = 1 })
+		Piece(holder, { x = mid, y = mid, w = side, h = side, color = o.color, r = 1, rot = 45 })
+		if o.center then
+			Piece(holder, { x = mid, y = mid, w = 4, h = 4, color = o.center, r = true })
+		end
+		return holder
+	end
+
+	local function Gum(parent, o)
+		local dot = Piece(parent, { name = "Gum", sx = o.sx, sy = o.sy, x = o.x, y = o.y, w = o.size, h = o.size, color = o.color, alpha = o.alpha, r = true })
+		local spot = math.max(2, o.size // 3)
+		Piece(dot, { x = o.size * 0.34, y = o.size * 0.34, w = spot, h = spot, color = White, alpha = 0.4, r = true })
+		return dot
+	end
+
+	local function Fir(S, o)
+		local root, tiers, list = S.root, o.tiers, {}
+		for i = 1, tiers do
+			local k = tiers == 1 and 0 or (i - 1) / (tiers - 1)
+			local side = math.floor((o.top + (o.bottom - o.top) * k) / 2 + 0.5) * 2
+			local cy = o.y - (tiers - i) * o.rise
+			local alt = i % 2 + 1
+			Piece(root, {
+				name = "Tier", sx = o.sx, x = o.x, sy = 1, y = cy, w = side, h = side, rot = 45, r = 2,
+				color = o.colors and o.colors[alt], grad = o.grads and o.grads[alt], alpha = o.alpha
+			})
+			if o.snow then
+				local cap = math.max(4, math.floor(side * 0.46 / 2 + 0.5) * 2)
+				Piece(root, {
+					name = "Snow", sx = o.sx, x = o.x, sy = 1, y = math.floor(cy - 0.7071 * (side - cap) + 0.5),
+					w = cap, h = cap, rot = 45, r = 1, color = Snow, alpha = 0.05
+				})
+			end
+			list[i] = { y = cy, side = side }
+		end
+		return list
+	end
+
+	Kinds.evergreen = function(S)
+		local rng, root = S.rng, S.root
+		local Deep, Dark, Mid = C3(12, 66, 42), C3(20, 104, 62), C3(40, 150, 88)
+		local Red, Gold, Blue, Lime = C3(232, 58, 72), C3(255, 208, 92), C3(112, 190, 255), C3(120, 232, 150)
+		local lights = { Red, Gold, Blue, Lime }
+		local Rope = { ColorSequence.new(C3(64, 176, 104), C3(18, 98, 58)), ColorSequence.new(C3(44, 148, 86), C3(14, 82, 48)) }
+		local Needle = { ColorSequence.new(C3(52, 170, 100), C3(16, 92, 56)), ColorSequence.new(C3(34, 136, 80), C3(12, 74, 46)) }
+
+		S.Frame({
+			Name = "Mist", Size = UDim2.fromScale(1, 0.4), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), BackgroundColor3 = White,
+			Lib.Create("UIGradient", {
+				Rotation = 90, Color = ColorSequence.new(C3(40, 180, 100), C3(70, 220, 140)),
+				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.85) })
+			})
+		})
+
+		for i = 0, 13 do
+			local tall = i % 2 == 0
+			Fir(S, { sx = (i + 0.5) / 14, tiers = tall and 4 or 3, top = 10, bottom = tall and 22 or 20, rise = 8, y = 4, colors = { Deep, Dark }, alpha = 0.55 })
+		end
+
+		for i = 0, 7 do
+			local tall = i % 2 == 1
+			Fir(S, { sx = (i + 0.5) / 8, tiers = tall and 5 or 4, top = 14, bottom = tall and 32 or 28, rise = 10, y = 6, colors = { Dark, Mid }, alpha = 0.4 })
+		end
+
+		for _, side in ipairs({ 0, 1 }) do
+			local dir = side == 0 and 1 or -1
+			local cx = dir * 50
+			local tiers = Fir(S, { sx = side, x = cx, tiers = 8, top = 18, bottom = 56, rise = 13, y = 4, grads = Needle, alpha = 0.04, snow = true })
+			for i = 2, #tiers do
+				local tier = tiers[i]
+				for _, mirror in ipairs({ -1, 1 }) do
+					local light = Piece(root, {
+						name = "Light", sx = side, x = cx + mirror * math.floor(tier.side * 0.54), sy = 1, y = tier.y, w = 5, h = 5, r = true,
+						color = lights[(i + (mirror + 1) / 2) % 4 + 1]
+					})
+					S.Loop(light, 0.7 + rng:NextNumber() * 1.1, { BackgroundTransparency = 0.7 })
+				end
+				Gum(root, {
+					sx = side, x = cx + (i % 2 == 0 and -1 or 1) * math.floor(tier.side * 0.15), sy = 1, y = math.floor(tier.y - tier.side * 0.42),
+					size = 7, color = i % 2 == 0 and Red or Gold
+				})
+			end
+			local top = tiers[1]
+			local starY = math.floor(top.y - 0.7071 * top.side - 3)
+			local glow = Piece(root, { name = "Glow", sx = side, x = cx, sy = 1, y = starY, w = 30, h = 30, r = true, color = Gold, alpha = 0.86 })
+			S.Loop(glow, 1.1, { BackgroundTransparency = 0.96, Size = UDim2.fromOffset(38, 38) })
+			Star(root, { sx = side, x = cx, sy = 1, y = starY, size = 16, color = Gold, center = C3(255, 244, 200) })
+		end
+
+		for i = 0, 8 do
+			S.Dot({ size = rng:NextInteger(70, 96), x = i / 8, y = 1, oy = rng:NextInteger(34, 42), color = Snow, alpha = 0.08 })
+		end
+
+		local function Present(side, dir, x, y, w, h, color, ribbon)
+			Piece(root, { name = "Gift", sx = side, x = dir * x, sy = 1, y = y, w = w, h = h, r = 2, color = color })
+			Piece(root, { name = "Ribbon", sx = side, x = dir * x, sy = 1, y = y, w = 3, h = h, color = ribbon })
+			Piece(root, { name = "Ribbon", sx = side, x = dir * x, sy = 1, y = y, w = w, h = 3, color = ribbon })
+			Piece(root, { name = "Bow", sx = side, x = dir * x, sy = 1, y = y - h / 2 - 1, w = 5, h = 5, r = true, color = ribbon })
+		end
+		for _, side in ipairs({ 0, 1 }) do
+			local dir = side == 0 and 1 or -1
+			Present(side, dir, 98, -7, 16, 13, Red, Gold)
+			Present(side, dir, 116, -6, 13, 11, Blue, Snow)
+			Present(side, dir, 98, -19, 11, 9, Gold, Red)
+		end
+
+		local width = UI.Main.AbsoluteSize.X
+		if width < 200 then width = 800 end
+		local swags, steps, depth = 4, 12, 14
+		for swag = 0, swags - 1 do
+			for step = 0, steps - 1 do
+				local t = (step + 0.5) / steps
+				local sag = math.sin(t * math.pi) * depth
+				local slope = math.deg(math.atan2(math.cos(t * math.pi) * depth * math.pi, width / swags))
+				local x = (swag + t) / swags
+				Piece(root, { name = "Needles", sx = x, y = math.floor(5 + sag + 0.5), w = 24, h = 10, r = 5, rot = slope, grad = Rope[step % 2 + 1] })
+				if step % 2 == 0 then
+					Piece(root, { name = "Twig", sx = x, y = math.floor(8 + sag + 0.5), w = 14, h = 4, r = 2, rot = slope, color = Mid, alpha = 0.2 })
+				end
+			end
+			for _, t in ipairs({ 0.17, 0.5, 0.83 }) do
+				Gum(root, { sx = (swag + t) / swags, y = math.floor(10 + math.sin(t * math.pi) * depth + 0.5), size = 6, color = Red })
+			end
+			for k, t in ipairs({ 0.33, 0.67 }) do
+				local sag = math.floor(math.sin(t * math.pi) * depth + 0.5)
+				local x = (swag + t) / swags
+				local color = lights[(swag * 2 + k) % 4 + 1]
+				Piece(root, { name = "Wire", sx = x, y = 13 + sag, w = 1, h = 6, color = Deep })
+				Piece(root, { name = "Halo", sx = x, y = 19 + sag, w = 14, h = 14, r = true, color = color, alpha = 0.86 })
+				local bulb = Piece(root, { name = "Bulb", sx = x, y = 19 + sag, w = 6, h = 6, r = true, color = color })
+				S.Loop(bulb, 0.8 + rng:NextNumber() * 1.2, { BackgroundTransparency = 0.65 })
+			end
+		end
+		for k = 1, swags - 1 do
+			local x = k / swags
+			Piece(root, { name = "Tail", sx = x, x = -4, y = 16, w = 5, h = 14, rot = 14, r = 2, color = Red })
+			Piece(root, { name = "Tail", sx = x, x = 4, y = 16, w = 5, h = 14, rot = -14, r = 2, color = Red })
+			Piece(root, { name = "Loop", sx = x, x = -7, y = 6, w = 14, h = 9, rot = -22, r = 4, color = Red })
+			Piece(root, { name = "Loop", sx = x, x = 7, y = 6, w = 14, h = 9, rot = 22, r = 4, color = Red })
+			Piece(root, { name = "Knot", sx = x, y = 6, w = 6, h = 6, r = true, color = C3(176, 30, 48) })
+		end
+
+		for i = 1, 14 do
+			local big = i <= 4
+			local flake = S.Dot({ size = big and 8 or rng:NextInteger(3, 5), color = Snow, alpha = big and rng:NextNumber(0.6, 0.8) or rng:NextNumber(0.2, 0.6) })
+			S.Fall(flake, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(-0.05, 0.05), (big and 16 or 9) + rng:NextNumber() * 8)
+		end
+	end
+
+	Kinds.gingerbread = function(S)
+		local rng, root = S.rng, S.root
+		local Icing, Shade, Choc = C3(255, 246, 236), C3(138, 80, 34), C3(82, 44, 20)
+		local Red, Green, Gold, Blue, Orange = C3(236, 64, 84), C3(84, 200, 124), C3(255, 208, 92), C3(118, 164, 255), C3(255, 150, 60)
+		local gum = { Red, Green, Gold, Blue, Orange }
+		local Cookie = ColorSequence.new(C3(226, 154, 86), C3(176, 102, 46))
+		local RoofTone = ColorSequence.new(C3(255, 251, 246), C3(238, 220, 200))
+		local Edge, Lit = C3(214, 160, 112), C3(255, 214, 120)
+
+		local waves = 28
+		for i = 0, waves - 1 do
+			Piece(root, { name = "Scallop", sx = (i + 0.5) / waves, y = -6, w = 34, h = 34, r = true, color = Icing, alpha = 0.04 })
+		end
+		for i = 1, waves - 1, 3 do
+			local len = rng:NextInteger(10, 20)
+			Piece(root, { name = "Drip", sx = i / waves, y = 1 + len / 2, w = 8, h = len, r = 4, color = Icing, alpha = 0.04 })
+		end
+		for k, i in ipairs({ 2, 9, 16, 23 }) do
+			Gum(root, { sx = (i + 0.5) / waves, y = 4, size = 10, color = gum[k] })
+		end
+
+		local house = S.Frame({ Name = "House", Size = UDim2.fromOffset(124, 108), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -3), BackgroundTransparency = 1 })
+		Piece(house, { name = "Chimney", x = 90, y = 28, w = 12, h = 30, color = Shade, stroke = Icing, thick = 1.2 })
+		Piece(house, { name = "ChimneyCap", x = 90, y = 14, w = 17, h = 5, r = 2, color = Icing })
+		Piece(house, { name = "Walls", x = 62, y = 78, w = 80, h = 52, r = 3, grad = Cookie, stroke = Icing, thick = 1.5 })
+		Piece(house, { name = "Gable", x = 62, y = 40, w = 14, h = 14, color = C3(196, 118, 56) })
+		for _, angle in ipairs({ -30, 30 }) do
+			local rad = math.rad(angle)
+			local dx, dy, nx, ny = math.cos(rad), math.sin(rad), math.sin(rad), -math.cos(rad)
+			local cx, cy = 62 + (angle < 0 and -24 or 24), 42
+			Piece(house, { name = "Roof", x = cx, y = cy, w = 56, h = 16, r = 3, rot = angle, grad = RoofTone, stroke = Edge, thick = 1.2 })
+			for k, s in ipairs({ -21, -12, -3, 6, 15, 24 }) do
+				local off = k % 2 == 0 and 3.5 or -3.5
+				Gum(house, { x = cx + dx * s + nx * off, y = cy + dy * s + ny * off, size = 5, color = gum[(k + (angle < 0 and 0 or 2)) % 5 + 1] })
+			end
+			for k, s in ipairs({ -23, -14, -5, 4, 13, 22 }) do
+				Piece(house, { name = "RoofDrip", x = cx + dx * s - nx * 8.5, y = cy + dy * s - ny * 8.5 + 2, w = 5, h = 6 + (k % 2) * 3, r = 2.5, color = Icing })
+			end
+		end
+		Piece(house, { name = "Ridge", x = 62, y = 24, w = 18, h = 8, r = 4, color = Icing, stroke = Edge, thick = 1 })
+		Piece(house, { name = "Base", x = 62, y = 102, w = 80, h = 3, color = Icing })
+		Piece(house, { name = "Corner", x = 23, y = 79, w = 3, h = 50, color = Icing })
+		Piece(house, { name = "Corner", x = 101, y = 79, w = 3, h = 50, color = Icing })
+		for _, x in ipairs({ 38, 86 }) do
+			local halo = Piece(house, { name = "WindowGlow", x = x, y = 76, w = 34, h = 34, r = true, color = Lit, alpha = 0.86 })
+			local pane = Piece(house, { name = "Window", x = x, y = 76, w = 15, h = 15, r = 3, color = Lit, stroke = Icing, thick = 1.5 })
+			Piece(house, { name = "Mullion", x = x, y = 76, w = 1.5, h = 15, color = Icing })
+			Piece(house, { name = "Mullion", x = x, y = 76, w = 15, h = 1.5, color = Icing })
+			S.Loop(halo, 1.3 + x / 100, { BackgroundTransparency = 0.95 })
+			S.Loop(pane, 1.7 + x / 120, { BackgroundTransparency = 0.3 })
+		end
+		Piece(house, { name = "Door", x = 62, y = 90, w = 18, h = 28, r = 5, color = Choc, stroke = Icing, thick = 1.2 })
+		Piece(house, { name = "Knob", x = 67, y = 91, w = 3, h = 3, r = true, color = Gold })
+		Piece(house, { name = "Wreath", x = 62, y = 82, w = 8, h = 8, r = true, alpha = 1, stroke = Green, thick = 2.5 })
+		Piece(house, { name = "Berry", x = 62, y = 87, w = 3, h = 3, r = true, color = Red })
+		for _, spec in ipairs({ { 8, 98, 9, Red }, { 15, 102, 7, Green }, { 4, 103, 6, Gold }, { 116, 98, 9, Blue }, { 109, 102, 7, Red }, { 120, 103, 6, Green } }) do
+			Gum(house, { x = spec[1], y = spec[2], size = spec[3], color = spec[4] })
+		end
+		Piece(house, { name = "Snow", x = 62, y = 108, w = 132, h = 18, r = true, color = Snow, alpha = 0.04 })
+		Piece(house, { name = "Snow", x = 14, y = 106, w = 40, h = 14, r = true, color = Snow, alpha = 0.04 })
+		Piece(house, { name = "Snow", x = 110, y = 106, w = 44, h = 16, r = true, color = Snow, alpha = 0.04 })
+		for k = 1, 3 do
+			local puff = Piece(house, { name = "Smoke", x = 90, y = 6 - (k - 1) * 16, w = 6 + k * 2, h = 6 + k * 2, r = true, color = C3(236, 228, 222), alpha = 0.35 })
+			S.Cycle(puff, 2.4 + k * 0.6, { Position = UDim2.fromOffset(86 + k * 6, -44), Size = UDim2.fromOffset(18 + k * 2, 18 + k * 2), BackgroundTransparency = 1 })
+		end
+
+		local man = S.Frame({ Name = "Man", Size = UDim2.fromOffset(86, 108), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -3), BackgroundTransparency = 1 })
+		Piece(man, { name = "Leg", x = 33, y = 88, w = 13, h = 34, r = 6, rot = 9, grad = Cookie, stroke = Icing, thick = 1.5 })
+		Piece(man, { name = "Leg", x = 53, y = 88, w = 13, h = 34, r = 6, rot = -9, grad = Cookie, stroke = Icing, thick = 1.5 })
+		Piece(man, { name = "Cuff", x = 31, y = 100, w = 13, h = 4, r = 2, rot = 9, color = Icing })
+		Piece(man, { name = "Cuff", x = 55, y = 100, w = 13, h = 4, r = 2, rot = -9, color = Icing })
+		Piece(man, { name = "Snow", x = 43, y = 112, w = 70, h = 16, r = true, color = Snow, alpha = 0.04 })
+
+		local function Arm(x, rotation, reach)
+			local pivot = Piece(man, { name = "Shoulder", x = x, y = 50, w = 2, h = 2, alpha = 1, rot = rotation })
+			Piece(pivot, {
+				name = "Arm", x = reach > 0 and -3 or 5, y = 1, w = 34, h = 12, r = 6, anchor = Vector2.new(reach > 0 and 0 or 1, 0.5),
+				grad = Cookie, stroke = Icing, thick = 1.5
+			})
+			Piece(pivot, { name = "Cuff", x = reach > 0 and 27 or -23, y = 1, w = 4, h = 12, r = 2, color = Icing })
+			return pivot
+		end
+		Arm(28, 14, -1)
+		S.Loop(Arm(58, -6, 1), 0.55, { Rotation = -46 })
+
+		Piece(man, { name = "Torso", x = 43, y = 60, w = 30, h = 42, r = 13, grad = Cookie, stroke = Icing, thick = 1.5 })
+		local head = Piece(man, { name = "Head", x = 43, y = 26, w = 38, h = 36, r = true, rot = -4, grad = Cookie, stroke = Icing, thick = 1.5 })
+		for _, x in ipairs({ 13, 25 }) do
+			Piece(head, { name = "Eye", x = x, y = 15, w = 6, h = 6, r = true, color = Icing })
+			Piece(head, { name = "Pupil", x = x + 0.5, y = 15.5, w = 3, h = 3, r = true, color = Choc })
+		end
+		for _, x in ipairs({ 6, 32 }) do
+			Piece(head, { name = "Cheek", x = x, y = 22, w = 7, h = 5, r = true, color = C3(255, 140, 150), alpha = 0.5 })
+		end
+		for k = 1, 5 do
+			Piece(head, { name = "Smile", x = 19 + (k - 3) * 4.6, y = 25 - ((k - 3) / 2) ^ 2 * 2.5, w = 2.5, h = 2.5, r = true, color = Icing })
+		end
+		S.Loop(head, 1.4, { Rotation = 5 })
+		Piece(man, { name = "Bow", x = 37.5, y = 46, w = 11, h = 8, r = 3, rot = -14, color = Red })
+		Piece(man, { name = "Bow", x = 48.5, y = 46, w = 11, h = 8, r = 3, rot = 14, color = Red })
+		Piece(man, { name = "Knot", x = 43, y = 46, w = 5, h = 5, r = true, color = C3(176, 30, 48) })
+		for k, y in ipairs({ 56, 66, 76 }) do
+			Gum(man, { x = 43, y = y, size = 7, color = ({ Red, Gold, Green })[k] })
+		end
+
+		for _, spec in ipairs({ { 0, 168 }, { 1, -150 } }) do
+			local mint = S.Dot({ size = 22, x = spec[1], ox = spec[2], y = 1, oy = -12, color = White })
+			Lib.Create("UIStroke", { Color = Icing, Thickness = 1.5, Parent = mint })
+			S.Spin(Lib.Create("UIGradient", { Color = Bands({ Red, Icing }, 8), Parent = mint }), 8)
+		end
+
+		for _ = 1, 4 do
+			local cookie = Star(root, { size = 14, color = C3(216, 144, 78), center = Icing })
+			S.Fall(cookie, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(-0.05, 0.05), 12 + rng:NextNumber() * 8)
+			S.Spin(cookie, 7 + rng:NextNumber() * 5)
+		end
+		for _ = 1, 12 do
+			local sugar = S.Dot({ size = 3, color = Icing, alpha = rng:NextNumber(0.3, 0.65) })
+			S.Fall(sugar, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(-0.04, 0.04), 12 + rng:NextNumber() * 8)
+		end
+	end
+
+	Kinds.christmas = function(S)
+		local rng = S.rng
+		local Gold = C3(255, 200, 84)
+		local balls = { C3(255, 84, 96), Gold, C3(96, 200, 255), C3(120, 232, 146), C3(255, 120, 200), C3(255, 84, 96) }
+		S.Frame({
+			Name = "Glow", Size = UDim2.fromScale(1, 0.38), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), BackgroundColor3 = White,
+			Lib.Create("UIGradient", {
+				Rotation = 90, Color = ColorSequence.new(C3(255, 150, 60), Gold),
+				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.86) })
+			})
+		})
+		S.Frame({ Name = "Cord", Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Gold, BackgroundTransparency = 0.5 })
+		for i = 1, 6 do
+			local pivot = S.Frame({ Name = "Ornament", Size = UDim2.fromOffset(2, 2), Position = UDim2.fromScale((i - 0.5) / 6 * 0.92 + 0.04, 0), BackgroundTransparency = 1, Rotation = -7 })
+			local len = 10 + (i % 3) * 6
+			S.Frame({ Name = "Thread", Size = UDim2.fromOffset(1, len), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(1, 0), BackgroundColor3 = Gold, BackgroundTransparency = 0.3, Parent = pivot })
+			local ball = S.Dot({ size = 11, parent = pivot, ox = 1, oy = len + 5, color = balls[i] })
+			Lib.Create("Frame", {
+				Size = UDim2.fromOffset(3, 3), Position = UDim2.fromScale(0.2, 0.18), BackgroundColor3 = White, BackgroundTransparency = 0.35, BorderSizePixel = 0, Parent = ball,
+				Lib.Create("UICorner", { CornerRadius = Circle })
+			})
+			S.Loop(pivot, 2 + rng:NextNumber() * 1.5, { Rotation = 7 })
+		end
+		for _ = 1, 9 do
+			local bokeh = S.Dot({ size = rng:NextInteger(10, 26), color = rng:NextNumber() > 0.5 and Gold or C3(255, 150, 60), alpha = rng:NextNumber(0.88, 0.95) })
+			S.Fall(bokeh, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(-0.05, 0.05), 14 + rng:NextNumber() * 10, true)
+		end
+	end
+
+	Kinds.newyear = function(S)
+		local rng = S.rng
+		local Gold, Silver, Pink, Blue = C3(255, 214, 92), C3(224, 230, 240), C3(255, 120, 190), C3(110, 190, 255)
+		local tones = { Gold, Pink, Blue, Silver }
+		for side = 0, 1 do
+			local dir = side == 0 and -1 or 1
+			for i = 1, 4 do
+				local pivot = S.Frame({
+					Name = "Streamer", Size = UDim2.fromOffset(2, 2), Position = UDim2.new(side, side == 0 and 4 + i * 6 or -(4 + i * 6), 0, 0),
+					BackgroundTransparency = 1, Rotation = dir * 6
+				})
+				S.Frame({
+					Name = "Ribbon", Size = UDim2.fromOffset(3, 22 + i * 9), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = tones[i], BackgroundTransparency = 0.2, Parent = pivot,
+					Lib.Create("UICorner", { CornerRadius = Circle })
+				})
+				S.Loop(pivot, 1.6 + i * 0.35, { Rotation = -dir * 14 })
+			end
+		end
+		for i = 1, 12 do
+			local spark = S.Glyph({ text = "\u{2726}", size = rng:NextInteger(9, 15), x = rng:NextNumber(0.04, 0.96), y = rng:NextNumber(0.08, 0.92), color = i % 2 == 0 and Gold or Silver, alpha = 0.2 })
+			S.Loop(spark, 0.8 + rng:NextNumber() * 1.4, { TextTransparency = 0.92, Rotation = 45 })
+		end
+		for _ = 1, 16 do
+			local bit = S.Frame({
+				Name = "Confetti", Size = UDim2.fromOffset(rng:NextInteger(4, 7), rng:NextInteger(3, 5)), AnchorPoint = Anchor, BackgroundColor3 = tones[rng:NextInteger(1, 4)],
+				BackgroundTransparency = rng:NextNumber(0.15, 0.4), Rotation = rng:NextInteger(0, 180)
+			})
+			S.Fall(bit, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(-0.06, 0.06), 9 + rng:NextNumber() * 7)
+			S.Spin(bit, 3 + rng:NextNumber() * 4)
+		end
+		for _ = 1, 12 do
+			local bubble = S.Dot({ size = rng:NextInteger(3, 6), color = White, alpha = rng:NextNumber(0.5, 0.8) })
+			S.Fall(bubble, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(-0.03, 0.03), 8 + rng:NextNumber() * 6, true)
+		end
+		S.Glyph({ text = "2027", size = 44, x = 0.9, y = 0.9, color = Gold, alpha = 0.9 })
+	end
+
+	local scenes, current = {}, nil
+
+	function Lib.SetAdventDecor(kind)
+		if kind ~= nil and not Kinds[kind] then kind = nil end
+		if Lib.SetSHSnow then
+			local theme = State.CustomTheme
+			Lib.SetSHSnow(kind == "silent" or kind == "christmas" or (theme ~= nil and theme.Winter == true))
+		end
+		if kind == current or (kind and not UI.Main) then return end
+		local old = current and scenes[current]
+		current = kind
+		if old then
+			Lib.Tween(old.group, 0.3, Quad, Out, { GroupTransparency = 1 }).Completed:Once(function()
+				if current ~= old.kind then
+					old.group.Visible = false
+					old.control.Stop()
+				end
+			end)
+		end
+		if not kind then return end
+		local scene = scenes[kind]
+		if not scene then
+			local group = Lib.Create("CanvasGroup", {
+				Name = "AdventDecor", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, GroupTransparency = 1, ZIndex = 4, Visible = false, Parent = UI.Main
+			})
+			Lib.BindCorner(group, "DecorCorner")
+			local build = Scene(group, 7)
+			Kinds[kind](build)
+			scene = { kind = kind, group = group, control = build.Control() }
+			scenes[kind] = scene
+		end
+		scene.group.Visible = true
+		scene.control.Play()
+		Lib.Tween(scene.group, 0.45, Quad, Out, { GroupTransparency = 0 })
 	end
 end
 
@@ -6581,7 +7619,49 @@ end
 function Lib.BuildUpdateLog(view)
 	local releases = {
 		{
-			version = "V3.9", date = "Nov 22", latest = true,
+			version = "V4.0", date = "Dec 1", latest = true,
+			notes = {
+				"Adding Players Hub: a new Players tab in Features that gathers everything about other players in one place, including everything that used to be spread across Stalk, Fling and Bring.",
+				"The player list shows everyone in the server with an avatar, ping, equipped tool and tags, has a search field and keeps blacklisted and watched players at the top.",
+				"Selecting a player opens their card: a large avatar, display name, username, user ID, ping, account age and the list of their tools.",
+				"Adding Spectate: view the world through the selected player's camera and switch to another player instantly by choosing them in the list.",
+				"Follow replaces Stalk: it keeps you at an adjustable offset from the selected player and no longer takes over the camera, so it can be combined with Spectate.",
+				"Fling and Bring Parts moved from Funny into Players Hub and now act on the selected player, and Teleport To Player was added next to them.",
+				"Adding notes for every player: they are saved to a file, shown as a tag in the list and restored when the player joins again.",
+				"Adding the blacklist and the watchlist: mark players from their card or add them by username even when they are offline, and manage everyone in the Saved Players list.",
+				"Adding alerts: join and leave notifications with the player's avatar for watched players, a separate warning for blacklisted players, a notice if one is already in the server and an optional mode for everyone.",
+				"Notes, blacklist, watchlist and alert settings are saved to SeptusHub/PlayersHub.json.",
+				"Roblox does not give the client the ping of other players, so it is read from the game when the game shares it and shows N/A otherwise; tools from a backpack are listed only when the game makes them visible.",
+				"Removed the Stalk Mode, Fling Target and Bring Parts groups from Funny.",
+				"Adding the Camera tab in Features with Freecam: fly the camera with WASD, Q and E, hold the right mouse button to look, use Shift to speed up and Z and X to zoom, with adjustable speed, sensitivity, smoothness, FOV and roll and on-screen controls on mobile.",
+				"Adding camera paths: save keyframes from the current view, edit their timing, scrub the timeline to preview, and play them along a smooth spline with Smooth, Linear or Keyframes easing, looping and a route preview in the world.",
+				"Adding Cinematic Mode for recording video: it hides the hub, the Roblox interface, the game's own interface, player names and the cursor, adds letterbox bars, a start countdown, optional auto-play of the path and an exit key you can change.",
+				"Camera paths can be saved by name and loaded later; paths and camera settings are stored in SeptusHub/CameraPaths.json.",
+				"The Command Palette is now a Command Bar: press ; or Ctrl + K and type commands such as ;tp name, ;rejoin, ;fly 80, ;speed 100, ;spectate name, ;toggle feature and ;path play, with live suggestions and Tab completion.",
+				"Adding custom aliases: ;alias name command creates your own command, commands can be chained with &&, and aliases can be managed in QoL and are saved to SeptusHub/Commands.json.",
+				"Redesigned the Movement tab into a single character control panel: a live speed card with a speed graph, a speed bar, your current state and your walk, jump and fly values, then a large Fly card that glows while you fly and grouped cards for walking, ghost modes and Fake Lag.",
+				"Noclip and Invisibility moved from Misc into Movement, Fake Lag moved there from Funny and the empty Funny tab was removed; the rest of Misc is now called Session.",
+				"Every Movement function got a mini-icon that lights up when it is on, and the Fly toggle became a large card with a bigger switch.",
+				"Redesigned the Protect tab: a protection card with a shield that lights up, a status (Unprotected, Partial or Fortified), an Enable all button, five quick switches for every protection and a live velocity bar that turns red when it gets close to the Anti Fling limit.",
+				"Protect now counts how many times each protection stepped in, and its functions are grouped into Physics and Control cards that glow while something in them is on, with a mini-icon on every function.",
+				"Adding Preview for emotes: a Preview button on every emote and animation pack card opens a window with your avatar playing it on a loop, can be rotated by dragging and has a Play button to run it on your character; animation packs get buttons to switch between idle, walk, run and other animations.",
+				"Fixed the accessory Try on window failing with an avatar loading error: if the current character cannot be copied, the preview now builds the avatar from your Roblox outfit.",
+				"Adding the New Year Magic shader: a deep blue winter night with soft fog, glowing bloom, falling snow around the camera, drifting glints, a twinkling garland across the top of the screen and occasional fireworks, with settings for the amount of snow, the garland and the fireworks.",
+				"Reworked Complete Suspension in Fake Lag: others now see your character running in place with a running animation while you really move, it follows your current WalkSpeed so sprinting on Shift no longer breaks it, and it stays on until you turn it off.",
+				"Adding Complete Suspension settings: movement speed, running animation, wall collision, jumping and Auto Release that briefly shows your real position to others.",
+				"Adding Usual Lag settings: Fixed, Random and Burst modes, how often it freezes, how long each freeze lasts, how many freezes come in a burst, the gap between them and an option to keep moving while frozen.",
+				"Adding the Slow Crawl style to Complete Suspension: others see your character running very slowly forward, as if the connection is weak or the game is lagging, while you really move at full speed; the old run in place mode stays as the In Place style, and Crawl Speed, Crawl Update, Crawl Send Time and Max Lag Distance can be adjusted.",
+				"Adding safe points to Waypoints in Features > Teleport: mark any point as Safe or save a new one with the Save Safe Waypoint bind, and Anti Void returns you to the nearest safe point instead of your last position; a point in the list also teleports you when you click its name.",
+				"Complete Suspension now shows you a translucent copy of your character exactly where and how other players see it; it can be turned off with Show Fake Copy in its settings.",
+				"Adding Favorites: every function in Features now has a star, and starred functions appear in the new Favorites tab at the top with quick switches, a search field and their binds; favorites are saved to SeptusHub_Favorites.json.",
+				"Fixing scrolling and card sizes on the mobile version: every page, list and the What's New and Update Log cards now take the menu scale into account, so all features, servers, configs and release notes can be reached.",
+				"Reworked the Advent Calendar: every claimed reward is now kept forever in its own section, with themes and colours in Settings > Appearance > Theme and badges, profile frames, avatar frames and cursor effects in Home > Account > Profile Decorations, so there is no need to switch back and forth to apply them.",
+				"The six Advent themes are now full themes with their own decorations: a starry night with an aurora and snowy hills for Silent Night, candy stripes and spinning lollipops for Candy Cane, a pine garland and trees for Evergreen, icing, gumdrops and a gingerbread man for Gingerbread, swaying ornaments and warm bokeh for Christmas Eve, and streamers, confetti, sparkles and rising bubbles for New Year Gold.",
+				"Fixed the card highlight in Home > Account on hover: the outline was cut off on the outer edges of the cards and the same happened with the Profile Decorations card and the frames around your profile card and avatar."
+			}
+		},
+		{
+			version = "V3.9", date = "Nov 22",
 			notes = {
 				"Completely redesigned UI Studio in the style of the current interface: segmented tabs Gallery, Style, Window, Background, Effects and Presets with a sliding highlight and slide and fade page transitions.",
 				"The Gallery is now a carousel: swipe, drag, use the arrows or the dots and every look appears in the live preview instantly. Each card is a mini copy of the interface that shows the colors, corner radius and gradient.",
@@ -6615,7 +7695,7 @@ function Lib.BuildUpdateLog(view)
 			}
 		},
 		{
-			version = "V3.8", date = "Nov 20",
+			version = "V3.8", date = "Nov 19",
 			notes = {
 				"Redesigned Appearance > Background: backgrounds are now a tile gallery with None, your saved backgrounds and an Add tile; pressing Add smoothly reveals the field for an Asset ID or link right below the tiles.",
 				"Hover a background tile to see its Asset ID or URL, hover it and press the red cross to remove it. Pressing Use applies the background and saves it as a tile.",
@@ -7013,7 +8093,7 @@ function Lib.BuildUpdateLog(view)
 
 		local function Fit(time)
 			if running then running:Cancel() end
-			local goal = UDim2.new(1, 0, 0, open and (HEAD + body.AbsoluteSize.Y) or HEAD)
+			local goal = UDim2.new(1, 0, 0, open and (HEAD + body.AbsoluteSize.Y / Lib.UIScaleOf(body)) or HEAD)
 			if time == 0 then
 				card.Size = goal
 				return
@@ -8976,7 +10056,7 @@ function Lib.BuildWhatsNew(parent, order)
 
 	local function Fit(time)
 		if running then running:Cancel() end
-		local goal = UDim2.new(1, 0, 0, HEAD + body.AbsoluteSize.Y)
+		local goal = UDim2.new(1, 0, 0, HEAD + body.AbsoluteSize.Y / Lib.UIScaleOf(body))
 		if time == 0 then
 			card.Size = goal
 			return
@@ -9328,7 +10408,7 @@ function Lib.BuildExecutorTest(view)
 end
 
 function Lib.BuildDiscordButton(parent)
-	local CODE = "BftNnxefUE"
+	local CODE = "GjMcEKnRQJ"
 	local URL = "https://discord.gg/" .. CODE
 	local ICON = ""
 	local UIS, Http, Gui = Services.UserInputService, Services.HttpService, Services.GuiService
@@ -9431,6 +10511,740 @@ function Lib.BuildDiscordButton(parent)
 	end)
 end
 
+function Lib.SetupAdvent()
+	if Lib.Advent then return end
+	local C3 = Color3.fromRGB
+	local Quad, Back, Sine, Linear = Enum.EasingStyle.Quad, Enum.EasingStyle.Back, Enum.EasingStyle.Sine, Enum.EasingStyle.Linear
+	local Out, InOut, In = Enum.EasingDirection.Out, Enum.EasingDirection.InOut, Enum.EasingDirection.In
+	local Center, Left, Right = Enum.TextXAlignment.Center, Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
+	local Tweens, Http, Input = Services.Tween, Services.HttpService, Services.UserInputService
+	local START, DAYS, DAY = 1796115600, 31, 86400
+	local FILE = "SeptusHub_Advent.json"
+	local TEST_USERS = { cherrycalcor = true }
+	local GOLD, GREEN, WHITE, BLACK = C3(255, 214, 120), C3(120, 232, 160), Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+	local SWATCH = { "Background", "Surface", "Item", "Accent" }
+	local EQUIPPABLE = { badge = true, cursor = true, frame = true, avatar = true }
+
+	local Adv = { Owned = {}, Equip = {}, TestAll = TEST_USERS[App.Player.Name:lower()] == true }
+	Lib.Advent = Adv
+
+	local Kinds = { "theme", "color", "badge", "cursor", "frame", "avatar" }
+	local KindName = {
+		theme = "Theme", color = "Color", badge = "Badge", cursor = "Cursor Effect", frame = "Profile Frame", avatar = "Avatar Frame"
+	}
+	local KindInfo = {
+		theme = "A full festive theme with its own decorations. Once claimed it stays in Settings > Appearance > Theme forever.",
+		color = "A festive colour scheme. Once claimed it stays in Settings > Appearance > Theme forever.",
+		badge = "A badge for your profile card. Once claimed it stays in Home > Account > Profile Decorations forever.",
+		cursor = "A particle trail that follows your cursor. Stays in Home > Account > Profile Decorations forever. Needs a mouse.",
+		frame = "An animated frame around your profile card. Once claimed it stays in Home > Account > Profile Decorations forever.",
+		avatar = "An animated ring around your avatar. Once claimed it stays in Home > Account > Profile Decorations forever."
+	}
+
+	local function Spec(name, background, surface, item, text, muted, accent, off, decor)
+		return { Name = name, Background = background, Surface = surface, Item = item, Text = text, Muted = muted, Accent = accent, SwitchOff = off, Decor = decor }
+	end
+
+	local Pool = { theme = {}, color = {}, badge = {}, cursor = {}, frame = {}, avatar = {} }
+
+	for i, d in ipairs({
+		{ "Silent Night", C3(7, 14, 32), C3(13, 24, 48), C3(21, 37, 70), C3(232, 242, 255), C3(136, 164, 205), C3(142, 200, 255), C3(32, 50, 84), "silent" },
+		{ "Candy Cane", C3(26, 7, 12), C3(44, 12, 20), C3(66, 18, 29), C3(255, 238, 238), C3(212, 148, 158), C3(255, 72, 92), C3(82, 28, 40), "candy" },
+		{ "Evergreen", C3(5, 20, 14), C3(9, 34, 24), C3(15, 52, 36), C3(230, 255, 240), C3(128, 188, 150), C3(64, 224, 132), C3(24, 68, 48), "evergreen" },
+		{ "Gingerbread", C3(26, 15, 8), C3(42, 25, 12), C3(62, 37, 18), C3(255, 243, 228), C3(204, 162, 122), C3(255, 168, 68), C3(84, 52, 26), "gingerbread" },
+		{ "Christmas Eve", C3(17, 8, 22), C3(31, 13, 38), C3(48, 21, 57), C3(255, 245, 234), C3(208, 160, 200), C3(255, 200, 84), C3(72, 34, 84), "christmas" },
+		{ "New Year Gold", C3(9, 9, 13), C3(19, 19, 27), C3(31, 31, 43), C3(255, 249, 232), C3(192, 182, 152), C3(255, 214, 92), C3(52, 52, 70), "newyear" }
+	}) do
+		Pool.theme[i] = { name = d[1], spec = Spec(table.unpack(d)) }
+	end
+
+	for i, d in ipairs({
+		{ "Glacier", C3(70, 150, 235) }, { "Holly Red", C3(200, 30, 55) }, { "Pine", C3(30, 140, 85) },
+		{ "Ember", C3(230, 120, 40) }, { "Amethyst", C3(130, 90, 220) }
+	}) do
+		local c = d[2]
+		Pool.color[i] = {
+			name = d[1], color = c,
+			spec = Spec(d[1], c:Lerp(BLACK, 0.9), c:Lerp(BLACK, 0.84), c:Lerp(BLACK, 0.72), c:Lerp(WHITE, 0.9), c:Lerp(WHITE, 0.5), c, c:Lerp(BLACK, 0.6))
+		}
+	end
+
+	for i, d in ipairs({
+		{ "Snowflake", "\u{2744}", C3(150, 215, 255) }, { "Snowman", "\u{2603}", C3(235, 245, 255) }, { "Gold Star", "\u{2605}", C3(255, 205, 70) },
+		{ "Sparkle", "\u{2726}", C3(255, 170, 230) }, { "Ice Crystal", "\u{2746}", C3(110, 190, 255) }
+	}) do
+		Pool.badge[i] = { name = d[1], glyph = d[2], color = d[3] }
+	end
+
+	for i, d in ipairs({
+		{ "Snow Trail", "\u{2744}", { C3(255, 255, 255), C3(190, 230, 255), C3(150, 205, 255) }, 1.3, 38, 22, 9, 15, 80, 9, 0.1 },
+		{ "Star Dust", "\u{2726}", { C3(255, 226, 120), C3(255, 244, 196), C3(255, 190, 90) }, 0.9, -12, 26, 9, 15, 40, 8, 0.05 },
+		{ "Candy Sparks", "\u{25CF}", { C3(255, 72, 92), C3(255, 255, 255), C3(80, 225, 140) }, 0.7, 24, 46, 5, 9, 0, 7, 0.05 },
+		{ "Aurora Mist", "\u{25CF}", { C3(90, 255, 205), C3(150, 125, 255), C3(255, 125, 225) }, 1.2, -22, 16, 12, 20, 0, 10, 0.6 },
+		{ "Gift Confetti", "\u{25A0}", { C3(255, 84, 96), C3(80, 200, 255), C3(255, 212, 84), C3(112, 232, 146) }, 1, 66, 62, 6, 9, 420, 8, 0.05 }
+	}) do
+		Pool.cursor[i] = {
+			name = d[1], glyph = d[2], colors = d[3], life = d[4], vy = d[5], spread = d[6], sizeMin = d[7], sizeMax = d[8],
+			spin = d[9], gap = d[10], alpha = d[11]
+		}
+	end
+
+	for i, d in ipairs({
+		{ "Peppermint Stripes", { C3(255, 70, 90), C3(255, 255, 255), C3(255, 70, 90), C3(255, 255, 255), C3(255, 70, 90), C3(255, 255, 255) }, true, 6, 2 },
+		{ "Northern Lights", { C3(80, 255, 200), C3(120, 140, 255), C3(255, 120, 220) }, false, 5, 2 },
+		{ "Golden Garland", { C3(255, 214, 90), C3(255, 150, 60), C3(255, 240, 170) }, false, 4, 2 },
+		{ "Frozen Edge", { C3(255, 255, 255), C3(120, 205, 255), C3(60, 120, 255) }, false, 7, 2 },
+		{ "Pine Boughs", { C3(40, 170, 100), C3(20, 100, 60), C3(230, 60, 70) }, false, 6, 2 }
+	}) do
+		Pool.frame[i] = { name = d[1], colors = d[2], hard = d[3], speed = d[4], thick = d[5] }
+	end
+
+	for i, d in ipairs({
+		{ "Snow Ring", { C3(255, 255, 255), C3(170, 220, 255) }, false, 5, 2.5 },
+		{ "Festive Wreath", { C3(48, 190, 110), C3(230, 60, 70), C3(48, 190, 110), C3(230, 60, 70) }, false, 6, 3 },
+		{ "Golden Halo", { C3(255, 220, 110), C3(255, 160, 60) }, false, 4, 3, 1.2 },
+		{ "Bulb Lights", { C3(255, 70, 80), C3(255, 220, 80), C3(80, 230, 130), C3(80, 210, 255), C3(110, 120, 255), C3(255, 110, 200) }, true, 3, 3 },
+		{ "Frost Pulse", { C3(110, 215, 255), C3(255, 255, 255) }, false, 3, 2.5, 0.8 }
+	}) do
+		Pool.avatar[i] = { name = d[1], colors = d[2], hard = d[3], speed = d[4], thick = d[5], pulse = d[6] }
+	end
+
+	local Rewards = {}
+	for day = 1, DAYS do
+		local kind = Kinds[(day - 1) % 6 + 1]
+		local item = Pool[kind][(day - 1) // 6 + 1]
+		item.kind, item.day = kind, day
+		Rewards[day] = item
+	end
+
+	local function Now()
+		local ok, value = pcall(function() return Services.Workspace:GetServerTimeNow() end)
+		return ok and value or os.time()
+	end
+
+	local function CurrentDay(now)
+		if now < START then return 0 end
+		return math.min(math.floor((now - START) / DAY) + 1, DAYS + 1)
+	end
+
+	local function Clock(seconds)
+		seconds = math.max(0, math.floor(seconds))
+		local d, h, m, s = seconds // DAY, seconds % DAY // 3600, seconds % 3600 // 60, seconds % 60
+		if d > 0 then return string.format("%dd %02d:%02d:%02d", d, h, m, s) end
+		return string.format("%02d:%02d:%02d", h, m, s)
+	end
+
+	local function Sign(text)
+		local hash = 5381 + App.Player.UserId % 65521
+		for i = 1, #text do hash = (hash * 33 + text:byte(i)) % 4294967291 end
+		return string.format("%08x", hash)
+	end
+
+	local function IsOwned(day)
+		return Adv.Owned[day] == true or Adv.TestAll
+	end
+
+	function Adv.Save()
+		if not writefile then return end
+		local list = {}
+		for day in pairs(Adv.Owned) do list[#list + 1] = day end
+		table.sort(list)
+		local json = Http:JSONEncode({ c = list, e = Adv.Equip })
+		pcall(writefile, FILE, json .. "||" .. Sign(json))
+	end
+
+	local function Load()
+		if not (isfile and readfile and isfile(FILE)) then return end
+		pcall(function()
+			local raw = readfile(FILE)
+			local cut = raw:find("||", 1, true)
+			if not cut then return end
+			local json = raw:sub(1, cut - 1)
+			if raw:sub(cut + 2) ~= Sign(json) then return end
+			local data = Http:JSONDecode(json)
+			for _, day in ipairs(data.c or {}) do
+				if type(day) == "number" and day >= 1 and day <= DAYS then Adv.Owned[day] = true end
+			end
+			for kind, day in pairs(data.e or {}) do
+				if EQUIPPABLE[kind] and type(day) == "number" and Rewards[day] and Rewards[day].kind == kind then Adv.Equip[kind] = day end
+			end
+		end)
+	end
+
+	local function Equipped(kind)
+		local day = Adv.Equip[kind]
+		local reward = day and Rewards[day]
+		if reward and reward.kind == kind and IsOwned(day) then return reward end
+	end
+
+	local function Sequence(colors, hard)
+		local n, points = #colors, {}
+		if hard then
+			for i = 1, n do
+				points[#points + 1] = ColorSequenceKeypoint.new((i - 1) / n, colors[i])
+				points[#points + 1] = ColorSequenceKeypoint.new(i == n and 1 or i / n - 0.0001, colors[i])
+			end
+		else
+			for i = 1, n do points[i] = ColorSequenceKeypoint.new((i - 1) / n, colors[i]) end
+			points[n + 1] = ColorSequenceKeypoint.new(1, colors[1])
+		end
+		return ColorSequence.new(points)
+	end
+
+	local function Ring(parent, spec)
+		local stroke = Lib.Create("UIStroke", {
+			Name = "AdventStroke", Color = WHITE, Thickness = spec.thick, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = parent
+		})
+		local gradient = Lib.Create("UIGradient", { Color = Sequence(spec.colors, spec.hard), Parent = stroke })
+		local spin = Tweens:Create(gradient, TweenInfo.new(spec.speed, Linear, In, -1), { Rotation = 360 })
+		spin:Play()
+		local pulse
+		if spec.pulse then
+			pulse = Tweens:Create(stroke, TweenInfo.new(spec.pulse, Sine, InOut, -1, true), { Transparency = 0.6 })
+			pulse:Play()
+		end
+		return stroke, spin, pulse
+	end
+
+	local function Label(parent, props)
+		props.BackgroundTransparency = 1
+		props.Parent = parent
+		props.Font = props.Font or Enum.Font.GothamMedium
+		props.TextXAlignment = props.TextXAlignment or Left
+		return Lib.Create("TextLabel", props)
+	end
+
+	local Applied = {}
+
+	local function Clear(slot)
+		local item = Applied[slot]
+		if not item then return end
+		Applied[slot] = nil
+		if item.spin then item.spin:Cancel() end
+		if item.pulse then item.pulse:Cancel() end
+		item.inst:Destroy()
+	end
+
+	function Adv.RefreshProfile()
+		local account = UI.AdvAccount
+		if not (account and account.Cell and account.Cell.Parent) then return end
+
+		Clear("badge")
+		local badge = Equipped("badge")
+		if badge then
+			Applied.badge = { inst = Lib.Create("TextLabel", {
+				Name = "AdventBadge", Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -14, 0, 9), BackgroundColor3 = badge.color, BackgroundTransparency = 0.84, Text = badge.glyph .. " " .. badge.name,
+				TextColor3 = badge.color, TextSize = 11, Font = Enum.Font.GothamBold, Parent = account.Cell,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+				Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 9), PaddingRight = UDim.new(0, 9) }),
+				Lib.Create("UIStroke", { Color = badge.color, Transparency = 0.6, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+			}) }
+		end
+
+		Clear("frame")
+		local frame = Equipped("frame")
+		if frame then
+			local stroke, spin, pulse = Ring(account.Cell, frame)
+			Applied.frame = { inst = stroke, spin = spin, pulse = pulse }
+		end
+
+		Clear("avatar")
+		local avatar = Equipped("avatar")
+		if avatar and account.Avatar and account.Avatar.Parent then
+			local holder = Lib.Create("Frame", {
+				Name = "AdventAvatarFrame", Size = UDim2.new(1, 10, 1, 10), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+				BackgroundTransparency = 1, ZIndex = 3, Parent = account.Avatar,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+			local _, spin, pulse = Ring(holder, avatar)
+			Applied.avatar = { inst = holder, spin = spin, pulse = pulse }
+		end
+	end
+
+	local Fx = { live = {}, free = {}, last = Vector2.zero, carry = 0 }
+	local rng = Random.new()
+
+	local function FxStop()
+		if Fx.conn then Fx.conn:Disconnect() Fx.conn = nil end
+		if Fx.layer then Fx.layer:Destroy() Fx.layer = nil end
+		table.clear(Fx.live)
+		table.clear(Fx.free)
+		Fx.spec = nil
+	end
+
+	local function FxStep(dt)
+		local spec, live, free, layer = Fx.spec, Fx.live, Fx.free, Fx.layer
+		if not (spec and layer and layer.Parent) then return FxStop() end
+		local mouse = Input:GetMouseLocation()
+		local moved = (mouse - Fx.last).Magnitude
+		Fx.last = mouse
+		if moved > 0 then
+			local carry, gap, spawned, colors = Fx.carry + moved, spec.gap, 0, spec.colors
+			while carry >= gap and spawned < 3 and #free > 0 do
+				carry -= gap
+				spawned += 1
+				local p = table.remove(free)
+				local label = p.label
+				label.TextSize = rng:NextNumber(spec.sizeMin, spec.sizeMax)
+				label.TextColor3 = colors[rng:NextInteger(1, #colors)]
+				label.Rotation = rng:NextNumber(0, 360)
+				label.Visible = true
+				p.x, p.y = mouse.X + rng:NextNumber(-3, 3), mouse.Y + rng:NextNumber(-3, 3)
+				p.vx = rng:NextNumber(-spec.spread, spec.spread)
+				p.vy = spec.vy + rng:NextNumber(-spec.spread, spec.spread) * 0.5
+				p.spin = spec.spin * rng:NextNumber(-1, 1)
+				p.age, p.life = 0, spec.life * rng:NextNumber(0.75, 1.15)
+				live[#live + 1] = p
+			end
+			Fx.carry = math.min(carry, gap)
+		end
+		local alpha = spec.alpha
+		local i = #live
+		while i > 0 do
+			local p = live[i]
+			local age = p.age + dt
+			local label = p.label
+			if age >= p.life then
+				label.Visible = false
+				live[i] = live[#live]
+				live[#live] = nil
+				free[#free + 1] = p
+			else
+				p.age = age
+				p.x += p.vx * dt
+				p.y += p.vy * dt
+				label.Position = UDim2.fromOffset(p.x, p.y)
+				label.Rotation += p.spin * dt
+				local t = age / p.life
+				label.TextTransparency = alpha + (1 - alpha) * t * t
+			end
+			i -= 1
+		end
+	end
+
+	local function FxStart(spec)
+		FxStop()
+		if not (spec and Input.MouseEnabled and UI.Screen) then return end
+		local layer = Lib.Create("Frame", {
+			Name = "AdventCursorFx", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Active = false, ZIndex = 2147483000, Parent = UI.Screen
+		})
+		Fx.layer, Fx.spec, Fx.last, Fx.carry = layer, spec, Input:GetMouseLocation(), 0
+		for i = 1, 40 do
+			Fx.free[i] = { label = Lib.Create("TextLabel", {
+				Size = UDim2.fromOffset(24, 24), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Text = spec.glyph, TextSize = 14,
+				Font = Enum.Font.GothamBold, TextTransparency = 1, Visible = false, Parent = layer
+			}) }
+		end
+		Fx.conn = Lib.C(Services.Run.RenderStepped, FxStep)
+	end
+
+	local ThemeKinds = { theme = true, color = true }
+	Adv.ThemeKinds, Adv.DecorKinds, Adv.Listeners, Adv.KindName = ThemeKinds, EQUIPPABLE, {}, KindName
+
+	function Adv.Unlocked(filter)
+		local list = {}
+		for day = 1, DAYS do
+			local reward = Rewards[day]
+			if filter[reward.kind] and IsOwned(day) then list[#list + 1] = reward end
+		end
+		return list
+	end
+
+	function Adv.ThemeSpec(day)
+		local reward = Rewards[day]
+		if reward and ThemeKinds[reward.kind] and IsOwned(day) then return reward.spec end
+	end
+
+	function Adv.Notify()
+		for _, listener in ipairs(Adv.Listeners) do task.spawn(listener) end
+	end
+
+	local function UseTheme(reward)
+		if Lib.SelectTheme then Lib.SelectTheme(-100 - reward.day) else Lib.ApplyTheme(reward.spec) end
+	end
+
+	function Adv.Use(reward)
+		local kind, day = reward.kind, reward.day
+		if ThemeKinds[kind] then return UseTheme(reward) end
+		Adv.Equip[kind] = Adv.Equip[kind] ~= day and day or nil
+		Adv.Save()
+		if kind == "cursor" then
+			FxStart(Equipped("cursor"))
+		else
+			Adv.RefreshProfile()
+		end
+		Adv.Notify()
+	end
+
+	Load()
+	FxStart(Equipped("cursor"))
+
+	function Lib.BuildAdvent(view)
+		local deco = Lib.Create("Frame", { Name = "AdventDecor", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, Parent = view })
+		local winter = Lib.BuildWinterDecor(deco, true)
+
+		local scroll = Lib.Create("ScrollingFrame", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2, ZIndex = 2,
+			ScrollBarImageColor3 = C3(100, 100, 100), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, Parent = view,
+			Lib.Create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+			Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 26), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 12), PaddingBottom = UDim.new(0, 16) })
+		})
+
+		local head = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 28), BackgroundTransparency = 1, LayoutOrder = 1, Parent = scroll })
+		Lib.RegisterThemeText(Label(head, {
+			Size = UDim2.new(0.7, 0, 1, 0), Position = UDim2.fromOffset(2, 0), Text = "Advent Calendar", TextSize = 20, Font = Enum.Font.GothamBold, TextColor3 = WHITE
+		}), "Primary")
+		Lib.RegisterThemeText(Label(head, {
+			Size = UDim2.new(0.3, 0, 1, 0), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 0), Text = "Dec 1 - 31", TextSize = 12,
+			TextColor3 = C3(140, 140, 140), TextXAlignment = Right
+		}), "Secondary")
+
+		if Adv.TestAll then
+			local notice = Label(scroll, {
+				Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 2, Text = "TEST MODE: all rewards unlocked", TextSize = 11, Font = Enum.Font.GothamBold,
+				TextColor3 = GOLD, TextXAlignment = Center,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 7) })
+			})
+			notice.BackgroundColor3, notice.BackgroundTransparency = GOLD, 0.88
+		end
+
+		local timerCard = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 106), BackgroundColor3 = WHITE, BackgroundTransparency = 0.06, LayoutOrder = 3, Parent = scroll,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 12) }),
+			Lib.Create("UIStroke", { Color = GOLD, Transparency = 0.7, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+			Lib.Create("UIGradient", {
+				Rotation = 20,
+				Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, C3(78, 14, 30)), ColorSequenceKeypoint.new(0.55, C3(26, 22, 54)), ColorSequenceKeypoint.new(1, C3(10, 62, 44))
+				})
+			})
+		})
+		local timerCaption = Label(timerCard, { Size = UDim2.new(0.6, 0, 0, 14), Position = UDim2.fromOffset(18, 14), Text = "", TextSize = 12, TextColor3 = C3(255, 226, 170) })
+		local timerText = Label(timerCard, { Size = UDim2.new(0.62, 0, 0, 38), Position = UDim2.fromOffset(18, 30), Text = "--:--:--", TextSize = 30, Font = Enum.Font.GothamBold, TextColor3 = WHITE })
+		Label(timerCard, {
+			Size = UDim2.new(0.7, 0, 0, 14), Position = UDim2.fromOffset(18, 74), Text = "Rewards refresh every day at 12:00 MSK", TextSize = 11, TextColor3 = C3(190, 200, 228)
+		})
+		local dayText = Label(timerCard, {
+			Size = UDim2.new(0.36, 0, 0, 20), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 16), Text = "", TextSize = 15,
+			Font = Enum.Font.GothamBold, TextColor3 = WHITE, TextXAlignment = Right
+		})
+		local collectedText = Label(timerCard, {
+			Size = UDim2.new(0.36, 0, 0, 16), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 40), Text = "", TextSize = 12,
+			TextColor3 = C3(255, 226, 170), TextXAlignment = Right
+		})
+		local track = Lib.Create("Frame", {
+			Size = UDim2.new(1, -36, 0, 3), Position = UDim2.fromOffset(18, 96), BackgroundColor3 = WHITE, BackgroundTransparency = 0.88, BorderSizePixel = 0, Parent = timerCard,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local fill = Lib.Create("Frame", {
+			Size = UDim2.fromScale(0, 1), BackgroundColor3 = GOLD, BorderSizePixel = 0, Parent = track,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+
+		local detail = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 114), BackgroundColor3 = C3(10, 18, 38), BackgroundTransparency = 0.08, LayoutOrder = 4, Parent = scroll,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 12) }),
+			Lib.Create("UIStroke", { Color = GOLD, Transparency = 0.82, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+		})
+		local host = Lib.Create("Frame", {
+			Size = UDim2.fromOffset(86, 86), Position = UDim2.fromOffset(14, 14), BackgroundColor3 = C3(22, 36, 68), BackgroundTransparency = 0.25, ClipsDescendants = true, Parent = detail,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 10) })
+		})
+		local dName = Label(detail, { Size = UDim2.new(1, -230, 0, 20), Position = UDim2.fromOffset(114, 14), Text = "", TextSize = 16, Font = Enum.Font.GothamBold, TextColor3 = WHITE, TextTruncate = Enum.TextTruncate.AtEnd })
+		local dKind = Label(detail, { Size = UDim2.new(1, -230, 0, 14), Position = UDim2.fromOffset(114, 36), Text = "", TextSize = 11, TextColor3 = C3(150, 190, 235) })
+		local dDay = Label(detail, {
+			Size = UDim2.fromOffset(90, 16), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 16), Text = "", TextSize = 11, Font = Enum.Font.GothamBold,
+			TextColor3 = GOLD, TextXAlignment = Right
+		})
+		local dInfo = Label(detail, {
+			Size = UDim2.new(1, -256, 0, 44), Position = UDim2.fromOffset(114, 56), Text = "", TextSize = 11, TextColor3 = C3(170, 186, 214), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top
+		})
+		local action = Lib.Create("TextButton", {
+			Size = UDim2.fromOffset(118, 30), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -14, 1, -14), AutoButtonColor = false, Text = "", TextSize = 12,
+			Font = Enum.Font.GothamBold, BackgroundColor3 = WHITE, BackgroundTransparency = 0.86, TextColor3 = WHITE, Parent = detail,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) }),
+			Lib.Create("UIScale", { Scale = 1 })
+		})
+		local actionScale = action:FindFirstChildOfClass("UIScale")
+
+		local grid = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 5, Parent = scroll,
+			Lib.Create("UIGridLayout", {
+				CellSize = UDim2.new(0.2, -8, 0, 96), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder,
+				HorizontalAlignment = Enum.HorizontalAlignment.Left
+			})
+		})
+
+		local cur, selected, handler, actionMode, gen = -1, 1, nil, "off", 0
+		local tiles, previews = {}, {}
+
+		local function StateOf(day)
+			if Adv.Owned[day] then return "claimed" end
+			if Adv.TestAll then return "test" end
+			if day == cur then return "open" end
+			if day < cur then return "missed" end
+			return "locked"
+		end
+
+		local function Preview(reward, hidden)
+			for i = #previews, 1, -1 do
+				previews[i]:Cancel()
+				previews[i] = nil
+			end
+			for _, child in ipairs(host:GetChildren()) do
+				if child:IsA("GuiObject") then child:Destroy() end
+			end
+			local kind = reward.kind
+			if hidden then
+				Label(host, { Size = UDim2.fromScale(1, 1), Text = "?", TextSize = 36, Font = Enum.Font.GothamBold, TextColor3 = C3(150, 170, 215), TextXAlignment = Center })
+			elseif kind == "theme" then
+				for i, key in ipairs(SWATCH) do
+					Lib.Create("Frame", {
+						Size = UDim2.fromOffset(32, 32), Position = UDim2.fromOffset(9 + (i - 1) % 2 * 36, 9 + (i - 1) // 2 * 36), BackgroundColor3 = reward.spec[key],
+						BorderSizePixel = 0, Parent = host,
+						Lib.Create("UICorner", { CornerRadius = UDim.new(0, 7) }),
+						Lib.Create("UIStroke", { Color = WHITE, Transparency = 0.82, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+					})
+				end
+			elseif kind == "color" then
+				Lib.Create("Frame", {
+					Size = UDim2.fromOffset(58, 58), Position = UDim2.fromOffset(14, 14), BackgroundColor3 = reward.color, BorderSizePixel = 0, Parent = host,
+					Lib.Create("UICorner", { CornerRadius = UDim.new(0, 14) }),
+					Lib.Create("UIGradient", { Rotation = 45, Color = ColorSequence.new(reward.color:Lerp(WHITE, 0.35), reward.color) })
+				})
+			elseif kind == "badge" then
+				Label(host, { Size = UDim2.fromScale(1, 1), Text = reward.glyph, TextSize = 40, TextColor3 = reward.color, TextXAlignment = Center })
+			elseif kind == "cursor" then
+				for k, d in ipairs({ { 0.3, 0.64, 26 }, { 0.64, 0.3, 18 }, { 0.7, 0.7, 30 } }) do
+					Label(host, {
+						Size = UDim2.fromOffset(34, 34), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(d[1], d[2]), Text = reward.glyph, TextSize = d[3],
+						TextColor3 = reward.colors[(k - 1) % #reward.colors + 1], Rotation = k * 40, TextXAlignment = Center
+					})
+				end
+			elseif kind == "frame" then
+				local box = Lib.Create("Frame", {
+					Size = UDim2.fromOffset(62, 46), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Parent = host,
+					Lib.Create("UICorner", { CornerRadius = UDim.new(0, 10) })
+				})
+				local _, spin, pulse = Ring(box, reward)
+				previews[#previews + 1] = spin
+				if pulse then previews[#previews + 1] = pulse end
+			else
+				local circle = Lib.Create("Frame", {
+					Size = UDim2.fromOffset(56, 56), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Parent = host,
+					Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+					Lib.Create("ImageLabel", {
+						Size = UDim2.new(1, -10, 1, -10), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = C3(25, 25, 25),
+						Image = "rbxthumb://type=AvatarHeadShot&id=" .. App.Player.UserId .. "&w=150&h=150",
+						Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+					})
+				})
+				local _, spin, pulse = Ring(circle, reward)
+				previews[#previews + 1] = spin
+				if pulse then previews[#previews + 1] = pulse end
+			end
+		end
+
+		local function Style(mode)
+			actionMode = mode
+			if mode == "gold" then
+				action.BackgroundColor3, action.BackgroundTransparency, action.TextColor3 = GOLD, 0, C3(48, 26, 6)
+			elseif mode == "soft" then
+				action.BackgroundColor3, action.BackgroundTransparency, action.TextColor3 = WHITE, 0.86, WHITE
+			else
+				action.BackgroundColor3, action.BackgroundTransparency, action.TextColor3 = WHITE, 0.94, C3(130, 140, 165)
+			end
+		end
+
+		local function Claim()
+			local day = selected
+			if Adv.Owned[day] or CurrentDay(Now()) ~= day then return end
+			Adv.Owned[day] = true
+			Adv.Save()
+			Lib.Notify({
+				Title = "Advent Calendar",
+				Text = "Day " .. day .. " reward added to " .. (ThemeKinds[Rewards[day].kind] and "Settings > Appearance > Theme" or "Home > Account > Profile Decorations")
+			})
+			Adv.Notify()
+			Adv.Refresh()
+		end
+
+		local function Use()
+			Adv.Use(Rewards[selected])
+			Adv.Refresh()
+		end
+
+		local function ShowDetail()
+			local reward = Rewards[selected]
+			local state = StateOf(selected)
+			local hidden = state == "locked"
+			dName.Text = hidden and "???" or reward.name
+			dKind.Text = KindName[reward.kind]
+			dDay.Text = "Day " .. selected
+			dInfo.Text = KindInfo[reward.kind]
+			Preview(reward, hidden)
+			if state == "open" then
+				action.Text, handler = "Claim", Claim
+				Style("gold")
+			elseif state == "claimed" or state == "test" then
+				action.Text, handler = (reward.kind == "theme" or reward.kind == "color") and "Apply" or (Adv.Equip[reward.kind] == selected and "Unequip" or "Equip"), Use
+				Style("soft")
+			else
+				action.Text, handler = state == "missed" and "Missed" or "Locked", nil
+				Style("off")
+			end
+		end
+
+		local function RefreshTile(day)
+			local t = tiles[day]
+			local reward, state = t.reward, StateOf(day)
+			local owned = state == "claimed" or state == "test"
+			local text, color, mark, fade
+			if state == "open" then
+				text, color, mark, fade = "Ready", GOLD, "\u{2605}", 0.1
+			elseif owned then
+				text = EQUIPPABLE[reward.kind] and Adv.Equip[reward.kind] == day and "Equipped" or (state == "test" and "Unlocked" or "Claimed")
+				color, mark, fade = GREEN, "\u{2713}", 0.12
+			elseif state == "missed" then
+				text, color, mark, fade = "Missed", C3(210, 112, 124), "\u{2715}", 0.5
+			else
+				text, color, mark, fade = "Dec " .. day, C3(120, 132, 160), "\u{2744}", 0.5
+			end
+			t.name.Text = state == "locked" and "???" or reward.name
+			t.name.TextTransparency = (state == "missed" or state == "locked") and 0.4 or 0
+			t.status.Text, t.status.TextColor3 = text, color
+			t.mark.Text, t.mark.TextColor3, t.mark.TextTransparency = mark, color, state == "locked" and 0.5 or 0
+			t.tile.BackgroundTransparency = fade
+			local focus = day == selected or day == cur
+			t.stroke.Thickness = focus and 2 or 1
+			if state == "open" then
+				if not t.pulse then
+					t.stroke.Transparency = 0.7
+					t.pulse = Tweens:Create(t.stroke, TweenInfo.new(0.9, Sine, InOut, -1, true), { Transparency = 0.05 })
+					t.pulse:Play()
+				end
+			else
+				if t.pulse then
+					t.pulse:Cancel()
+					t.pulse = nil
+				end
+				t.stroke.Transparency = day == selected and 0.1 or (day == cur and 0.4 or 0.82)
+			end
+		end
+
+		local function Counters()
+			local count = 0
+			for _ in pairs(Adv.Owned) do count += 1 end
+			collectedText.Text = "Collected " .. (Adv.TestAll and DAYS or count) .. " / " .. DAYS
+			dayText.Text = cur == 0 and "Not started" or (cur > DAYS and "Finished" or "Day " .. cur .. " / " .. DAYS)
+		end
+
+		function Adv.Refresh()
+			for day = 1, DAYS do RefreshTile(day) end
+			Counters()
+			ShowDetail()
+		end
+
+		local function Select(day)
+			local old = selected
+			selected = day
+			RefreshTile(old)
+			RefreshTile(day)
+			ShowDetail()
+		end
+
+		for day = 1, DAYS do
+			local reward = Rewards[day]
+			local tile = Lib.Create("TextButton", {
+				Name = "Day" .. day, LayoutOrder = day, AutoButtonColor = false, Text = "", BackgroundColor3 = day % 2 == 1 and C3(66, 16, 28) or C3(12, 50, 36),
+				BackgroundTransparency = 0.12, Parent = grid,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
+				Lib.Create("UIStroke", { Color = GOLD, Transparency = 0.82, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+				Lib.Create("UIScale", { Scale = 1 })
+			})
+			Label(tile, { Size = UDim2.fromOffset(44, 22), Position = UDim2.fromOffset(10, 6), Text = tostring(day), TextSize = 18, Font = Enum.Font.GothamBold, TextColor3 = WHITE })
+			local mark = Label(tile, {
+				Size = UDim2.fromOffset(22, 22), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Text = "", TextSize = 14, TextXAlignment = Center
+			})
+			Label(tile, { Size = UDim2.new(1, -16, 0, 12), Position = UDim2.fromOffset(10, 31), Text = KindName[reward.kind], TextSize = 10, TextColor3 = C3(170, 190, 225) })
+			local name = Label(tile, {
+				Size = UDim2.new(1, -16, 0, 26), Position = UDim2.fromOffset(10, 44), Text = "", TextSize = 11, Font = Enum.Font.GothamBold, TextColor3 = C3(240, 245, 255),
+				TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd
+			})
+			local status = Label(tile, { Size = UDim2.new(1, -16, 0, 12), Position = UDim2.new(0, 10, 1, -18), Text = "", TextSize = 10, Font = Enum.Font.GothamBold })
+			local scale = tile:FindFirstChildOfClass("UIScale")
+			tiles[day] = { tile = tile, stroke = tile:FindFirstChildOfClass("UIStroke"), scale = scale, mark = mark, name = name, status = status, reward = reward }
+
+			tile.MouseEnter:Connect(function() Lib.Tween(scale, 0.15, Quad, Out, { Scale = 1.04 }) end)
+			tile.MouseLeave:Connect(function() Lib.Tween(scale, 0.15, Quad, Out, { Scale = 1 }) end)
+			tile.MouseButton1Down:Connect(function() Lib.Tween(scale, 0.08, Quad, Out, { Scale = 0.96 }) end)
+			tile.MouseButton1Up:Connect(function() Lib.Tween(scale, 0.2, Back, Out, { Scale = 1.04 }) end)
+			tile.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				Select(day)
+			end)
+		end
+
+		action.MouseButton1Down:Connect(function() if actionMode ~= "off" then Lib.Tween(actionScale, 0.08, Quad, Out, { Scale = 0.95 }) end end)
+		action.MouseButton1Up:Connect(function() Lib.Tween(actionScale, 0.2, Back, Out, { Scale = 1 }) end)
+		action.MouseButton1Click:Connect(function()
+			if handler then
+				Lib.PlayClick()
+				handler()
+			end
+		end)
+
+		local function Tick()
+			local now = Now()
+			local day = CurrentDay(now)
+			if day ~= cur then
+				cur = day
+				if day >= 1 and day <= DAYS and not Adv.Owned[selected] and not Adv.TestAll then selected = day end
+				Adv.Refresh()
+			end
+			local caption, left, progress = "Event ended", nil, 1
+			if cur == 0 then
+				caption, left, progress = "Event starts in", START - now, 0
+			elseif cur <= DAYS then
+				caption = cur == DAYS and "Event ends in" or "Next reward in"
+				left = START + cur * DAY - now
+				progress = 1 - left / DAY
+			end
+			local text = left and Clock(left) or "--:--:--"
+			if timerText.Text ~= text then timerText.Text = text end
+			if timerCaption.Text ~= caption then timerCaption.Text = caption end
+			Lib.Tween(fill, 0.95, Linear, Out, { Size = UDim2.fromScale(math.clamp(progress, 0, 1), 1) })
+		end
+
+		view:GetPropertyChangedSignal("Visible"):Connect(function()
+			gen += 1
+			if not view.Visible then return winter.Stop() end
+			local mine = gen
+			winter.Play()
+			cur = -1
+			for day = 1, DAYS do
+				local scale = tiles[day].scale
+				scale.Scale = 0.9
+				task.delay((day - 1) * 0.014, function()
+					if scale.Parent then Lib.Tween(scale, 0.35, Back, Out, { Scale = 1 }) end
+				end)
+			end
+			task.spawn(function()
+				while gen == mine and view.Parent do
+					Tick()
+					task.wait(1)
+				end
+			end)
+		end)
+
+		local today = CurrentDay(Now())
+		selected = (today >= 1 and today <= DAYS) and today or 1
+		Adv.Refresh()
+		table.insert(Adv.Listeners, Adv.Refresh)
+	end
+end
+
 do
 	local HomeSection = Lib.Create("CanvasGroup", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Visible = false, Parent = UI.ContentArea })
 	UI.HomeSection = HomeSection
@@ -9449,13 +11263,15 @@ do
 	local MakeTab, HomeViews
 	Lib.SwitchTab, MakeTab, HomeViews = Lib.CreateTabSystem(HomeSection, HomeTabs, "CurrentTab")
 
+	Lib.SetupAdvent()
 	local View_Overview = MakeTab("Overview", 50)
-	local View_Account = MakeTab("Account", 90)
-	local View_Achievements = MakeTab("Achievements", 130)
-	Lib.BuildProjects(MakeTab("Projects", 170))
-	Lib.BuildDevelopers(MakeTab("Developers", 210))
-	Lib.BuildUpdateLog(MakeTab("Update Log", 250))
-	Lib.BuildExecutorTest(MakeTab("Executor Test", 290))
+	Lib.BuildAdvent(MakeTab("Advent Calendar", 90))
+	local View_Account = MakeTab("Account", 130)
+	local View_Achievements = MakeTab("Achievements", 170)
+	Lib.BuildProjects(MakeTab("Projects", 210))
+	Lib.BuildDevelopers(MakeTab("Developers", 250))
+	Lib.BuildUpdateLog(MakeTab("Update Log", 290))
+	Lib.BuildExecutorTest(MakeTab("Executor Test", 330))
 	Lib.BuildDiscordButton(SideBar)
 	UI.HomeSearch = { SideBar, HomeTabs, HomeViews }
 
@@ -9720,16 +11536,19 @@ do
 
 	local AccountScroll = Lib.Create("ScrollingFrame", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100), BorderSizePixel = 0, Parent = View_Account })
 	local AccountLayout = Lib.Create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = AccountScroll })
-	AccountLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-		AccountScroll.CanvasSize = UDim2.new(0, 0, 0, AccountLayout.AbsoluteContentSize.Y + 20)
-	end)
+	Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 8), Parent = AccountScroll })
+	Lib.BindCanvas(AccountScroll, 20)
 
 	local AvatarGlowRing, GlowTween
 	do
 	local AccRows = {}
 
 	local function AccRow(height, order)
-		local row = Lib.Create("CanvasGroup", { Size = UDim2.new(1, 0, 0, height), BackgroundTransparency = 1, LayoutOrder = order, Parent = AccountScroll })
+		local holder = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, height), BackgroundTransparency = 1, LayoutOrder = order, Parent = AccountScroll })
+		local row = Lib.Create("CanvasGroup", {
+			Size = UDim2.new(1, 16, 1, 16), Position = UDim2.fromOffset(-8, -8), BackgroundTransparency = 1, Parent = holder,
+			Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) })
+		})
 		AccRows[#AccRows + 1] = row
 		return row
 	end
@@ -9783,6 +11602,8 @@ do
 	local AccUName = Lib.Create("TextLabel", { Size = UDim2.new(1, -78, 0, 14), Position = UDim2.fromOffset(64, 51), BackgroundTransparency = 1, Text = "@" .. App.Player.Name, TextColor3 = Color3.fromRGB(140, 140, 140), TextSize = 11, Font = Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = accountCell })
 	Lib.RegisterThemeText(AccUName, "Secondary")
 	AccText(AccCell(r1, 1, "User ID", true), tostring(App.Player.UserId), 38, 15, true)
+	UI.AdvAccount = { Cell = accountCell, Avatar = AvatarContainer }
+	if Lib.Advent then Lib.Advent.RefreshProfile() end
 
 	local r2 = AccRow(66, 2)
 	AccText(AccCell(r2, 0, "Roblox Registered"), os.date("%d.%m.%Y", os.time() - (App.Player.AccountAge * 86400)), 34, 15, false)
@@ -9839,6 +11660,9 @@ do
 
 	local DecorDropdownCard = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 50), BackgroundColor3 = Color3.fromRGB(15, 15, 15), LayoutOrder = 5, ClipsDescendants = true, Parent = AccountScroll, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) }) })
 	Lib.RegisterThemeElement(DecorDropdownCard, "BackgroundColor3", 0.5)
+	local DecorStroke = Lib.Create("UIStroke", { Color = Color3.fromRGB(128, 128, 128), Transparency = 0.88, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = DecorDropdownCard })
+	DecorDropdownCard.MouseEnter:Connect(function() Lib.Tween(DecorStroke, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Transparency = 0.6 }) end)
+	DecorDropdownCard.MouseLeave:Connect(function() Lib.Tween(DecorStroke, 0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Transparency = 0.88 }) end)
 
 	Lib.BuildActivityCard(AccountScroll, 6)
 
@@ -9849,8 +11673,8 @@ do
 	local DropdownArrow = Lib.Create("TextLabel", { Size = UDim2.fromOffset(30, 30), Position = UDim2.new(1, -40, 0.5, -15), BackgroundTransparency = 1, Text = "▼", TextColor3 = Color3.fromRGB(150, 150, 150), TextSize = 12, Font = Enum.Font.GothamMedium, Parent = DecorHeaderBtn })
 	Lib.RegisterThemeText(DropdownArrow, "Secondary")
 
-	local DecorItemsContainer = Lib.Create("Frame", { Size = UDim2.new(1, -30, 0, 80), Position = UDim2.new(0, 15, 0, 50), BackgroundTransparency = 1, Parent = DecorDropdownCard })
-	local PulseDecorItem = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 60), BackgroundColor3 = Color3.fromRGB(22, 22, 22), Parent = DecorItemsContainer, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }) })
+	local DecorItemsContainer = Lib.Create("Frame", { Size = UDim2.new(1, -30, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Position = UDim2.new(0, 15, 0, 50), BackgroundTransparency = 1, Parent = DecorDropdownCard, Lib.Create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	local PulseDecorItem = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 60), LayoutOrder = 0, BackgroundColor3 = Color3.fromRGB(22, 22, 22), Parent = DecorItemsContainer, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }) })
 	Lib.RegisterThemeElement(PulseDecorItem, "BackgroundColor3", 0.7)
 
 	local PulseTitle = Lib.Create("TextLabel", { Size = UDim2.new(1, -120, 0, 20), Position = UDim2.new(0, 12, 0, 10), BackgroundTransparency = 1, Text = "White Pulse Glow", TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 13, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = PulseDecorItem })
@@ -9891,21 +11715,84 @@ do
 		Lib.SavePlaytimeData()
 	end)
 
+	local DecorLayout = DecorItemsContainer:FindFirstChildOfClass("UIListLayout")
 	local isDropdownOpen = false
+	local DecorRows = {}
+
+	local function DecorHeight()
+		return isDropdownOpen and 64 + DecorLayout.AbsoluteContentSize.Y or 50
+	end
+
+	local function RefreshAdventDecor()
+		local Adv = Lib.Advent
+		for _, row in ipairs(DecorRows) do row:Destroy() end
+		table.clear(DecorRows)
+		for index, reward in ipairs(Adv.Unlocked(Adv.DecorKinds)) do
+			local equipped = Adv.Equip[reward.kind] == reward.day
+			local row = Lib.Create("Frame", {
+				Name = "AdventDecoration", Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = Color3.fromRGB(22, 22, 22), LayoutOrder = index, Parent = DecorItemsContainer,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+			})
+			Lib.RegisterThemeElement(row, "BackgroundColor3", 0.7)
+			DecorRows[index] = row
+
+			local swatch = Lib.Create("Frame", {
+				Size = UDim2.fromOffset(32, 32), Position = UDim2.fromOffset(10, 10), BackgroundColor3 = Color3.fromRGB(15, 15, 15), Parent = row,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) })
+			})
+			Lib.RegisterThemeElement(swatch, "BackgroundColor3", 0.5)
+			local tone = reward.color or reward.colors[1]
+			if reward.glyph then
+				Lib.Create("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = reward.glyph, TextColor3 = tone, TextSize = 17, Font = Enum.Font.GothamBold, Parent = swatch })
+			else
+				Lib.Create("UIStroke", { Color = tone, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = swatch })
+			end
+
+			local title = Lib.Create("TextLabel", {
+				Size = UDim2.new(1, -150, 0, 18), Position = UDim2.fromOffset(52, 9), BackgroundTransparency = 1, Text = reward.name, TextColor3 = Color3.fromRGB(240, 240, 240),
+				TextSize = 13, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row
+			})
+			Lib.RegisterThemeText(title, "Primary")
+			local desc = Lib.Create("TextLabel", {
+				Size = UDim2.new(1, -150, 0, 14), Position = UDim2.fromOffset(52, 28), BackgroundTransparency = 1, Text = Adv.KindName[reward.kind] .. " - Day " .. reward.day,
+				TextColor3 = Color3.fromRGB(140, 140, 140), TextSize = 11, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = row
+			})
+			Lib.RegisterThemeText(desc, "Secondary")
+
+			local button = Lib.Create("TextButton", {
+				Size = UDim2.fromOffset(80, 28), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), AutoButtonColor = false,
+				BackgroundColor3 = equipped and Lib.GetActiveSwitchColor() or Color3.fromRGB(255, 255, 255), Text = equipped and "Equipped" or "Equip",
+				TextColor3 = equipped and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(0, 0, 0), TextSize = 12, Font = Enum.Font.GothamBold, Parent = row,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+			})
+			button.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				Adv.Use(reward)
+			end)
+		end
+	end
+
+	DecorLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		if isDropdownOpen then Lib.Tween(DecorDropdownCard, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Size = UDim2.new(1, 0, 0, DecorHeight()) }) end
+	end)
+
+	if Lib.Advent then
+		table.insert(Lib.Advent.Listeners, RefreshAdventDecor)
+		RefreshAdventDecor()
+	end
+
 	DecorHeaderBtn.MouseButton1Click:Connect(function()
 		Lib.PlayClick()
 		isDropdownOpen = not isDropdownOpen
 		Lib.Tween(DropdownArrow, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Rotation = isDropdownOpen and 180 or 0 })
-		Lib.Tween(DecorDropdownCard, 0.25, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out, { Size = isDropdownOpen and UDim2.new(1, 0, 0, 140) or UDim2.new(1, 0, 0, 50) })
+		Lib.Tween(DecorDropdownCard, 0.25, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out, { Size = UDim2.new(1, 0, 0, DecorHeight()) })
 	end)
 
 	local AchievementsScroll = Lib.Create("ScrollingFrame", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100), BorderSizePixel = 0, Parent = View_Achievements })
 	local AchievementsLayout = Lib.Create("UIListLayout", { Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder, Parent = AchievementsScroll })
 	Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 15), Parent = AchievementsScroll })
 
-	AchievementsLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-		AchievementsScroll.CanvasSize = UDim2.new(0, 0, 0, AchievementsLayout.AbsoluteContentSize.Y + 20)
-	end)
+	Lib.BindCanvas(AchievementsScroll, 20)
 
 	local AchCard = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 90), BackgroundColor3 = Color3.fromRGB(12, 12, 12), Parent = AchievementsScroll, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) }), Lib.Create("UIStroke", { Color = Color3.fromRGB(35, 35, 35), Thickness = 1, Transparency = 0.4 }) })
 	Lib.RegisterThemeElement(AchCard, "BackgroundColor3", 0.5)
@@ -9978,6 +11865,52 @@ do
 		local index = #list + 1
 		list[index] = { Item = item, Parent = card, Title = Lib.Lower(title), Alt = Lib.Lower(Lib.Ru(title)) }
 		item.LayoutOrder = index
+	end
+
+	Lib.Fav = { Stars = {}, Dirty = true }
+
+	function Lib.FavStore()
+		local fav = Lib.Fav
+		if not fav.Store then fav.Store = Lib.MakeStore("SeptusHub_Favorites.json") end
+		return fav.Store
+	end
+
+	function Lib.FavToggle(title)
+		local fav = Lib.Fav
+		local on = Lib.FavStore().Toggle(title, true)
+		local glyph = fav.Stars[title]
+		if glyph then
+			Lib.Tween(glyph, 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { TextColor3 = on and Color3.fromRGB(255, 200, 40) or Color3.fromRGB(110, 110, 110) })
+		end
+		fav.Dirty = true
+		return on
+	end
+
+	function Lib.FavAttach(card, item, title, titleLabel, descLabel)
+		if not Lib.SearchGroups[card] then return end
+		titleLabel.Size = UDim2.new(1, -132, 0, 20)
+		descLabel.Size = UDim2.new(1, -132, 0, 16)
+		local gold, grey = Color3.fromRGB(255, 200, 40), Color3.fromRGB(110, 110, 110)
+		local glyph = Lib.Create("TextLabel", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "\u{2605}", TextSize = 17, Font = Enum.Font.GothamBold,
+			TextColor3 = Lib.FavStore().Has(title) and gold or grey
+		})
+		local button = Lib.Create("ImageButton", {
+			Name = "FavStar", Size = UDim2.fromOffset(24, 24), Position = UDim2.new(1, -126, 0.5, -12), BackgroundTransparency = 1,
+			AutoButtonColor = false, Image = "", Parent = item, glyph
+		})
+		Lib.Fav.Stars[title] = glyph
+		button.MouseEnter:Connect(function()
+			Lib.Tween(glyph, 0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { TextSize = 20 })
+		end)
+		button.MouseLeave:Connect(function()
+			Lib.Tween(glyph, 0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { TextSize = 17 })
+		end)
+		button.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			local on = Lib.FavToggle(title)
+			Lib.Notify({ Title = title, Text = on and "Added to Favorites" or "Removed from Favorites" })
+		end)
 	end
 
 	function Lib.CreateFeatureGroup(parentScroll, title, layoutOrder)
@@ -10112,6 +12045,7 @@ do
 			Lib.Notify({ Title = title, Text = state and "Enabled" or "Disabled" })
 		end)
 
+		Lib.FavAttach(parentCard, Item, title, titleLabel, descLabel)
 		Lib.SearchAdd(parentCard, Item, title)
 		return Item
 	end
@@ -10671,6 +12605,11 @@ do
 		return distance and (math.floor(distance + 0.5) .. " st") or "—"
 	end
 
+	local function Sub(entry, distance)
+		local text = Format(distance)
+		return entry.s and (text .. "  ·  Safe") or text
+	end
+
 	function api.List()
 		return list
 	end
@@ -10678,6 +12617,18 @@ do
 	function api.Label(entry)
 		local root = Root()
 		return Format(root and Distance(root.Position, entry))
+	end
+
+	function api.NearestSafe(origin)
+		local best, bestDistance
+		for index = 1, #list do
+			local entry = list[index]
+			if entry.s then
+				local distance = Distance(origin, entry)
+				if not bestDistance or distance < bestDistance then best, bestDistance = entry, distance end
+			end
+		end
+		return best and Vector3.new(best.x, best.y, best.z) or nil
 	end
 
 	local function Container()
@@ -10718,7 +12669,7 @@ do
 		name.BackgroundTransparency = 1
 		name.Size = UDim2.new(1, 0, 0, 16)
 		name.Text = entry.n
-		name.TextColor3 = Color3.new(1, 1, 1)
+		name.TextColor3 = entry.s and Color3.fromRGB(120, 235, 160) or Color3.new(1, 1, 1)
 		name.TextStrokeTransparency = 0.55
 		name.TextSize = 13
 		name.Font = Enum.Font.GothamBold
@@ -10789,17 +12740,18 @@ local function MakeRow(entry, animate)
 		Size = UDim2.new(1, 0, 0, animate and 0 or ROW_H), BackgroundTransparency = 1, ClipsDescendants = true, LayoutOrder = order, Parent = view
 	})
 	local name = Lib.Create("TextLabel", {
-		Size = UDim2.new(1, -146, 0, 18), Position = UDim2.fromOffset(14, 6), BackgroundTransparency = 1, Text = entry.n,
+		Size = UDim2.new(1, -216, 0, 18), Position = UDim2.fromOffset(14, 6), BackgroundTransparency = 1, Text = entry.n,
 		TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 13, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd, Parent = row
 	})
 	Lib.RegisterThemeText(name, "Primary")
 	local sub = Lib.Create("TextLabel", {
-		Size = UDim2.new(1, -146, 0, 14), Position = UDim2.fromOffset(14, 25), BackgroundTransparency = 1, Text = api.Label(entry),
+		Size = UDim2.new(1, -216, 0, 14), Position = UDim2.fromOffset(14, 25), BackgroundTransparency = 1, Text = Sub(entry, Root() and Distance(Root().Position, entry)),
 		TextColor3 = Color3.fromRGB(130, 130, 130), TextSize = 11, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = row
 	})
 	Lib.RegisterThemeText(sub, "Secondary")
 	local go = Lib.MarkPanel(Chip(row, "Go", UDim2.fromOffset(46, 28), UDim2.new(1, -130, 0, 9)))
+	local safe = Lib.MarkPanel(Chip(row, entry.s and "Safe ✓" or "Safe", UDim2.fromOffset(64, 28), UDim2.new(1, -200, 0, 9)))
 	local edit = Chip(row, "✎", UDim2.fromOffset(28, 28), UDim2.new(1, -76, 0, 9))
 	local del = Chip(row, "×", UDim2.fromOffset(28, 28), UDim2.new(1, -42, 0, 9))
 
@@ -10864,7 +12816,16 @@ local function MakeRow(entry, animate)
 		Lib.PlayClick()
 		api.Remove(entry)
 	end)
-	rows[entry] = { Row = row, Sub = sub, Name = name }
+	safe.MouseButton1Click:Connect(function()
+		Lib.PlayClick()
+		api.Safe(entry)
+	end)
+	local hit = Lib.Create("TextButton", { Size = UDim2.new(1, -216, 0, ROW_H), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = row })
+	hit.MouseButton1Click:Connect(function()
+		Lib.PlayClick()
+		api.Go(entry)
+	end)
+	rows[entry] = { Row = row, Sub = sub, Name = name, Safe = safe }
 	if animate then Lib.Tween(row, 0.35, Quint, Out, { Size = UDim2.new(1, 0, 0, ROW_H) }) end
 end
 
@@ -10894,10 +12855,26 @@ function api.Move(entry)
 	local marker = markers[entry]
 	if marker then marker.Part.Position = position end
 	local row = rows[entry]
-	if row then row.Sub.Text = Format(0) end
+	if row then row.Sub.Text = Sub(entry, 0) end
 	Lib.Notify({ Title = entry.n, Text = "Waypoint moved" })
 	return true
 end
+	function api.Safe(entry, value)
+		if value == nil then value = not entry.s end
+		entry.s = value or nil
+		Commit()
+		local row = rows[entry]
+		if row then
+			row.Safe.Text = value and "Safe ✓" or "Safe"
+			local root = Root()
+			row.Sub.Text = Sub(entry, root and Distance(root.Position, entry))
+		end
+		local marker = markers[entry]
+		if marker then marker.Name.TextColor3 = value and Color3.fromRGB(120, 235, 160) or Color3.new(1, 1, 1) end
+		Lib.Notify({ Title = entry.n, Text = value and "Marked as safe point" or "Safe mark removed" })
+		return value
+	end
+
 	function api.Go(entry)
 		local root = Root()
 		if not root then
@@ -10910,7 +12887,7 @@ end
 		return true
 	end
 
-	function api.AddHere(name)
+	function api.AddHere(name, safe)
 		local root = Root()
 		if not root then
 			Lib.Notify({ Title = "Waypoints", Text = "Character not found" })
@@ -10921,10 +12898,10 @@ end
 			return false
 		end
 		name = Clean(name)
-		if name == "" then name = "Waypoint " .. (#list + 1) end
+		if name == "" then name = (safe and "Safe " or "Waypoint ") .. (#list + 1) end
 		local position = root.Position
 		local _, yaw = root.CFrame:ToOrientation()
-		local entry = { n = name, x = Round(position.X), y = Round(position.Y), z = Round(position.Z), a = Round(math.deg(yaw)) }
+		local entry = { n = name, x = Round(position.X), y = Round(position.Y), z = Round(position.Z), a = Round(math.deg(yaw)), s = safe or nil }
 		list[#list + 1] = entry
 		Commit()
 		api.Last = entry
@@ -10933,7 +12910,7 @@ end
 			MakeRow(entry, true)
 		end
 		if markersOn then Mark(entry) end
-		Lib.Notify({ Title = name, Text = "Waypoint saved" })
+		Lib.Notify({ Title = name, Text = safe and "Safe point saved" or "Waypoint saved" })
 		return true
 	end
 
@@ -11013,6 +12990,10 @@ end
 			run = function() api.AddHere("") end
 		})
 		table.insert(Lib.BindActions, {
+			id = "WaypointSafeSave", title = "Save Safe Waypoint", desc = "Saves your current position as a safe point for Anti Void",
+			run = function() api.AddHere("", true) end
+		})
+		table.insert(Lib.BindActions, {
 			id = "WaypointLast", title = "Teleport To Last Waypoint", desc = "Teleports to the last saved or used waypoint",
 			run = function()
 				if api.Last then api.Go(api.Last) end
@@ -11043,7 +13024,7 @@ end
 				end
 				if view and UI.Main and UI.Main.Visible and State.ActiveMain == "Features" and State.CurrentFeaturesTab == "Teleport" and not State.Minimized then
 					for entry, row in pairs(rows) do
-						local text = Format(Distance(origin, entry))
+						local text = Sub(entry, Distance(origin, entry))
 						if row.Sub.Text ~= text then row.Sub.Text = text end
 					end
 				end
@@ -11673,6 +13654,10 @@ do
 
 	local function Search(text)
 		table.clear(shown)
+		if text:find("^%s*;") then
+			Lib.CommandSearch((text:gsub("^%s+", "")), shown, POOL)
+			return
+		end
 		local tokens, count = {}, 0
 		for word in Lib.Lower(text):gmatch("%S+") do
 			count += 1
@@ -11722,6 +13707,14 @@ do
 				row.Bar.BackgroundColor3 = primary
 				row.Title.Text = item.Title
 				row.Title.TextColor3 = primary
+				local wide = item.Kind == "Command"
+				if row.Wide ~= wide then
+					row.Wide = wide
+					row.Title.Size = wide and UDim2.new(0.55, -14, 1, 0) or UDim2.new(1, -130, 1, 0)
+					row.Tag.Size = wide and UDim2.new(0.45, -10, 1, 0) or UDim2.new(0, 110, 1, 0)
+					row.Tag.Position = wide and UDim2.new(0.55, 0, 0, 0) or UDim2.new(1, -120, 0, 0)
+					row.Tag.TextTruncate = wide and Enum.TextTruncate.AtEnd or Enum.TextTruncate.None
+				end
 				local tag, color = item.Tag or "", secondary
 				if item.Kind == "Toggle" then
 					local enabled = item.State()
@@ -11797,6 +13790,19 @@ do
 	local function Pick(index)
 		local item = shown[index]
 		if not item then return end
+		if item.Complete then
+			gui.Box:CaptureFocus()
+			gui.Box.Text = item.Complete
+			gui.Box.CursorPosition = #item.Complete + 1
+			return
+		end
+		if item.Kind == "Command" then
+			Lib.ClosePalette()
+			task.defer(function()
+				pcall(item.Run)
+			end)
+			return
+		end
 		for position = #recent, 1, -1 do
 			if recent[position] == item.Key then table.remove(recent, position) end
 		end
@@ -11864,7 +13870,7 @@ do
 				Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, -FOOTER), BackgroundColor3 = Lib.Palette.Secondary, BackgroundTransparency = 0.88, BorderSizePixel = 0, Parent = panel
 			})
 			local hint = Lib.Create("TextLabel", {
-				Size = UDim2.new(1, 0, 0, FOOTER), Position = UDim2.new(0, 0, 1, -FOOTER), BackgroundTransparency = 1, Text = "↑↓ navigate     ↵ select     esc close",
+				Size = UDim2.new(1, 0, 0, FOOTER), Position = UDim2.new(0, 0, 1, -FOOTER), BackgroundTransparency = 1, Text = "↑↓ navigate     ↵ select     tab complete     ; commands     esc close",
 				TextColor3 = Color3.fromRGB(110, 110, 110), TextSize = 10, Font = Enum.Font.GothamMedium, Parent = panel
 			})
 			Lib.RegisterThemeText(hint, "Secondary")
@@ -11915,6 +13921,14 @@ do
 		local key = input.KeyCode
 		if key == Enum.KeyCode.Escape then
 			Lib.ClosePalette()
+		elseif key == Enum.KeyCode.Tab then
+			local item = shown[selected]
+			local fill = item and (item.Fill or item.Complete)
+			if fill then
+				gui.Box:CaptureFocus()
+				gui.Box.Text = fill
+				gui.Box.CursorPosition = #fill + 1
+			end
 		elseif key == Enum.KeyCode.Down then
 			lastKey = os.clock()
 			Select(selected + 1, true)
@@ -11928,18 +13942,19 @@ do
 		end
 	end
 
-	function Lib.OpenPalette()
-		if State.Unloaded or palette.Open then return end
+	function Lib.OpenPalette(prefill)
+		if State.Unloaded or palette.Open or not UI.Screen.Enabled then return end
+		prefill = type(prefill) == "string" and prefill or ""
 		if not gui then gui = Build() end
 		palette.Open = true
 		token += 1
 		local mine = token
 		gui.Width = math.clamp(UI.Screen.AbsoluteSize.X - 32, 280, WIDTH)
 		Collect()
-		gui.Box.Text = ""
+		gui.Box.Text = prefill
 		local color = Lib.Palette.Secondary
 		for index = 1, #gui.Lines do gui.Lines[index].BackgroundColor3 = color end
-		Refresh("", false)
+		Refresh(prefill, false)
 		gui.Root.Visible = true
 		gui.Backdrop.BackgroundTransparency = 1
 		gui.Panel.GroupTransparency = 1
@@ -11953,7 +13968,8 @@ do
 			Services.Run.RenderStepped:Wait()
 			if palette.Open and token == mine then
 				gui.Box:CaptureFocus()
-				gui.Box.Text = ""
+				gui.Box.Text = prefill
+				gui.Box.CursorPosition = #prefill + 1
 			end
 		end)
 	end
@@ -11989,9 +14005,18 @@ do
 			if UIS:GetFocusedTextBox() then return end
 			Lib.OpenPalette()
 		end)
+		Lib.C(UIS.InputBegan, function(input)
+			if input.KeyCode ~= Enum.KeyCode.Semicolon or not Lib.CommandKey or State.Unloaded or palette.Open then return end
+			if UIS:GetFocusedTextBox() then return end
+			Lib.OpenPalette(";")
+		end)
 		table.insert(Lib.BindActions, {
 			id = "CommandPalette", title = "Command Palette", desc = "Opens the quick search palette",
 			run = Lib.TogglePalette
+		})
+		table.insert(Lib.BindActions, {
+			id = "CommandBar", title = "Command Bar", desc = "Opens the command bar in command mode",
+			run = function() Lib.OpenPalette(";") end
 		})
 	end
 end
@@ -12153,6 +14178,157 @@ function Lib.BuildBrowseSearch(view, scroll, bottom, placeholder, onQuery)
 	return api
 end
 
+
+function Lib.BuildFavorites(view)
+	local Create = Lib.Create
+	local fav, store = Lib.Fav, Lib.FavStore()
+	local rows, query, wasVisible, clock = {}, "", false, 0
+
+	Lib.MakeSearchBox(view, "Search favorites", UDim2.fromOffset(8, 0), UDim2.new(1, -16, 0, 30), 0.4, function(text)
+		query = Lib.Lower(text)
+		fav.Dirty = true
+	end)
+
+	local scroll = Create("ScrollingFrame", {
+		Size = UDim2.new(1, 0, 1, -38), Position = UDim2.fromOffset(0, 38), BackgroundTransparency = 1, ScrollBarThickness = 2,
+		ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100), BorderSizePixel = 0, Parent = view,
+		Create("UIListLayout", { Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder }),
+		Create("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 15) })
+	})
+	Lib.BindCanvas(scroll, 20)
+
+	local group = Lib.CreateFeatureGroup(scroll, "Quick Access", 1)
+	local empty = Create("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 64), BackgroundTransparency = 1, Text = "", TextColor3 = Color3.fromRGB(130, 130, 130), TextSize = 13,
+		Font = Enum.Font.GothamMedium, TextWrapped = true, LayoutOrder = 2, Parent = scroll
+	})
+	Lib.RegisterThemeText(empty, "Secondary")
+
+	local function Paint(row, control, animate)
+		local on = control.Get()
+		row.On = on
+		Lib.SetSwitch(row.Bg, row.Knob, on, on and Lib.GetActiveSwitchColor() or Lib.Palette.SwitchOff, animate)
+	end
+
+	local function Row(title)
+		local row = rows[title]
+		if row then return row end
+		local frame = Create("Frame", { Size = UDim2.new(1, 0, 0, 50), BackgroundTransparency = 1, Parent = group })
+		local name = Create("TextLabel", {
+			Size = UDim2.new(1, -176, 0, 20), Position = UDim2.fromOffset(14, 7), BackgroundTransparency = 1, Text = title, TextColor3 = Color3.fromRGB(240, 240, 240),
+			TextSize = 13, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = frame
+		})
+		Lib.RegisterThemeText(name, "Primary")
+		local desc = Create("TextLabel", {
+			Size = UDim2.new(1, -176, 0, 16), Position = UDim2.fromOffset(14, 26), BackgroundTransparency = 1, Text = "", TextColor3 = Color3.fromRGB(130, 130, 130),
+			TextSize = 11, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = frame
+		})
+		Lib.RegisterThemeText(desc, "Secondary")
+		local key = Create("TextLabel", {
+			AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Position = UDim2.new(1, -108, 0.5, 0),
+			BackgroundColor3 = Lib.Theme.Item, Text = "", TextColor3 = Color3.fromRGB(220, 220, 220), TextSize = 10, Font = Enum.Font.GothamBold, Visible = false, Parent = frame,
+			Create("UICorner", { CornerRadius = UDim.new(0, 5) }),
+			Create("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) })
+		})
+		Lib.RegisterThemeElement(key, "BackgroundColor3", 0.7)
+		Lib.RegisterThemeText(key, "Primary")
+		local star = Create("ImageButton", {
+			Size = UDim2.fromOffset(24, 24), Position = UDim2.new(1, -100, 0.5, -12), BackgroundTransparency = 1, AutoButtonColor = false, Image = "", Parent = frame,
+			Create("TextLabel", {
+				Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "\u{2605}", TextSize = 17, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(255, 200, 40)
+			})
+		})
+		local bg = Create("TextButton", {
+			Size = UDim2.fromOffset(40, 22), Position = UDim2.new(1, -54, 0.5, -11), BackgroundColor3 = Lib.Palette.SwitchOff, Text = "", AutoButtonColor = false, Parent = frame,
+			Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local knob = Create("Frame", {
+			Size = UDim2.fromOffset(16, 16), Position = Lib.SwitchPos.Off, BackgroundColor3 = Color3.new(1, 1, 1), Parent = bg,
+			Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		Create("Frame", { Size = UDim2.new(1, -28, 0, 1), Position = UDim2.new(0, 14, 1, -1), BackgroundColor3 = Color3.fromRGB(25, 25, 25), BorderSizePixel = 0, Parent = frame })
+		Lib.BindSwitchPress(bg, knob)
+		row = { Frame = frame, Name = name, Desc = desc, Key = key, Bg = bg, Knob = knob, On = false }
+		Lib.RegisterSwitch(bg, function() return row.On end, function()
+			Lib.SetSwitch(bg, knob, row.On, row.On and Lib.GetActiveSwitchColor() or Lib.Palette.SwitchOff, true)
+		end)
+		bg.MouseButton1Click:Connect(function()
+			local control = Lib.ToggleControls[title]
+			if not control then return end
+			Lib.PlayClick()
+			control.Set(not control.Get())
+			Paint(row, control, true)
+			Lib.Notify({ Title = title, Text = control.Get() and "Enabled" or "Disabled" })
+		end)
+		star.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			Lib.FavToggle(title)
+		end)
+		rows[title] = row
+		return row
+	end
+
+	local function Refresh()
+		fav.Dirty = false
+		local list, count = store.List(), 0
+		local live = {}
+		for i = 1, #list do
+			local title = list[i].key
+			local control = Lib.ToggleControls[title]
+			if control then
+				local row = Row(title)
+				live[row] = true
+				local detail
+				for _, child in ipairs(control.Item:GetChildren()) do
+					if child:IsA("TextLabel") and child.TextSize == 11 then
+						detail = child.Text
+						break
+					end
+				end
+				row.Name.Text = Lib.Tr(title)
+				row.Desc.Text = detail or ""
+				local match = query == "" or Lib.Lower(title):find(query, 1, true) ~= nil or Lib.Lower(row.Name.Text):find(query, 1, true) ~= nil
+				row.Frame.Visible = match
+				if match then
+					count += 1
+					row.Frame.LayoutOrder = count
+					Paint(row, control, false)
+					local bind = Lib.GetBindName and Lib.GetBindName(title)
+					row.Key.Visible = bind ~= nil
+					if bind then row.Key.Text = bind end
+				end
+			end
+		end
+		for _, row in pairs(rows) do
+			if not live[row] then row.Frame.Visible = false end
+		end
+		group.Parent.Visible = count > 0
+		empty.Visible = count == 0
+		empty.Text = Lib.Tr(#list > 0 and "No favorites match your search." or "No favorites yet. Tap the star on any function to add it here.")
+	end
+
+	Lib.C(Services.Run.Heartbeat, function()
+		local now = os.clock()
+		if now - clock < 0.15 then return end
+		clock = now
+		local visible = view.Visible and UI.Main and UI.Main.Visible and State.CurrentFeaturesTab == "Favorites" and not State.Minimized
+		if not visible then
+			wasVisible = false
+			return
+		end
+		if not wasVisible then
+			wasVisible = true
+			fav.Dirty = true
+		end
+		if fav.Dirty then Refresh() end
+		for title, row in pairs(rows) do
+			if row.Frame.Visible then
+				local control = Lib.ToggleControls[title]
+				if control and control.Get() ~= row.On then Paint(row, control, true) end
+			end
+		end
+	end)
+end
 
 function Lib.MakeStore(file, limit)
 	local Http = Services.HttpService
@@ -13177,8 +15353,11 @@ do
 
 		if Refs.OrigHum ~= hum then
 			Refs.OrigHum, Refs.OrigWS, Refs.OrigJP, Refs.OrigUJP = hum, hum.WalkSpeed, hum.JumpPower, hum.UseJumpPower
+		else
+			if not State.WalkSpeedTouched then Refs.OrigWS = hum.WalkSpeed end
+			if not State.JumpPowerTouched then Refs.OrigJP, Refs.OrigUJP = hum.JumpPower, hum.UseJumpPower end
 		end
-		if State.WalkSpeedTouched and hum.WalkSpeed ~= State.WalkSpeed and not State.FakeLagSuspension then hum.WalkSpeed = State.WalkSpeed end
+		if State.WalkSpeedTouched and hum.WalkSpeed ~= State.WalkSpeed then hum.WalkSpeed = State.WalkSpeed end
 		if State.JumpPowerTouched then
 			if not hum.UseJumpPower then hum.UseJumpPower = true end
 			if hum.JumpPower ~= State.JumpPower then hum.JumpPower = State.JumpPower end
@@ -13188,8 +15367,14 @@ do
 		if not root then return end
 
 		if State.AntiFling then
-			if root.AssemblyLinearVelocity.Magnitude > 150 then root.AssemblyLinearVelocity = Vector3.zero end
-			if root.AssemblyAngularVelocity.Magnitude > 150 then root.AssemblyAngularVelocity = Vector3.zero end
+			if root.AssemblyLinearVelocity.Magnitude > 150 then
+				root.AssemblyLinearVelocity = Vector3.zero
+				Lib.ProtectStats.Fling += 1
+			end
+			if root.AssemblyAngularVelocity.Magnitude > 150 then
+				root.AssemblyAngularVelocity = Vector3.zero
+				Lib.ProtectStats.Fling += 1
+			end
 
 			local now = os.clock()
 			if now - flingClock > 1.5 then
@@ -13211,7 +15396,10 @@ do
 		end
 
 		if State.AntiSit then
-			if hum.Sit then hum.Sit = false end
+			if hum.Sit then
+				hum.Sit = false
+				Lib.ProtectStats.Sit += 1
+			end
 			hum:SetStateEnabled(Enum.HumanoidStateType.Seated, false)
 		end
 
@@ -13220,7 +15408,13 @@ do
 			if root.Position.Y > destroyHeight + 10 then
 				Refs.LastSafeCF = root.CFrame
 			elseif root.Position.Y <= destroyHeight then
-				if Refs.LastSafeCF then
+				Lib.ProtectStats.Void += 1
+				local safe = Lib.Waypoints and Lib.Waypoints.NearestSafe(root.Position)
+				if safe then
+					root.CFrame = CFrame.new(safe + Vector3.new(0, 3, 0))
+					root.AssemblyLinearVelocity = Vector3.zero
+					root.AssemblyAngularVelocity = Vector3.zero
+				elseif Refs.LastSafeCF then
 					root.CFrame = Refs.LastSafeCF + Vector3.new(0, 3, 0)
 					root.AssemblyLinearVelocity = Vector3.zero
 				else
@@ -13230,7 +15424,10 @@ do
 		end
 
 		if State.AntiStun or State.AntiRagdoll then
-			if hum.PlatformStand and not State.Fly then hum.PlatformStand = false end
+			if hum.PlatformStand and not State.Fly then
+				hum.PlatformStand = false
+				Lib.ProtectStats.Stun += 1
+			end
 			hum:SetStateEnabled(Enum.HumanoidStateType.Physics, false)
 			hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
 			hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
@@ -13238,6 +15435,7 @@ do
 			local state = hum:GetState()
 			if state == Enum.HumanoidStateType.Ragdoll or state == Enum.HumanoidStateType.FallingDown or state == Enum.HumanoidStateType.Physics then
 				hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+				Lib.ProtectStats.Stun += 1
 			end
 		end
 	end)
@@ -13867,7 +16065,7 @@ do
 		})
 	end
 
-	Lib.ShaderTitles = { "RTX Shader", "Cyberpunk Neon", "Silent Hill Fog", "Halloween Nightmare" }
+	Lib.ShaderTitles = { "RTX Shader", "Cyberpunk Neon", "Silent Hill Fog", "Halloween Nightmare", "New Year Magic" }
 
 	function Lib.ExclusiveShader(keep)
 		local titles = Lib.ShaderTitles
@@ -13967,6 +16165,217 @@ do
 		Refs.ShaderFx = function()
 			alive = false
 			for i = 1, #loops do loops[i]:Cancel() end
+			gui:Destroy()
+		end
+	end
+
+	function Lib.RefreshNewYear()
+		local update = Refs.NewYearUpdate
+		if update then update() end
+	end
+
+	function Lib.ApplyNewYearShader()
+		SetShader("NewYear", {
+			ClockTime = 23,
+			Brightness = 1.6,
+			ExposureCompensation = 0.25,
+			FogStart = 30,
+			FogEnd = 650,
+			FogColor = Color3.fromRGB(22, 34, 72),
+			OutdoorAmbient = Color3.fromRGB(92, 112, 170),
+			Ambient = Color3.fromRGB(58, 72, 120),
+			EnvironmentDiffuseScale = 0.7,
+			EnvironmentSpecularScale = 0.5,
+			GlobalShadows = true
+		}, {
+			{ "ColorCorrectionEffect", { Brightness = 0.03, Contrast = 0.2, Saturation = 0.28, TintColor = Color3.fromRGB(214, 230, 255) } },
+			{ "BloomEffect", { Intensity = 1.05, Size = 34, Threshold = 0.62 } },
+			{ "SunRaysEffect", { Intensity = 0.05, Spread = 0.6 } },
+			{ "DepthOfFieldEffect", { FarIntensity = 0.18, FocusDistance = 45, InFocusRadius = 60, NearIntensity = 0 } },
+			{ "Atmosphere", { Density = 0.36, Offset = 0.15, Color = Color3.fromRGB(148, 176, 230), Decay = Color3.fromRGB(52, 74, 128), Glare = 0.25, Haze = 1.4 } }
+		})
+
+		local folder, cfg = Refs.ShaderFolder, State.NewYearCfg
+		local cc = folder:FindFirstChildOfClass("ColorCorrectionEffect")
+		local bloom = folder:FindFirstChildOfClass("BloomEffect")
+		local atmosphere = folder:FindFirstChildOfClass("Atmosphere")
+		local TweenService, Workspace, Create, Tween = Services.Tween, Services.Workspace, Lib.Create, Lib.Tween
+		local Quad, Out = Enum.EasingStyle.Quad, Enum.EasingDirection.Out
+
+		local function Loop(inst, seconds, goal)
+			local tween = TweenService:Create(inst, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), goal)
+			tween:Play()
+			return tween
+		end
+
+		local loops = {
+			Loop(atmosphere, 7, { Color = Color3.fromRGB(182, 150, 232) }),
+			Loop(bloom, 3.5, { Intensity = 1.4 }),
+			Loop(cc, 9, { TintColor = Color3.fromRGB(255, 228, 218) })
+		}
+
+		local function Field(size)
+			return Create("Part", {
+				Name = "Septus_Snow", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false,
+				Transparency = 1, Size = size, Parent = Workspace
+			})
+		end
+
+		local snowField, glintField = Field(Vector3.new(100, 40, 100)), Field(Vector3.new(46, 22, 46))
+		local fade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.08, 0.25), NumberSequenceKeypoint.new(0.9, 0.25), NumberSequenceKeypoint.new(1, 1) })
+
+		local flakes = Create("ParticleEmitter", {
+			Texture = "rbxasset://textures/particles/smoke_main.dds", Color = ColorSequence.new(Color3.fromRGB(236, 244, 255)),
+			LightEmission = 0.45, LightInfluence = 0.4, Size = NumberSequence.new(0.17), Transparency = fade,
+			Lifetime = NumberRange.new(5, 7), Speed = NumberRange.new(5, 9), SpreadAngle = Vector2.new(18, 18),
+			EmissionDirection = Enum.NormalId.Bottom, Acceleration = Vector3.new(0, -1, 0), Drag = 0.2,
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-60, 60), Rate = 0, Parent = snowField
+		})
+
+		local glints = Create("ParticleEmitter", {
+			Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = ColorSequence.new(Color3.fromRGB(255, 236, 190), Color3.fromRGB(190, 220, 255)),
+			LightEmission = 1, LightInfluence = 0, Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.5, 0.45), NumberSequenceKeypoint.new(1, 0.1) }),
+			Transparency = fade, Lifetime = NumberRange.new(3, 5), Speed = NumberRange.new(0.5, 2), SpreadAngle = Vector2.new(180, 180),
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-30, 30), Rate = 0, Parent = glintField
+		})
+
+		local gui = Create("ScreenGui", {
+			Name = "Septus_NewYear", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 2147483000
+		})
+		Lib.MountGui(gui)
+
+		local frost = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) })
+		local edges = {
+			{ UDim2.fromScale(1, 0.26), UDim2.new(), 90 },
+			{ UDim2.fromScale(1, 0.26), UDim2.fromScale(0, 0.74), 270 },
+			{ UDim2.fromScale(0.18, 1), UDim2.new(), 0 },
+			{ UDim2.fromScale(0.18, 1), UDim2.fromScale(0.82, 0), 180 }
+		}
+		for i = 1, #edges do
+			local edge = edges[i]
+			Create("Frame", {
+				Size = edge[1], Position = edge[2], BackgroundColor3 = Color3.fromRGB(10, 22, 58), BackgroundTransparency = 0.5, BorderSizePixel = 0, Parent = gui,
+				Create("UIGradient", { Rotation = edge[3], Transparency = frost })
+			})
+		end
+
+		local palette = {
+			Color3.fromRGB(255, 82, 82), Color3.fromRGB(255, 205, 90), Color3.fromRGB(88, 232, 132),
+			Color3.fromRGB(96, 174, 255), Color3.fromRGB(255, 120, 208)
+		}
+		local BULBS, ARCS, WIRE = 25, 5, 110
+
+		local function Sag(t)
+			return 4 + 16 * math.sin(math.pi * ((t * ARCS) % 1))
+		end
+
+		local strand = Create("Frame", { Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, Parent = gui })
+		for i = 0, WIRE do
+			local t = i / WIRE
+			Create("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(2, 2), Position = UDim2.new(t, 0, 0, Sag(t)),
+				BackgroundColor3 = Color3.fromRGB(34, 46, 74), BorderSizePixel = 0, Parent = strand
+			})
+		end
+
+		local bulbs = table.create(BULBS)
+		for i = 1, BULBS do
+			local t = (i - 0.5) / BULBS
+			local y = Sag(t)
+			local color = palette[(i - 1) % #palette + 1]
+			bulbs[i] = {
+				Create("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(34, 34), Position = UDim2.new(t, 0, 0, y + 12), BackgroundColor3 = color,
+					BackgroundTransparency = 0.8, BorderSizePixel = 0, Parent = strand, Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+				}),
+				Create("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(8, 13), Position = UDim2.new(t, 0, 0, y), BackgroundColor3 = color,
+					BorderSizePixel = 0, Parent = strand, Create("UICorner", { CornerRadius = UDim.new(0.5, 0) })
+				}),
+				i * 1.7
+			}
+		end
+
+		local alive, clock, tick = true, 0, 0
+
+		local lastPosition, drift, boost = nil, Vector3.zero, 1
+
+		local function Update()
+			local snow = cfg.Snow / 100
+			flakes.Rate = 340 * snow * boost
+			glints.Rate = 12 * snow
+			strand.Visible = cfg.Garland
+		end
+		Update()
+
+		local connection = Services.Run.RenderStepped:Connect(function(dt)
+			clock += dt
+			local camera = Workspace.CurrentCamera
+			if camera then
+				local position = camera.CFrame.Position
+				if lastPosition and dt > 0 then
+					local velocity = (position - lastPosition) / dt
+					if velocity.Magnitude > 220 then velocity = Vector3.zero end
+					drift = drift:Lerp(velocity, math.min(1, dt * 7))
+				end
+				lastPosition = position
+				snowField.Position = position + Vector3.new(0, 12, 0) + drift * 1.1
+				glintField.Position = position + drift * 0.6
+				local want = 1 + math.min(drift.Magnitude / 50, 0.7)
+				if math.abs(want - boost) > 0.04 then
+					boost = want
+					flakes.Rate = 340 * (cfg.Snow / 100) * boost
+				end
+			end
+			flakes.Acceleration = Vector3.new(math.sin(clock * 0.35) * 3, -1, math.cos(clock * 0.27) * 2)
+			tick += dt
+			if tick < 0.04 or not cfg.Garland then return end
+			tick = 0
+			for i = 1, BULBS do
+				local bulb = bulbs[i]
+				local wave = 0.5 + 0.5 * math.sin(clock * 2.6 + bulb[3])
+				bulb[1].BackgroundTransparency = 0.9 - 0.25 * wave
+				bulb[2].BackgroundTransparency = 0.35 - 0.35 * wave
+			end
+		end)
+
+		local function Burst()
+			local origin = UDim2.new(0.12 + math.random() * 0.76, 0, 0.1 + math.random() * 0.28, 0)
+			local color = palette[math.random(#palette)]
+			local reach = 70 + math.random(0, 60)
+			local rings = { { 18, reach, color }, { 10, reach * 0.55, Color3.fromRGB(255, 244, 220) } }
+			for r = 1, #rings do
+				local ring = rings[r]
+				for k = 1, ring[1] do
+					local angle = k / ring[1] * math.tau
+					local dot = Create("Frame", {
+						AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(5, 5), Position = origin, BackgroundColor3 = ring[3], BorderSizePixel = 0,
+						Parent = gui, Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+					})
+					Tween(dot, 1.3, Quad, Out, {
+						Position = origin + UDim2.fromOffset(math.cos(angle) * ring[2], math.sin(angle) * ring[2] + 18),
+						BackgroundTransparency = 1, Size = UDim2.fromOffset(2, 2)
+					})
+					task.delay(1.4, dot.Destroy, dot)
+				end
+			end
+		end
+
+		task.spawn(function()
+			while alive do
+				task.wait(math.random(55, 110) / 10)
+				if alive and cfg.Fireworks then Burst() end
+			end
+		end)
+
+		Refs.NewYearUpdate = Update
+		Refs.ShaderFx = function()
+			alive = false
+			Refs.NewYearUpdate = nil
+			connection:Disconnect()
+			for i = 1, #loops do loops[i]:Cancel() end
+			snowField:Destroy()
+			glintField:Destroy()
 			gui:Destroy()
 		end
 	end
@@ -14213,9 +16622,7 @@ do
 			ScrollBarImageColor3 = Color3.fromRGB(80, 80, 80), BorderSizePixel = 0, ZIndex = 32, Parent = window
 		})
 		local layout = Lib.Create("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = content })
-		layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-			content.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 10)
-		end)
+		Lib.BindCanvas(content, 10)
 
 		local isOpen = false
 		local modal = { Backdrop = backdrop, Window = window, Content = content }
@@ -14419,9 +16826,7 @@ do
 			ScrollBarImageColor3 = Color3.fromRGB(80, 80, 80), BorderSizePixel = 0, ZIndex = 21, Parent = overlay
 		})
 		local layout = Lib.Create("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
-		layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-			scroll.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 10)
-		end)
+		Lib.BindCanvas(scroll, 10)
 		win.GearBtn.MouseButton1Click:Connect(function()
 			Lib.PlayClick()
 			overlay.Visible = not overlay.Visible
@@ -19107,6 +21512,15 @@ Lib.VisIconData = {
 	["FullBright"] = { { "d", 8, 8, 6 }, { "l", 8, 1, 8, 3 }, { "l", 8, 13, 8, 15 }, { "l", 1, 8, 3, 8 }, { "l", 13, 8, 15, 8 } },
 	["Remove Texture"] = { { "o", 2, 2, 12, 12, 2 }, { "f", 2, 2, 6, 6, 0, 0.9 }, { "f", 8, 8, 6, 6, 0, 0.9 } },
 	["Part Deleted"] = { { "o", 4, 5, 8, 9, 2 }, { "l", 3, 4, 13, 4 }, { "l", 6, 2, 10, 2 } },
+	["Fly"] = { { "l", 2, 7, 14, 2 }, { "l", 14, 2, 9, 14 }, { "l", 9, 14, 7, 9 }, { "l", 7, 9, 2, 7 }, { "l", 14, 2, 7, 9 } },
+	["Fly Speed"] = { { "c", 8, 8, 13 }, { "l", 8, 8, 11, 5 }, { "d", 8, 8, 3 } },
+	["Prevent Seating in Flight"] = { { "l", 4, 3, 4, 10 }, { "l", 4, 10, 12, 10 }, { "l", 12, 10, 12, 14 }, { "l", 2, 14, 14, 2 } },
+	["Walk Speed"] = { { "l", 2, 8, 13, 8 }, { "l", 9, 4, 13, 8 }, { "l", 9, 12, 13, 8 } },
+	["Jump Power"] = { { "l", 8, 13, 8, 3 }, { "l", 4, 7, 8, 3 }, { "l", 12, 7, 8, 3 }, { "l", 4, 14, 12, 14 } },
+	["Noclip"] = { { "o", 2, 3, 12, 10, 3 }, { "d", 5, 8, 2 }, { "d", 8, 8, 2 }, { "d", 11, 8, 2 } },
+	["Invisibility"] = { { "o", 1, 5, 14, 6, 3 }, { "d", 8, 8, 4 }, { "l", 2, 14, 14, 2 } },
+	["Complete Suspension"] = { { "f", 4, 3, 3, 10, 1, 1 }, { "f", 9, 3, 3, 10, 1, 1 } },
+	["Usual Lag"] = { { "f", 2, 10, 3, 4, 1, 1 }, { "f", 6, 6, 3, 8, 1, 1 }, { "f", 10, 2, 3, 12, 1, 1 } },
 	["cat:ESP"] = { { "l", 2, 2, 6, 2 }, { "l", 2, 2, 2, 6 }, { "l", 14, 2, 10, 2 }, { "l", 14, 2, 14, 6 }, { "l", 2, 14, 6, 14 }, { "l", 2, 14, 2, 10 }, { "l", 14, 14, 10, 14 }, { "l", 14, 14, 14, 10 }, { "d", 8, 8, 3 } },
 	["cat:Models"] = { { "d", 8, 3, 4 }, { "l", 8, 5, 8, 10 }, { "l", 4, 7, 12, 7 }, { "l", 8, 10, 5, 14 }, { "l", 8, 10, 11, 14 } },
 	["cat:HUD"] = { { "l", 8, 2, 8, 6 }, { "l", 8, 10, 8, 14 }, { "l", 2, 8, 6, 8 }, { "l", 10, 8, 14, 8 }, { "d", 8, 8, 2 } },
@@ -19329,6 +21743,1085 @@ function Lib.BuildVisualsCategories(scroll)
 
 	Refresh()
 	Select(defs[1])
+end
+
+function Lib.BuildMovement(scroll)
+	local Quad, Out = Enum.EasingStyle.Quad, Enum.EasingDirection.Out
+	local Create, Tween = Lib.Create, Lib.Tween
+	local view = scroll.Parent
+	local BARS, STEP, FLOOR = 30, 1 / 12, 0.05
+	local BAR_WIDTH = UDim.new(1 / BARS, -2)
+	local muted, bright = Color3.fromRGB(130, 130, 130), Color3.fromRGB(240, 240, 240)
+	local Humanoid = Enum.HumanoidStateType
+
+	local function Label(parent, text, size, position, textSize, color, role, font)
+		local label = Create("TextLabel", {
+			Size = size, Position = position, BackgroundTransparency = 1, Text = text, TextColor3 = color, TextSize = textSize,
+			Font = font or Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = parent
+		})
+		Lib.RegisterThemeText(label, role)
+		return label
+	end
+
+	local function Root()
+		local char = App.Player.Character
+		return char and char:FindFirstChild("HumanoidRootPart")
+	end
+
+	local function Decorate(item, title)
+		Lib.VisDecorate(item, title)
+		return item
+	end
+
+	local hero = Create("Frame", {
+		Size = UDim2.new(1, 0, 0, 132), BackgroundColor3 = Lib.Theme.Card, LayoutOrder = 1, Parent = scroll,
+		Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
+		Create("UIStroke", { Color = Color3.fromRGB(120, 120, 120), Thickness = 1, Transparency = 0.7 })
+	})
+	Lib.RegisterThemeElement(hero, "BackgroundColor3", 0.5)
+
+	local dot = Create("Frame", {
+		Size = UDim2.fromOffset(6, 6), Position = UDim2.fromOffset(16, 17), BackgroundColor3 = Lib.Palette.SwitchOn, BorderSizePixel = 0, Parent = hero,
+		Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+	})
+	Label(hero, "LIVE SPEED", UDim2.fromOffset(140, 14), UDim2.fromOffset(28, 13), 10, muted, "Secondary", Enum.Font.GothamBold)
+	local number = Label(hero, "0.0", UDim2.fromOffset(150, 44), UDim2.fromOffset(16, 28), 38, bright, "Primary", Enum.Font.GothamBold)
+	Label(hero, "studs/s", UDim2.fromOffset(120, 14), UDim2.fromOffset(18, 72), 11, muted, "Secondary")
+
+	local pill = Create("TextLabel", {
+		Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Position = UDim2.fromOffset(16, 96), BackgroundColor3 = Lib.Theme.Item,
+		Text = "Standing", TextColor3 = bright, TextSize = 11, Font = Enum.Font.GothamBold, Parent = hero,
+		Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		Create("UIPadding", { PaddingLeft = UDim.new(0, 11), PaddingRight = UDim.new(0, 11) })
+	})
+	Lib.RegisterThemeElement(pill, "BackgroundColor3", 0.7)
+	Lib.RegisterThemeText(pill, "Primary")
+
+	local chart = Create("Frame", {
+		Size = UDim2.new(1, -192, 0, 66), Position = UDim2.fromOffset(176, 16), BackgroundTransparency = 1, ClipsDescendants = true, Parent = hero
+	})
+	local bars, history = table.create(BARS), table.create(BARS, 0)
+	for i = 1, BARS do
+		bars[i] = Create("Frame", {
+			AnchorPoint = Vector2.new(0, 1), Size = UDim2.new(BAR_WIDTH, UDim.new(FLOOR, 0)), Position = UDim2.new((i - 1) / BARS, 0, 1, 0),
+			BackgroundColor3 = Lib.Palette.Primary, BackgroundTransparency = 0.85 - 0.75 * i / BARS, BorderSizePixel = 0, Parent = chart,
+			Create("UICorner", { CornerRadius = UDim.new(0, 2) })
+		})
+	end
+
+	local track = Create("Frame", {
+		Size = UDim2.new(1, -192, 0, 6), Position = UDim2.fromOffset(176, 94), BackgroundColor3 = Lib.Palette.SwitchOff, BorderSizePixel = 0, Parent = hero,
+		Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+	})
+	local fill = Create("Frame", {
+		Size = UDim2.fromScale(0, 1), BackgroundColor3 = Lib.Palette.Primary, BorderSizePixel = 0, Parent = track,
+		Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+	})
+	local stats = Label(hero, "Walk 16 | Jump 50 | Fly 50", UDim2.new(1, -192, 0, 14), UDim2.fromOffset(176, 108), 11, muted, "Secondary")
+
+	local mode, numberText, statsText = "", "0.0", ""
+	local shown, clock, quiet = 0, 0, BARS + 1
+
+	local function Paint()
+		local primary = Lib.Palette.Primary
+		fill.BackgroundColor3 = primary
+		track.BackgroundColor3 = Lib.Palette.SwitchOff
+		dot.BackgroundColor3 = mode == "No character" and Lib.Palette.SwitchOff or Lib.Palette.SwitchOn
+		for i = 1, BARS do bars[i].BackgroundColor3 = primary end
+	end
+	table.insert(Lib.ThemeHooks, Paint)
+
+	local function Describe(hum, live)
+		if not live then return "No character" end
+		if State.FakeLagSuspension then return "Frozen" end
+		if State.Fly then return "Flying" end
+		if hum.Sit then return "Seated" end
+		local current = hum:GetState()
+		if current == Humanoid.Swimming then return "Swimming" end
+		if current == Humanoid.Climbing then return "Climbing" end
+		if current == Humanoid.Freefall or current == Humanoid.Jumping then return "In air" end
+		return shown > 1 and "Moving" or "Standing"
+	end
+
+	Lib.C(Services.Run.Heartbeat, function()
+		local now = os.clock()
+		if now - clock < STEP or not (view.Visible and UI.Main and UI.Main.Visible and State.CurrentFeaturesTab == "Movement" and not State.Minimized) then return end
+		clock = now
+
+		local char = App.Player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local root = hum and hum.RootPart
+		local live = root ~= nil and hum.Health > 0
+		shown += ((live and root.AssemblyLinearVelocity.Magnitude or 0) - shown) * 0.55
+		if shown < 0.05 then shown = 0 end
+
+		local walk = hum and hum.WalkSpeed or State.WalkSpeed
+		local ratio = math.clamp(shown / (math.max(State.Fly and State.FlySpeed or walk, 16) * 1.25), 0, 1)
+
+		local nextMode = Describe(hum, live)
+		if nextMode ~= mode then
+			mode = nextMode
+			pill.Text = mode
+			Paint()
+		end
+
+		local text = string.format("%.1f", shown)
+		if text ~= numberText then
+			numberText = text
+			number.Text = text
+		end
+
+		local jump = hum and (hum.UseJumpPower and hum.JumpPower or hum.JumpHeight) or State.JumpPower
+		local line = "Walk " .. math.floor(walk + 0.5) .. " | Jump " .. math.floor(jump + 0.5) .. " | Fly " .. State.FlySpeed
+		if line ~= statsText then
+			statsText = line
+			stats.Text = line
+		end
+
+		quiet = ratio > 0 and 0 or quiet + 1
+		if quiet <= BARS then
+			table.move(history, 2, BARS, 1)
+			history[BARS] = ratio
+			for i = 1, BARS do
+				bars[i].Size = UDim2.new(BAR_WIDTH, UDim.new(math.max(FLOOR, history[i]), 0))
+			end
+			fill.Size = UDim2.fromScale(ratio, 1)
+		end
+	end)
+
+	local flight = Lib.CreateFeatureGroup(scroll, "Flight", 2)
+	local glow = Create("UIStroke", {
+		Name = "PanelEdge", Color = Lib.Palette.Primary, Thickness = 1.5, Transparency = State.Fly and 0.45 or 1,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = flight
+	})
+
+	local function Glow(on)
+		glow.Color = Lib.Palette.Primary
+		Tween(glow, 0.25, Quad, Out, { Transparency = on and 0.45 or 1 })
+	end
+
+	local function Enlarge(item, key)
+		item.Size = UDim2.new(1, 0, 0, 80)
+		for _, child in ipairs(item:GetChildren()) do
+			if child:IsA("TextLabel") then
+				local title = child.TextSize == 13
+				child.Position = UDim2.fromOffset(72, title and 20 or 44)
+				child.Size = UDim2.new(1, -150, 0, title and 22 or 16)
+				if title then child.TextSize = 18 end
+			elseif child:IsA("TextButton") then
+				child.AnchorPoint = Vector2.new(1, 0.5)
+				child.Position = UDim2.new(1, -16, 0.5, 0)
+				Create("UIScale", { Scale = 1.2, Parent = child })
+			end
+		end
+		local tile = Create("Frame", {
+			Size = UDim2.fromOffset(46, 46), Position = UDim2.new(0, 14, 0.5, -23), BackgroundColor3 = Lib.Theme.Item, Parent = item,
+			Create("UICorner", { CornerRadius = UDim.new(0, 12) })
+		})
+		Lib.RegisterThemeElement(tile, "BackgroundColor3", 0.7)
+		local _, paint = Lib.VisIcon(tile, key, 26)
+		local control = Lib.ToggleControls[key]
+		paint(control and control.Get() and Lib.Palette.SwitchOn or Lib.VisOff)
+		Lib.VisPaint[key] = paint
+	end
+
+	Enlarge(Lib.CreateSettingToggleItem(flight, "Fly", "Free 3D flight (WASD & Mobile Joystick)", State.Fly, function(val)
+		State.Fly = val
+		if val and Lib.SettleFakeLag then Lib.SettleFakeLag() end
+		Lib.UpdateFly(val)
+		Glow(val)
+	end), "Fly")
+	Decorate(Lib.CreateSettingSliderItem(flight, "Fly Speed", "Adjust flight speed velocity", 10, 300, State.FlySpeed, function(val)
+		State.FlySpeed = val
+	end), "Fly Speed")
+	Decorate(Lib.CreateSettingToggleItem(flight, "Prevent Seating in Flight", "Disables auto-sitting on chairs/cars while flying", State.FlyAntiSit, function(val)
+		State.FlyAntiSit = val
+	end, true), "Prevent Seating in Flight")
+
+	local ground = Lib.CreateFeatureGroup(scroll, "Walk & Jump", 3)
+	Decorate(Lib.CreateSettingSliderItem(ground, "Walk Speed", "Adjust character movement speed", 16, 300, State.WalkSpeed, function(val)
+		State.WalkSpeed = val
+		if val ~= 16 then State.WalkSpeedTouched = true end
+		local char = App.Player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum and State.WalkSpeedTouched then hum.WalkSpeed = val end
+	end), "Walk Speed")
+	Decorate(Lib.CreateSettingSliderItem(ground, "Jump Power", "Adjust jump power height", 50, 350, State.JumpPower, function(val)
+		State.JumpPower = val
+		if val ~= 50 then State.JumpPowerTouched = true end
+		local char = App.Player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum and State.JumpPowerTouched then
+			hum.UseJumpPower = true
+			hum.JumpPower = val
+		end
+	end, true), "Jump Power")
+
+	local ghost = Lib.CreateFeatureGroup(scroll, "Ghost", 4)
+	Decorate(Lib.CreateSettingToggleItem(ghost, "Noclip", "Walk through walls, doors and solid obstacles", State.Noclip, function(val)
+		State.Noclip = val
+	end), "Noclip")
+	Decorate(Lib.CreateSettingToggleItem(ghost, "Invisibility", "FE Server-sided invisible character glitch", State.InvisFE, function(val)
+		State.InvisFE = val
+		Lib.SetFEInvis(val)
+	end, true), "Invisibility")
+
+	local cfg = State.FakeLagCfg
+	local UIS, Run, Workspace = Services.UserInputService, Services.Run, Services.Workspace
+	local bindings, items = {}, {}
+
+	local function Switch(group, title, desc, key, last)
+		bindings[#bindings + 1] = { key, title, "T" }
+		return Lib.CreateSettingToggleItem(group, title, desc, cfg[key], function(val) cfg[key] = val end, last)
+	end
+
+	local function Slide(group, title, desc, key, low, high, last, suffix, step)
+		bindings[#bindings + 1] = { key, title, "S" }
+		return Lib.CreateSettingSliderItem(group, title, desc, low, high, cfg[key], function(val) cfg[key] = val end, last, suffix, step)
+	end
+
+	local function Gear(item, modal)
+		local button = Create("ImageButton", {
+			Size = UDim2.fromOffset(28, 28), Position = UDim2.new(1, -98, 0.5, -14), BackgroundColor3 = Color3.fromRGB(22, 22, 22), AutoButtonColor = false,
+			Image = "rbxassetid://119430435918970", ImageColor3 = Color3.fromRGB(180, 180, 180), ScaleType = Enum.ScaleType.Fit, Parent = item,
+			Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
+			Create("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5) })
+		})
+		Lib.RegisterThemeElement(button, "BackgroundColor3", 0.7)
+		button.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			modal.Open()
+		end)
+	end
+
+	local holdModal = Lib.CreateModal("Complete Suspension Settings", 360, 650)
+	local styleGroup = Lib.CreateFeatureGroup(holdModal.Content, "Style", 1)
+
+	local function CrawlLayout()
+		local crawl = cfg.Style == "Slow Crawl"
+		items.CrawlSpeed.Visible = crawl
+		items.CrawlEvery.Visible = crawl
+		items.CrawlHold.Visible = crawl
+		items.CrawlMax.Visible = crawl
+	end
+
+	bindings[#bindings + 1] = { "Style", "Suspension Style", "C" }
+	Lib.CreateSettingChoiceItem(styleGroup, "Suspension Style", { "In Place", "Slow Crawl" }, cfg.Style, function(val)
+		cfg.Style = val
+		CrawlLayout()
+	end)
+	items.CrawlSpeed = Slide(styleGroup, "Crawl Speed", "How slowly others see you move forward, in studs per second", "CrawlSpeed", 0.5, 12, false, "", 0.5)
+	items.CrawlEvery = Slide(styleGroup, "Crawl Update", "Seconds between the moments your slow position is sent to others", "CrawlEvery", 0.1, 1, false, "s", 0.05)
+	items.CrawlHold = Slide(styleGroup, "Crawl Send Time", "How long each update is sent, raise it if others do not see you move", "CrawlHold", 0.05, 0.3, false, "s", 0.01)
+	items.CrawlMax = Slide(styleGroup, "Max Lag Distance", "Largest gap between you and your slow copy, 0 means no limit", "CrawlMax", 0, 300, true, "", 5)
+	CrawlLayout()
+
+	local moveGroup = Lib.CreateFeatureGroup(holdModal.Content, "Movement", 2)
+	Slide(moveGroup, "Fake Speed", "Speed of your real movement while frozen, in percent of WalkSpeed", "SpeedPct", 25, 300, false, "%")
+	Switch(moveGroup, "Run Animation", "Others see you run in place instead of standing still", "Animate")
+	Switch(moveGroup, "Wall Collision", "Stops you at walls and slides along them", "Walls")
+	Switch(moveGroup, "Allow Jump", "Lets you jump while frozen", "Jump", true)
+	local releaseGroup = Lib.CreateFeatureGroup(holdModal.Content, "Auto Release", 3)
+	Switch(releaseGroup, "Auto Release", "Briefly unfreezes so others see you snap to your real position", "Release")
+	Slide(releaseGroup, "Release Interval", "Seconds between releases", "ReleaseEvery", 1, 30, false, "s")
+	Slide(releaseGroup, "Release Duration", "How long each release lasts", "ReleaseHold", 0.05, 1, true, "s", 0.05)
+	local viewGroup = Lib.CreateFeatureGroup(holdModal.Content, "Self View", 4)
+	Switch(viewGroup, "Show Fake Copy", "Shows a translucent copy of your character where and how others see you", "Mirror", true)
+
+	local lagModal = Lib.CreateModal("Usual Lag Settings", 360, 480)
+	local patternGroup = Lib.CreateFeatureGroup(lagModal.Content, "Pattern", 1)
+
+	local function Layout()
+		local mode = cfg.Mode
+		items.IntervalMax.Visible = mode ~= "Fixed"
+		items.FreezeMax.Visible = mode ~= "Fixed"
+		items.Burst.Visible = mode == "Burst"
+		items.BurstGap.Visible = mode == "Burst"
+	end
+
+	bindings[#bindings + 1] = { "Mode", "Lag Mode", "C" }
+	Lib.CreateSettingChoiceItem(patternGroup, "Lag Mode", { "Fixed", "Random", "Burst" }, cfg.Mode, function(val)
+		cfg.Mode = val
+		Layout()
+	end)
+	Slide(patternGroup, "Interval Min", "Seconds between freezes, in Fixed mode this is the exact interval", "IntervalMin", 0.2, 15, false, "s", 0.1)
+	items.IntervalMax = Slide(patternGroup, "Interval Max", "Longest wait between freezes", "IntervalMax", 0.2, 20, false, "s", 0.1)
+	Slide(patternGroup, "Freeze Min", "How long a freeze lasts, in Fixed mode this is the exact length", "FreezeMin", 0.05, 4, false, "s", 0.05)
+	items.FreezeMax = Slide(patternGroup, "Freeze Max", "Longest freeze", "FreezeMax", 0.05, 6, false, "s", 0.05)
+	items.Burst = Slide(patternGroup, "Burst Count", "Freezes in a row in Burst mode", "Burst", 2, 8, false)
+	items.BurstGap = Slide(patternGroup, "Burst Gap", "Seconds of free movement between freezes in a burst", "BurstGap", 0.05, 1, false, "s", 0.05)
+	Switch(patternGroup, "Move While Frozen", "Keep moving locally while frozen, others see you snap forward", "Local", true)
+	Layout()
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.RespectCanCollide = true
+	params.IgnoreWater = true
+
+	local UP, DOWN = Vector3.yAxis, -Vector3.yAxis
+	local lastChar, engaged, vy, grounded, height, flat = nil, false, 0, false, 3, Vector3.zero
+	local real, ghost, drift, stage, stageAt, pulseAt, shift = CFrame.identity, Vector3.zero, 0, 0, 0, 0, Vector3.zero
+	local shell, hidden, platform, bound = {}, false, false, false
+	local CAM = "SeptusSuspensionCam"
+	local tracks = {}
+	local phase, nextAt, untilAt, burstLeft, usualFrozen = 0, 0, 0, 0, false
+	local releaseAt, releaseUntil = 0, 0
+
+	local function Cast(origin, direction)
+		return Workspace:Raycast(origin, direction, params)
+	end
+
+	local function Span(low, high)
+		return low + math.random() * (math.max(low, high) - low)
+	end
+
+	local function AnimId(char, folder, fallback)
+		local animate = char:FindFirstChild("Animate")
+		local group = animate and animate:FindFirstChild(folder)
+		local anim = group and group:FindFirstChildWhichIsA("Animation")
+		return anim and anim.AnimationId ~= "" and anim.AnimationId or fallback
+	end
+
+	local function Load(hum, char, key, store)
+		store = store or tracks
+		local track = store[key]
+		if track then return track end
+		local r15 = hum.RigType == Enum.HumanoidRigType.R15
+		local id
+		if key == "run" then
+			id = AnimId(char, "walk", r15 and "rbxassetid://507777826" or "rbxassetid://180426354")
+		elseif key == "jump" then
+			id = AnimId(char, "jump", r15 and "rbxassetid://507765000" or "rbxassetid://125750702")
+		elseif key == "idle" then
+			id = AnimId(char, "idle", r15 and "rbxassetid://507766388" or "rbxassetid://180435571")
+		else
+			id = AnimId(char, "fall", r15 and "rbxassetid://507767968" or "rbxassetid://180436148")
+		end
+		local animator = hum:FindFirstChildOfClass("Animator") or hum
+		local ok, loaded = pcall(function()
+			return animator:LoadAnimation(Create("Animation", { AnimationId = id }))
+		end)
+		if not ok or not loaded then return nil end
+		loaded.Priority = Enum.AnimationPriority.Action3
+		if key ~= "jump" then loaded.Looped = true end
+		store[key] = loaded
+		return loaded
+	end
+
+	local function Play(hum, char, key, speed, store)
+		store = store or tracks
+		for name, track in pairs(store) do
+			if name ~= key and track.IsPlaying then track:Stop(0.1) end
+		end
+		if not key then return end
+		local track = Load(hum, char, key, store)
+		if not track then return end
+		if not track.IsPlaying then track:Play(0.1) end
+		if key == "run" then track:AdjustSpeed(math.max(speed / 16, 0.1)) end
+	end
+
+	local Mir = { Tracks = {}, Pace = 0 }
+
+	function Mir.Drop()
+		local model = Mir.Model
+		if not model then return end
+		Mir.Model, Mir.Hum, Mir.Source = nil, nil, nil
+		table.clear(Mir.Tracks)
+		pcall(model.Destroy, model)
+	end
+
+	function Mir.Make(char)
+		if Mir.Model and Mir.Source == char and Mir.Model.Parent then return true end
+		Mir.Drop()
+		local archivable = char.Archivable
+		char.Archivable = true
+		local ok, clone = pcall(char.Clone, char)
+		char.Archivable = archivable
+		if not ok or not clone then return false end
+		local hum = clone:FindFirstChildOfClass("Humanoid")
+		local root = clone:FindFirstChild("HumanoidRootPart")
+		if not hum or not root then
+			clone:Destroy()
+			return false
+		end
+		for _, item in ipairs(clone:GetDescendants()) do
+			if item:IsA("BasePart") then
+				item.Anchored = item == root
+				item.CanCollide, item.CanQuery, item.CanTouch = false, false, false
+				if item.Transparency < 1 then item.Transparency = math.min(item.Transparency + 0.45, 0.9) end
+			elseif item:IsA("Decal") then
+				item.Transparency = math.min(item.Transparency + 0.45, 0.9)
+			elseif item:IsA("LuaSourceContainer") or item:IsA("Sound") or item:IsA("BillboardGui") or item:IsA("ForceField") or item:IsA("BodyMover") then
+				item:Destroy()
+			end
+		end
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		clone.Name = "SeptusMirror"
+		Create("Highlight", {
+			FillColor = Lib.GetActiveSwitchColor(), FillTransparency = 0.8, OutlineColor = Lib.GetActiveSwitchColor(), OutlineTransparency = 0.3,
+			DepthMode = Enum.HighlightDepthMode.Occluded, Adornee = clone, Parent = clone
+		})
+		clone.Parent = Workspace.CurrentCamera or Workspace
+		Mir.Model, Mir.Hum, Mir.Source = clone, hum, char
+		return true
+	end
+
+	function Mir.Step(char, cf, key, pace)
+		if not Mir.Make(char) then return end
+		Mir.Model:PivotTo(cf)
+		Play(Mir.Hum, char, key or "idle", pace, Mir.Tracks)
+	end
+
+	local function Slide2(pos, step)
+		local length = step.Magnitude
+		if length < 1e-4 then return step end
+		local dir = step / length
+		local reach = length + 1.4
+		local hit = Cast(pos, dir * reach) or Cast(pos - UP * (height - 1.4), dir * reach)
+		if not hit or hit.Normal.Y > 0.65 then return step end
+		local normal = Vector3.new(hit.Normal.X, 0, hit.Normal.Z)
+		if normal.Magnitude < 0.01 then return step end
+		normal = normal.Unit
+		local glide = step - normal * step:Dot(normal)
+		local size = glide.Magnitude
+		if size < 1e-4 or Cast(pos, glide / size * (size + 1.4)) then return Vector3.zero end
+		return glide
+	end
+
+	local function Gather(char)
+		table.clear(shell)
+		for _, part in ipairs(char:GetDescendants()) do
+			if part:IsA("BasePart") then shell[#shell + 1] = part end
+		end
+	end
+
+	local function Hide(on)
+		if hidden == on then return end
+		hidden = on
+		for i = #shell, 1, -1 do
+			local part = shell[i]
+			if part.Parent then
+				part.LocalTransparencyModifier = on and 1 or 0
+			else
+				table.remove(shell, i)
+			end
+		end
+	end
+
+	local function Follow()
+		if stage == 0 then return end
+		local camera = Workspace.CurrentCamera
+		if camera then camera.CFrame += shift end
+	end
+
+	local function Bind(on)
+		if on == bound then return end
+		bound = on
+		if on then
+			Run:BindToRenderStep(CAM, Enum.RenderPriority.Camera.Value + 1, Follow)
+		else
+			pcall(Run.UnbindFromRenderStep, Run, CAM)
+		end
+	end
+
+	local function Engage(root, hum)
+		engaged = true
+		grounded = hum.FloorMaterial ~= Enum.Material.Air
+		local hit = grounded and Cast(root.Position, DOWN * 8)
+		height = hit and root.Position.Y - hit.Position.Y or (hum.RigType == Enum.HumanoidRigType.R15 and hum.HipHeight + root.Size.Y / 2 or 3)
+		vy = root.AssemblyLinearVelocity.Y
+		flat = Vector3.zero
+		real, ghost, drift, stage, pulseAt = root.CFrame, root.Position, 0, 0, 0
+		Mir.Hold = root.CFrame
+		root.Anchored = true
+		Bind(true)
+	end
+
+	local function Release(root, hum)
+		if root and stage ~= 0 then root.CFrame = real end
+		stage = 0
+		Mir.Drop()
+		Hide(false)
+		Bind(false)
+		if platform then
+			platform = false
+			if hum then hum.PlatformStand = false end
+		end
+		engaged = false
+		for _, track in pairs(tracks) do
+			if track.IsPlaying then track:Stop(0.1) end
+		end
+		if root then
+			root.Anchored = false
+			root.AssemblyLinearVelocity = State.Fly and Vector3.zero or Vector3.new(flat.X, math.max(vy, -60), flat.Z)
+			root.AssemblyAngularVelocity = Vector3.zero
+		end
+	end
+
+	function Lib.SettleFakeLag()
+		local char = App.Player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if engaged or stage ~= 0 then Release(root, hum) end
+		Mir.Drop()
+		for key, track in pairs(tracks) do
+			pcall(track.Stop, track, 0)
+			pcall(track.Destroy, track)
+			tracks[key] = nil
+		end
+		if root then
+			if not (State.FakeLagUsual or State.FakeLagSuspension) then root.Anchored = false end
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+		end
+	end
+
+	local function Move(dt, root, hum, char)
+		local crawl = cfg.Style == "Slow Crawl" and State.FakeLagSuspension
+		local pos = real.Position
+		local wish = hum.MoveDirection
+		local planar = Vector3.new(wish.X, 0, wish.Z)
+		local mag = math.min(planar.Magnitude, 1)
+		local moving = mag > 0.05
+		local speed = hum.WalkSpeed * cfg.SpeedPct / 100
+		local dir
+		flat = Vector3.zero
+		if moving then
+			dir = planar.Unit
+			local step = dir * speed * mag * dt
+			if cfg.Walls and not State.Noclip then step = Slide2(pos, step) end
+			pos += step
+			flat = step / dt
+		end
+
+		local gravity = Workspace.Gravity
+		if grounded and cfg.Jump and (hum.Jump or UIS:IsKeyDown(Enum.KeyCode.Space)) then
+			vy = hum.UseJumpPower and hum.JumpPower or math.sqrt(2 * gravity * hum.JumpHeight)
+			grounded = false
+		end
+		vy = math.max(vy - gravity * dt, -250)
+		local nextY = pos.Y + vy * dt
+		local down = Cast(pos, DOWN * (height + math.max(pos.Y - nextY, 0) + (grounded and 2 or 0.05)))
+		if down and vy <= 0 then
+			local target = down.Position.Y + height
+			nextY = grounded and pos.Y + (target - pos.Y) * math.min(1, dt * 25) or target
+			grounded = true
+			vy = 0
+		else
+			grounded = false
+			if vy > 0 and Cast(pos, UP * (vy * dt + 2.3)) then
+				vy = 0
+				nextY = pos.Y
+			end
+		end
+		pos = Vector3.new(pos.X, nextY, pos.Z)
+
+		local look = dir
+		if UIS.MouseBehavior == Enum.MouseBehavior.LockCenter then
+			local camera = Workspace.CurrentCamera
+			local forward = camera and camera.CFrame.LookVector
+			if forward then look = Vector3.new(forward.X, 0, forward.Z) end
+		end
+		local rotation = real.Rotation
+		if look and look.Magnitude > 0.01 and hum.AutoRotate then
+			rotation = rotation:Lerp(CFrame.lookAt(Vector3.zero, look).Rotation, math.min(1, dt * 14))
+		end
+		real = CFrame.new(pos) * rotation
+		if stage == 0 then root.CFrame = real end
+
+		if cfg.Animate then
+			local run = moving or (crawl and drift > 0.4)
+			local pace = crawl and math.clamp(cfg.CrawlSpeed * 1.5, 1.5, 24) or speed
+			local key = grounded and (run and "run" or nil) or (vy > 0 and "jump" or "fall")
+			Mir.Key, Mir.Pace = key, pace
+			Play(hum, char, key, pace)
+		else
+			Mir.Key = nil
+			Play(hum, char, nil)
+		end
+	end
+
+	local function Crawl(dt, root, hum, now)
+		local gap = real.Position - ghost
+		drift = gap.Magnitude
+		local limit = cfg.CrawlMax
+		if limit > 0 and drift > limit then
+			ghost = real.Position - gap.Unit * limit
+			gap = real.Position - ghost
+			drift = limit
+		end
+		if stage == 0 then
+			if drift > 0.05 then
+				local step = math.min(drift, cfg.CrawlSpeed * dt)
+				ghost += gap.Unit * step
+				drift -= step
+			end
+			if drift > 0.35 and now >= pulseAt then
+				Gather(root.Parent)
+				local face = Vector3.new(gap.X, 0, gap.Z)
+				local rotation = face.Magnitude > 0.05 and CFrame.lookAt(Vector3.zero, face).Rotation or real.Rotation
+				shift = real.Position - ghost
+				stage, stageAt = 1, now + cfg.CrawlHold
+				platform = not hum.PlatformStand
+				if platform then hum.PlatformStand = true end
+				root.CFrame = CFrame.new(ghost) * rotation
+				root.AssemblyLinearVelocity = Vector3.zero
+				root.AssemblyAngularVelocity = Vector3.zero
+				root.Anchored = false
+				Hide(true)
+			end
+		elseif now >= stageAt then
+			ghost = root.Position
+			root.Anchored = true
+			root.CFrame = real
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+			if platform then
+				platform = false
+				hum.PlatformStand = false
+			end
+			Hide(false)
+			stage = 0
+			pulseAt = now + cfg.CrawlEvery
+		end
+	end
+
+	local function Schedule(now)
+		if phase == 0 then
+			if nextAt == 0 then nextAt = now + (cfg.Mode == "Fixed" and cfg.IntervalMin or Span(cfg.IntervalMin, cfg.IntervalMax)) end
+			if now >= nextAt then
+				burstLeft = cfg.Mode == "Burst" and cfg.Burst or 1
+				phase, usualFrozen = 1, true
+				untilAt = now + (cfg.Mode == "Fixed" and cfg.FreezeMin or Span(cfg.FreezeMin, cfg.FreezeMax))
+			end
+		elseif phase == 1 then
+			if now >= untilAt then
+				usualFrozen = false
+				burstLeft -= 1
+				if burstLeft > 0 then
+					phase, nextAt = 2, now + cfg.BurstGap
+				else
+					phase, nextAt = 0, now + (cfg.Mode == "Fixed" and cfg.IntervalMin or Span(cfg.IntervalMin, cfg.IntervalMax))
+				end
+			end
+		elseif now >= nextAt then
+			phase, usualFrozen = 1, true
+			untilAt = now + Span(cfg.FreezeMin, cfg.FreezeMax)
+		end
+	end
+
+	Lib.C(Run.Heartbeat, function(dt)
+		local susp, usual = State.FakeLagSuspension, State.FakeLagUsual
+		if not (susp or usual or engaged) then return end
+		local now = os.clock()
+		local char = App.Player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local root = hum and hum.RootPart
+		if char ~= lastChar then
+			lastChar, tracks, engaged, vy, stage, platform = char, {}, false, 0, 0, false
+			Mir.Drop()
+			Hide(false)
+			Bind(false)
+			params.FilterDescendantsInstances = char and { char } or {}
+		end
+		if usual then
+			Schedule(now)
+		elseif usualFrozen or phase ~= 0 then
+			phase, nextAt, usualFrozen = 0, 0, false
+		end
+		local pulse = false
+		if susp and cfg.Release then
+			if releaseUntil > now then
+				pulse = true
+			elseif now >= releaseAt then
+				releaseUntil = now + cfg.ReleaseHold
+				releaseAt = releaseUntil + cfg.ReleaseEvery
+				pulse = true
+			end
+		end
+		local able = root ~= nil and hum.Health > 0 and not hum.Sit and not State.Fly
+		if able and ((susp and not pulse) or (usual and usualFrozen)) then
+			if not engaged then Engage(root, hum) end
+			if stage == 0 and not root.Anchored then root.Anchored = true end
+			if susp or cfg.Local then
+				Move(dt, root, hum, char)
+				if susp and cfg.Style == "Slow Crawl" then Crawl(dt, root, hum, now) end
+			end
+			if susp and cfg.Mirror then
+				local seen = Mir.Hold
+				if stage ~= 0 then
+					seen = root.CFrame
+				elseif cfg.Style == "Slow Crawl" then
+					local face = Vector3.new(real.X - ghost.X, 0, real.Z - ghost.Z)
+					seen = face.Magnitude > 0.05 and CFrame.lookAt(ghost, ghost + face) or CFrame.new(ghost) * Mir.Hold.Rotation
+				end
+				Mir.Step(char, seen, Mir.Key, Mir.Pace)
+			else
+				Mir.Drop()
+			end
+		elseif engaged then
+			Release(root, hum)
+		end
+	end)
+
+	function Lib.StopFakeLag()
+		State.FakeLagSuspension, State.FakeLagUsual = false, false
+		local char = App.Player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if engaged or stage ~= 0 then Release(root, hum) end
+		engaged, usualFrozen, phase = false, false, 0
+		Mir.Drop()
+		for _, track in pairs(tracks) do pcall(track.Stop, track) end
+		tracks = {}
+		Hide(false)
+		Bind(false)
+		if root then root.Anchored = false end
+	end
+
+	local lag = Lib.CreateFeatureGroup(scroll, "Fake Lag", 5)
+	local suspension = Decorate(Lib.CreateSettingToggleItem(lag, "Complete Suspension", "Others see you running in place while you really move", State.FakeLagSuspension, function(val)
+		State.FakeLagSuspension = val
+		if val then releaseAt = os.clock() + cfg.ReleaseEvery end
+	end), "Complete Suspension")
+	Gear(suspension, holdModal)
+	local usualItem = Decorate(Lib.CreateSettingToggleItem(lag, "Usual Lag", "Simulates ping spikes: you freeze for others at set moments", State.FakeLagUsual, function(val)
+		State.FakeLagUsual = val
+		phase, nextAt, usualFrozen = 0, 0, false
+	end, true), "Usual Lag")
+	Gear(usualItem, lagModal)
+
+	Lib.ConfigExtras = Lib.ConfigExtras or {}
+	Lib.ConfigExtras.FakeLag = {
+		Dump = function()
+			local out = {}
+			for i = 1, #bindings do
+				local key = bindings[i][1]
+				out[key] = cfg[key]
+			end
+			return out
+		end,
+		Apply = function(data)
+			for i = 1, #bindings do
+				local key, title, kind = bindings[i][1], bindings[i][2], bindings[i][3]
+				local value = data[key]
+				if kind == "T" and type(value) == "boolean" then
+					Lib.ToggleControls[title].Set(value)
+				elseif kind == "S" and type(value) == "number" then
+					Lib.SliderControls[title](value)
+				elseif kind == "C" and type(value) == "string" then
+					Lib.ChoiceControls[title].Set(value)
+				end
+			end
+		end
+	}
+end
+
+function Lib.BuildProtect(scroll)
+	local Quad, Out = Enum.EasingStyle.Quad, Enum.EasingDirection.Out
+	local Create, Tween = Lib.Create, Lib.Tween
+	local view = scroll.Parent
+	local Stats = Lib.ProtectStats
+	local LIMIT, STEP = 150, 1 / 12
+	local muted, bright = Color3.fromRGB(130, 130, 130), Color3.fromRGB(240, 240, 240)
+	local greyText, darkText, danger = Color3.fromRGB(140, 140, 140), Color3.fromRGB(8, 28, 16), Color3.fromRGB(235, 90, 90)
+	local lineGrey = Color3.fromRGB(120, 120, 120)
+
+	local icons = Lib.VisIconData
+	icons["cat:Protect"] = { { "l", 8, 1.5, 2.5, 3.5 }, { "l", 8, 1.5, 13.5, 3.5 }, { "l", 2.5, 3.5, 2.5, 8 }, { "l", 13.5, 3.5, 13.5, 8 }, { "l", 2.5, 8, 8, 14.5 }, { "l", 13.5, 8, 8, 14.5 }, { "l", 5.5, 8, 7.5, 10 }, { "l", 7.5, 10, 10.5, 6 } }
+	icons["Anti Fling"] = { { "d", 4, 8, 4 }, { "l", 7, 8, 14, 8 }, { "l", 11, 5, 14, 8 }, { "l", 11, 11, 14, 8 }, { "l", 3, 14, 14, 2 } }
+	icons["Anti Void"] = { { "l", 8, 2, 8, 11 }, { "l", 4, 7, 8, 11 }, { "l", 12, 7, 8, 11 }, { "l", 2, 14, 5, 14 }, { "l", 11, 14, 14, 14 } }
+	icons["Anti Sit"] = { { "l", 4, 3, 4, 10 }, { "l", 4, 10, 12, 10 }, { "l", 12, 10, 12, 14 }, { "l", 2, 14, 14, 2 } }
+	icons["Anti Stun"] = { { "l", 10, 1, 4, 9 }, { "l", 4, 9, 9, 9 }, { "l", 9, 9, 6, 15 } }
+	icons["Anti Ragdoll"] = { { "d", 8, 3, 4 }, { "l", 8, 5, 8, 10 }, { "l", 4, 7, 12, 7 }, { "l", 8, 10, 5, 14 }, { "l", 8, 10, 11, 14 } }
+
+	local defs = {
+		{ title = "Anti Fling", name = "Fling", stat = "Fling" },
+		{ title = "Anti Void", name = "Void", stat = "Void" },
+		{ title = "Anti Sit", name = "Sit", stat = "Sit" },
+		{ title = "Anti Stun", name = "Stun", stat = "Stun" },
+		{ title = "Anti Ragdoll", name = "Ragdoll" }
+	}
+	local total, stopped, hot, pending = -1, -1, false, false
+
+	local function Line(parent, anchor, position, texts)
+		local holder = Create("Frame", {
+			AnchorPoint = anchor, Position = position, Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Parent = parent,
+			Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+		local labels = table.create(#texts)
+		for i = 1, #texts do
+			local entry = texts[i]
+			labels[i] = Create("TextLabel", {
+				Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = i, BackgroundTransparency = 1, Text = entry[1], TextSize = entry[2],
+				TextColor3 = entry[3], Font = Enum.Font.GothamBold, Parent = holder
+			})
+			Lib.RegisterThemeText(labels[i], entry[4])
+		end
+		return labels
+	end
+
+	local hero = Create("Frame", {
+		Size = UDim2.new(1, 0, 0, 152), BackgroundColor3 = Lib.Theme.Card, LayoutOrder = 1, Parent = scroll,
+		Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
+		Create("UIStroke", { Color = lineGrey, Thickness = 1, Transparency = 0.7 })
+	})
+	Lib.RegisterThemeElement(hero, "BackgroundColor3", 0.5)
+	local edge = hero:FindFirstChildOfClass("UIStroke")
+
+	local tile = Create("Frame", {
+		Size = UDim2.fromOffset(46, 46), Position = UDim2.fromOffset(16, 16), BackgroundColor3 = Lib.Theme.Item, Parent = hero,
+		Create("UICorner", { CornerRadius = UDim.new(0, 12) })
+	})
+	Lib.RegisterThemeElement(tile, "BackgroundColor3", 0.7)
+	local _, paintShield = Lib.VisIcon(tile, "cat:Protect", 28)
+
+	local heading = Create("TextLabel", {
+		Size = UDim2.new(1, -200, 0, 22), Position = UDim2.fromOffset(72, 16), BackgroundTransparency = 1, Text = "Protection", TextColor3 = bright, TextSize = 18,
+		Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = hero
+	})
+	Lib.RegisterThemeText(heading, "Primary")
+	local countLine = Line(hero, Vector2.zero, UDim2.fromOffset(72, 44), { { "0 / " .. #defs, 12, bright, "Primary" }, { "active", 11, muted, "Secondary" } })
+
+	local pill = Create("TextLabel", {
+		AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Position = UDim2.new(1, -16, 0, 14),
+		BackgroundColor3 = Lib.Palette.SwitchOn, BackgroundTransparency = 1, Text = "Unprotected", TextColor3 = greyText, TextSize = 11, Font = Enum.Font.GothamBold, Parent = hero,
+		Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		Create("UIPadding", { PaddingLeft = UDim.new(0, 11), PaddingRight = UDim.new(0, 11) })
+	})
+	local pillScale = Create("UIScale", { Parent = pill })
+
+	local action = Create("TextButton", {
+		AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, Position = UDim2.new(1, -16, 0, 42),
+		BackgroundColor3 = Lib.Theme.Item, Text = "Enable all", TextColor3 = bright, TextSize = 11, Font = Enum.Font.GothamBold, AutoButtonColor = false, Parent = hero,
+		Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		Create("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) })
+	})
+	Lib.RegisterThemeElement(action, "BackgroundColor3", 0.7)
+	Lib.RegisterThemeText(action, "Primary")
+	local actionScale = Create("UIScale", { Parent = action })
+	action.MouseEnter:Connect(function() Tween(actionScale, 0.15, Quad, Out, { Scale = 1.06 }) end)
+	action.MouseLeave:Connect(function() Tween(actionScale, 0.15, Quad, Out, { Scale = 1 }) end)
+	action.MouseButton1Click:Connect(function()
+		Lib.PlayClick()
+		local target = total < #defs
+		for i = 1, #defs do
+			local control = Lib.ToggleControls[defs[i].title]
+			if control then control.Set(target) end
+		end
+	end)
+
+	local row = Create("Frame", {
+		Size = UDim2.new(1, -32, 0, 30), Position = UDim2.fromOffset(16, 76), BackgroundTransparency = 1, Parent = hero,
+		Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+	})
+	for i = 1, #defs do
+		local def = defs[i]
+		local pip = Create("TextButton", {
+			Size = UDim2.new(1 / #defs, -5, 1, 0), LayoutOrder = i, BackgroundColor3 = Lib.Theme.Item, Text = "", AutoButtonColor = false, Parent = row,
+			Create("UICorner", { CornerRadius = UDim.new(0, 8) })
+		})
+		Lib.RegisterThemeElement(pip, "BackgroundColor3", 0.7)
+		def.stroke = Create("UIStroke", { Color = Lib.Palette.Primary, Thickness = 1, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = pip })
+		def.dot = Create("Frame", {
+			Size = UDim2.fromOffset(6, 6), Position = UDim2.new(0, 9, 0.5, -3), BackgroundColor3 = Lib.Palette.SwitchOff, BorderSizePixel = 0, Parent = pip,
+			Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		def.label = Create("TextLabel", {
+			Size = UDim2.new(1, -28, 1, 0), Position = UDim2.fromOffset(22, 0), BackgroundTransparency = 1, Text = def.name, TextColor3 = bright, TextTransparency = 0.45,
+			TextSize = 11, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = pip
+		})
+		Lib.RegisterThemeText(def.label, "Primary")
+		def.count = Create("TextLabel", {
+			AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(24, 14), Position = UDim2.new(1, -8, 0.5, 0), BackgroundTransparency = 1, Text = "0",
+			TextColor3 = muted, TextSize = 10, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Right, Visible = false, Parent = pip
+		})
+		Lib.RegisterThemeText(def.count, "Secondary")
+		pip.MouseEnter:Connect(function()
+			if not def.on then Tween(def.stroke, 0.15, Quad, Out, { Transparency = 0.75 }) end
+		end)
+		pip.MouseLeave:Connect(function()
+			Tween(def.stroke, 0.15, Quad, Out, { Transparency = def.on and 0.45 or 1 })
+		end)
+		pip.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			local control = Lib.ToggleControls[def.title]
+			if control then control.Set(not control.Get()) end
+		end)
+	end
+
+	local speedLine = Line(hero, Vector2.zero, UDim2.fromOffset(16, 116), { { "VELOCITY", 10, muted, "Secondary" }, { "0 / " .. LIMIT, 11, bright, "Primary" } })
+	local stopLine = Line(hero, Vector2.new(1, 0), UDim2.new(1, -16, 0, 116), { { "STOPPED", 10, muted, "Secondary" }, { "0", 11, bright, "Primary" } })
+
+	local track = Create("Frame", {
+		Size = UDim2.new(1, -32, 0, 6), Position = UDim2.fromOffset(16, 136), BackgroundColor3 = Lib.Palette.SwitchOff, BorderSizePixel = 0, Parent = hero,
+		Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+	})
+	local fill = Create("Frame", {
+		Size = UDim2.fromScale(0, 1), BackgroundColor3 = Lib.Palette.Primary, BorderSizePixel = 0, Parent = track,
+		Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+	})
+
+	local groups = {
+		{ frame = Lib.CreateFeatureGroup(scroll, "Physics", 2), titles = { "Anti Fling", "Anti Void" } },
+		{ frame = Lib.CreateFeatureGroup(scroll, "Control", 3), titles = { "Anti Sit", "Anti Stun", "Anti Ragdoll" } }
+	}
+	local owned = {}
+	for i = 1, #groups do
+		local group = groups[i]
+		group.stroke = Create("UIStroke", {
+			Name = "PanelEdge", Color = Lib.Palette.Primary, Thickness = 1.5, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = group.frame
+		})
+		for j = 1, #group.titles do owned[group.titles[j]] = true end
+	end
+
+	local function Decorate(item, title)
+		Lib.VisDecorate(item, title)
+		return item
+	end
+
+	local physics, control = groups[1].frame, groups[2].frame
+	Decorate(Lib.CreateSettingToggleItem(physics, "Anti Fling", "Protects you from high-velocity player collisions & flinging", State.AntiFling, function(val) State.AntiFling = val end), "Anti Fling")
+	Decorate(Lib.CreateSettingToggleItem(physics, "Anti Void", "Automatically saves and teleports you back when falling into void", State.AntiVoid, function(val)
+		State.AntiVoid = val
+		if val and App.Player.Character and App.Player.Character:FindFirstChild("HumanoidRootPart") then
+			Refs.LastSafeCF = App.Player.Character.HumanoidRootPart.CFrame
+		end
+	end, true), "Anti Void")
+	Decorate(Lib.CreateSettingToggleItem(control, "Anti Sit", "Prevents your character from forcibly sitting down or getting seated", State.AntiSit, function(val)
+		State.AntiSit = val
+		if not val and App.Player.Character and App.Player.Character:FindFirstChildOfClass("Humanoid") then
+			App.Player.Character:FindFirstChildOfClass("Humanoid"):SetStateEnabled(Enum.HumanoidStateType.Seated, true)
+		end
+	end), "Anti Sit")
+	Decorate(Lib.CreateSettingToggleItem(control, "Anti Stun", "Disables freeze/stun platform states and keeps control active", State.AntiStun, function(val) State.AntiStun = val end), "Anti Stun")
+	Decorate(Lib.CreateSettingToggleItem(control, "Anti Ragdoll", "Prevents joints breaking, ragdoll tripping and physics lock", State.AntiRagdoll, function(val)
+		State.AntiRagdoll = val
+		if not val and App.Player.Character and App.Player.Character:FindFirstChildOfClass("Humanoid") then
+			local hum = App.Player.Character:FindFirstChildOfClass("Humanoid")
+			hum:SetStateEnabled(Enum.HumanoidStateType.Physics, true)
+			hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, true)
+			hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
+		end
+	end, true), "Anti Ragdoll")
+
+	local function Paint()
+		local primary, on, off = Lib.Palette.Primary, Lib.Palette.SwitchOn, Lib.Palette.SwitchOff
+		fill.BackgroundColor3 = hot and danger or primary
+		track.BackgroundColor3 = off
+		pill.BackgroundColor3 = on
+		edge.Color = total == #defs and primary or lineGrey
+		for i = 1, #defs do
+			local def = defs[i]
+			def.dot.BackgroundColor3 = def.on and on or off
+			def.stroke.Color = primary
+		end
+		for i = 1, #groups do groups[i].stroke.Color = primary end
+		paintShield(total > 0 and on or Lib.VisOff)
+	end
+	table.insert(Lib.ThemeHooks, Paint)
+
+	local function Refresh()
+		pending = false
+		local controls, n = Lib.ToggleControls, 0
+		local on, off = Lib.Palette.SwitchOn, Lib.Palette.SwitchOff
+		for i = 1, #defs do
+			local def = defs[i]
+			local handle = controls[def.title]
+			local active = handle ~= nil and handle.Get()
+			if active then n += 1 end
+			if active ~= def.on then
+				def.on = active
+				Tween(def.stroke, 0.2, Quad, Out, { Transparency = active and 0.45 or 1 })
+				Tween(def.dot, 0.2, Quad, Out, { BackgroundColor3 = active and on or off })
+				Tween(def.label, 0.2, Quad, Out, { TextTransparency = active and 0 or 0.45 })
+			end
+		end
+		for i = 1, #groups do
+			local group, any = groups[i], false
+			for j = 1, #group.titles do
+				local handle = controls[group.titles[j]]
+				if handle and handle.Get() then
+					any = true
+					break
+				end
+			end
+			if any ~= group.lit then
+				group.lit = any
+				group.stroke.Color = Lib.Palette.Primary
+				Tween(group.stroke, 0.25, Quad, Out, { Transparency = any and 0.45 or 1 })
+			end
+		end
+		if n == total then return end
+		local first = total < 0
+		total = n
+		local full = n == #defs
+		countLine[1].Text = n .. " / " .. #defs
+		pill.Text = n == 0 and "Unprotected" or full and "Fortified" or "Partial"
+		action.Text = full and "Disable all" or "Enable all"
+		paintShield(n > 0 and on or Lib.VisOff)
+		edge.Color = full and Lib.Palette.Primary or lineGrey
+		Tween(pill, 0.2, Quad, Out, { BackgroundTransparency = n > 0 and 0 or 1, TextColor3 = n > 0 and darkText or greyText })
+		Tween(edge, 0.25, Quad, Out, { Transparency = full and 0.45 or 0.7 })
+		if not first then
+			pillScale.Scale = 1.12
+			Tween(pillScale, 0.25, Enum.EasingStyle.Back, Out, { Scale = 1 })
+		end
+	end
+
+	local previous = Lib.ToggleChanged
+	Lib.ToggleChanged = function(title, state)
+		if previous then previous(title, state) end
+		if owned[title] and not pending then
+			pending = true
+			task.defer(Refresh)
+		end
+	end
+
+	local clock, shown, speedText = 0, 0, ""
+	Lib.C(Services.Run.Heartbeat, function()
+		local now = os.clock()
+		if now - clock < STEP or not (view.Visible and UI.Main and UI.Main.Visible and State.CurrentFeaturesTab == "Protect" and not State.Minimized) then return end
+		clock = now
+
+		local char = App.Player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local root = hum and hum.RootPart
+		shown += ((root and hum.Health > 0 and root.AssemblyLinearVelocity.Magnitude or 0) - shown) * 0.55
+		if shown < 0.05 then shown = 0 end
+
+		local text = string.format("%d / %d", math.floor(shown + 0.5), LIMIT)
+		if text ~= speedText then
+			speedText = text
+			speedLine[2].Text = text
+			local ratio = math.clamp(shown / LIMIT, 0, 1)
+			Tween(fill, 0.09, Quad, Out, { Size = UDim2.fromScale(ratio, 1) })
+			local warm = ratio >= 0.8
+			if warm ~= hot then
+				hot = warm
+				fill.BackgroundColor3 = warm and danger or Lib.Palette.Primary
+			end
+		end
+
+		local sum = Stats.Fling + Stats.Sit + Stats.Void + Stats.Stun
+		if sum ~= stopped then
+			stopped = sum
+			stopLine[2].Text = tostring(sum)
+			for i = 1, #defs do
+				local def = defs[i]
+				local value = def.stat and Stats[def.stat] or 0
+				if value ~= def.shown then
+					def.shown = value
+					def.count.Text = value > 99 and "99+" or tostring(value)
+					def.count.Visible = value > 0
+					def.label.Size = value > 0 and UDim2.new(1, -52, 1, 0) or UDim2.new(1, -28, 1, 0)
+				end
+			end
+		end
+	end)
+
+	Refresh()
 end
 
 function Lib.CreateEspPreviews(cfg)
@@ -20697,7 +24190,7 @@ function Lib.BuildDevConsole()
 		list:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
 			stick = list.CanvasPosition.Y >= list.AbsoluteCanvasSize.Y - list.AbsoluteSize.Y - 10
 		end)
-		listLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		Lib.BindCanvas(list, nil, nil, function()
 			if stick then list.CanvasPosition = Vector2.new(0, 1e6) end
 		end)
 
@@ -21368,7 +24861,7 @@ end))
 		listScroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
 			stick = listScroll.CanvasPosition.Y >= listScroll.AbsoluteCanvasSize.Y - listScroll.AbsoluteSize.Y - 10
 		end)
-		listLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		Lib.BindCanvas(listScroll, nil, nil, function()
 			if stick then listScroll.CanvasPosition = Vector2.new(0, 1e6) end
 		end)
 
@@ -22106,6 +25599,8 @@ function Lib.BuildQoL(scroll)
 			Lib.OpenPalette()
 		end)
 	end
+
+	if Lib.BuildCommandSettings then Lib.BuildCommandSettings(scroll) end
 
 	UI.Screen.Destroying:Connect(function()
 		StopRecording(true)
@@ -22916,9 +26411,7 @@ function Lib.BuildQoL(scroll)
 		ScrollBarImageColor3 = Color3.fromRGB(80, 80, 80), BorderSizePixel = 0, ZIndex = 32, Parent = Window
 	})
 	local ContentLayout = Lib.Create("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = Content })
-	ContentLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-		Content.CanvasSize = UDim2.new(0, 0, 0, ContentLayout.AbsoluteContentSize.Y + 10)
-	end)
+	Lib.BindCanvas(Content, 10)
 
 	local modalOpen = false
 	local function OpenModal()
@@ -23162,6 +26655,2454 @@ function Lib.BuildQoL(scroll)
 end
 
 do
+	local Players, Run, Http = Services.Players, Services.Run, Services.HttpService
+	local Quad, Out = Enum.EasingStyle.Quad, Enum.EasingDirection.Out
+	local FILE, ROOT = "SeptusHub/PlayersHub.json", "SeptusHub"
+	local RED, AMBER, GREEN = Color3.fromRGB(214, 96, 96), Color3.fromRGB(235, 170, 60), Color3.fromRGB(46, 213, 115)
+	local DOT = "\u{2022}"
+	local Data = { Watch = {}, Block = {}, Notes = {}, Names = {}, Alerts = true, AlertAll = false }
+	local Hub = { Selected = nil, Query = "", Rows = {}, Conn = {} }
+	local Syncing, SaveToken = false, 0
+
+	local function Loc(en, ru)
+		return State.Language == "Русский" and ru or en
+	end
+
+	local function Load()
+		local ok, decoded = pcall(function()
+			if type(isfile) == "function" and type(readfile) == "function" and isfile(FILE) then
+				return Http:JSONDecode(readfile(FILE))
+			end
+		end)
+		if not ok or type(decoded) ~= "table" then return end
+		for _, key in ipairs({ "Watch", "Block", "Notes", "Names" }) do
+			if type(decoded[key]) == "table" then Data[key] = decoded[key] end
+		end
+		if type(decoded.Alerts) == "boolean" then Data.Alerts = decoded.Alerts end
+		if type(decoded.AlertAll) == "boolean" then Data.AlertAll = decoded.AlertAll end
+	end
+
+	local function Save()
+		SaveToken += 1
+		local mine = SaveToken
+		task.delay(0.6, function()
+			if mine ~= SaveToken or type(writefile) ~= "function" then return end
+			pcall(function()
+				if type(makefolder) == "function" and type(isfolder) == "function" and not isfolder(ROOT) then makefolder(ROOT) end
+				writefile(FILE, Http:JSONEncode(Data))
+			end)
+		end)
+	end
+
+	local function Collect(holder, names)
+		if not holder then return end
+		for _, child in ipairs(holder:GetChildren()) do
+			if child:IsA("Tool") then names[#names + 1] = child.Name end
+		end
+	end
+
+	local function ToolsOf(player)
+		local names = {}
+		Collect(player.Character, names)
+		Collect(player:FindFirstChildOfClass("Backpack"), names)
+		return names
+	end
+
+	local function PingOf(player)
+		if player == App.Player then
+			local ok, value = pcall(function() return Services.Stats.Network.ServerStatsItem["Data Ping"]:GetValue() end)
+			return ok and math.floor(value + 0.5) or nil
+		end
+		local ok, value = pcall(player.GetNetworkPing, player)
+		if ok and type(value) == "number" and value > 0 then return math.floor(value * 1000 + 0.5) end
+		local attribute = player:GetAttribute("Ping")
+		if type(attribute) == "number" then return math.floor(attribute + 0.5) end
+		local board = player:FindFirstChild("leaderstats")
+		local stat = board and board:FindFirstChild("Ping")
+		if stat and (stat:IsA("NumberValue") or stat:IsA("IntValue")) then return math.floor(stat.Value + 0.5) end
+		return nil
+	end
+
+	local function AgeText(days)
+		local years = days // 365
+		if years > 0 then
+			local months = (days % 365) // 30
+			return Loc(years .. "y " .. months .. "m", years .. " \u{0433} " .. months .. " \u{043C}\u{0435}\u{0441}")
+		end
+		return Loc(days .. "d", days .. " \u{0434}\u{043D}")
+	end
+
+	local function PingText(player)
+		local ping = PingOf(player)
+		return ping and (ping .. " " .. Loc("ms", "\u{043C}\u{0441}")) or "N/A"
+	end
+
+	local function Avatar(id)
+		return "rbxthumb://type=AvatarHeadShot&id=" .. id .. "&w=100&h=100"
+	end
+
+	local function RingColor()
+		return State.LightTheme and Color3.new(0, 0, 0) or Color3.new(1, 1, 1)
+	end
+
+	local function Pill(parent, text, color, order)
+		return Lib.Create("TextLabel", {
+			AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 16), BackgroundColor3 = color, BackgroundTransparency = 0.82,
+			Text = text, TextColor3 = color, TextSize = 9, Font = Enum.Font.GothamBold, LayoutOrder = order, Visible = false, Parent = parent,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+			Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 7), PaddingRight = UDim.new(0, 7) })
+		})
+	end
+
+	local function Pills(parent)
+		local holder = Lib.Create("Frame", {
+			AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 16), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10),
+			BackgroundTransparency = 1, Parent = parent,
+			Lib.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+		return Pill(holder, "BLOCKED", RED, 1), Pill(holder, "WATCH", GREEN, 2), Pill(holder, "NOTE", AMBER, 3)
+	end
+
+	local function RowShell(parent, height)
+		local row = Lib.Create("TextButton", {
+			Size = UDim2.new(1, 0, 0, height), BackgroundColor3 = Color3.fromRGB(22, 22, 22), Text = "", AutoButtonColor = false, Parent = parent,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) })
+		})
+		Lib.RegisterThemeElement(row, "BackgroundColor3", 0.7)
+		local stroke = Lib.Create("UIStroke", { Color = RingColor(), Thickness = 1.5, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = row })
+		row.MouseEnter:Connect(function() Lib.Tween(row, 0.18, Quad, Out, { BackgroundColor3 = Lib.Lighten(Lib.Theme.Item, 0.05) }) end)
+		row.MouseLeave:Connect(function() Lib.Tween(row, 0.18, Quad, Out, { BackgroundColor3 = Lib.Theme.Item }) end)
+		return row, stroke
+	end
+
+	local function Label(parent, props)
+		local role = props.Role or "Primary"
+		props.Role = nil
+		props.BackgroundTransparency = 1
+		props.Parent = parent
+		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
+		props.Font = props.Font or Enum.Font.GothamMedium
+		local label = Lib.Create("TextLabel", props)
+		Lib.RegisterThemeText(label, role)
+		return label
+	end
+
+	local function AvatarImage(parent, size, x, y)
+		return Lib.Create("ImageLabel", {
+			Size = UDim2.fromOffset(size, size), Position = UDim2.fromOffset(x, y), BackgroundColor3 = Color3.fromRGB(40, 40, 40), BackgroundTransparency = 0.3, Parent = parent,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+	end
+
+	function Lib.StopBring()
+		State.IsBringing = false
+		if Refs.BringConn then Refs.BringConn:Disconnect() Refs.BringConn = nil end
+		if Refs.DescConn then Refs.DescConn:Disconnect() Refs.DescConn = nil end
+		if Refs.BringFolder then Refs.BringFolder:Destroy() Refs.BringFolder = nil end
+		local objs = Refs.BringObjs
+		if objs then
+			for i = 1, #objs do objs[i]:Destroy() end
+			table.clear(objs)
+		end
+	end
+	Refs.BringObjs = {}
+
+	local function RestoreCamera()
+		local char = App.Player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local camera = Services.Workspace.CurrentCamera
+		if hum and camera then camera.CameraSubject = hum end
+	end
+
+	local function StopSpectate()
+		if Hub.Conn.Spectate then Hub.Conn.Spectate:Disconnect() Hub.Conn.Spectate = nil end
+		RestoreCamera()
+	end
+
+	local function StartSpectate()
+		if Hub.Conn.Spectate then return end
+		Hub.Conn.Spectate = Run.RenderStepped:Connect(function()
+			local target = Hub.Selected
+			local char = target and target.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local camera = Services.Workspace.CurrentCamera
+			if hum and camera and camera.CameraSubject ~= hum then camera.CameraSubject = hum end
+		end)
+	end
+
+	local function StopFollow()
+		if Hub.Conn.Follow then Hub.Conn.Follow:Disconnect() Hub.Conn.Follow = nil end
+		State.StalkActive = false
+		local char = App.Player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if root and not (State.FakeLagUsual or State.FakeLagSuspension) then root.Anchored = false end
+	end
+
+	local function StartFollow()
+		if Hub.Conn.Follow then return end
+		State.StalkActive = true
+		Hub.Conn.Follow = Run.RenderStepped:Connect(function()
+			local target = Hub.Selected
+			local targetChar = target and target.Character
+			local targetRoot = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+			local char = App.Player.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			if targetRoot and root then
+				root.CFrame = targetRoot.CFrame * CFrame.new(State.StalkOffsetX, State.StalkOffsetY, State.StalkOffsetZ)
+				root.Anchored = State.StalkDisableMovement
+			end
+		end)
+	end
+
+	local function StartBring()
+		local folder = Instance.new("Folder", Services.Workspace)
+		Refs.BringFolder = folder
+		local anchor = Instance.new("Part", folder)
+		anchor.Anchored = true
+		anchor.CanCollide = false
+		anchor.Transparency = 1
+		local target = Instance.new("Attachment", anchor)
+		local objs = Refs.BringObjs
+		State.IsBringing = true
+
+		local function Force(part)
+			if not part:IsA("BasePart") or part.Anchored or part.Name == "Handle" then return end
+			local parent = part.Parent
+			if not parent or parent:FindFirstChildOfClass("Humanoid") or parent:FindFirstChild("Head") then return end
+			for _, child in ipairs(part:GetChildren()) do
+				if child:IsA("BodyMover") or child:IsA("RocketPropulsion") then child:Destroy() end
+			end
+			part.CanCollide = false
+			local torque = Instance.new("Torque", part)
+			local align = Instance.new("AlignPosition", part)
+			local attachment = Instance.new("Attachment", part)
+			torque.Torque = Vector3.new(100000, 100000, 100000)
+			torque.Attachment0 = attachment
+			align.MaxForce = math.huge
+			align.MaxVelocity = math.huge
+			align.Responsiveness = 200
+			align.Attachment0 = attachment
+			align.Attachment1 = target
+			local n = #objs
+			objs[n + 1], objs[n + 2], objs[n + 3] = torque, align, attachment
+		end
+
+		for _, part in ipairs(Services.Workspace:GetDescendants()) do Force(part) end
+		Refs.DescConn = Services.Workspace.DescendantAdded:Connect(Force)
+		Refs.BringConn = Run.RenderStepped:Connect(function()
+			local selected = Hub.Selected
+			local char = selected and selected.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			if not root then
+				local control = Lib.ToggleControls["Bring Parts"]
+				if control then control.Set(false) else Lib.StopBring() end
+				return
+			end
+			target.WorldCFrame = root.CFrame
+		end)
+	end
+
+	local function Fling(target)
+		if State.IsFlinging then return end
+		local char = App.Player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local targetChar = target.Character
+		if not root or not targetChar or not targetChar:FindFirstChild("HumanoidRootPart") then return end
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		State.IsFlinging = true
+		State.FlingTarget = target
+		Lib.Notify({ Title = "Fling", Text = "Applying fling on " .. target.DisplayName })
+		local origin = root.CFrame
+		local spin = Instance.new("BodyAngularVelocity")
+		spin.Name = "Septus_FlingBAV"
+		spin.AngularVelocity = Vector3.new(0, 99999, 0)
+		spin.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+		spin.P = math.huge
+		spin.Parent = root
+		local thrust = Instance.new("BodyThrust")
+		thrust.Name = "Septus_FlingBT"
+		thrust.Force = Vector3.new(9999, 9999, 9999)
+		thrust.Parent = root
+		if hum then hum.Sit = true end
+		local elapsed, conn = 0, nil
+		conn = Run.Stepped:Connect(function(_, dt)
+			elapsed += dt
+			local current = target.Character
+			local currentRoot = current and current:FindFirstChild("HumanoidRootPart")
+			if elapsed > 2.5 or not currentRoot or State.Unloaded then
+				spin:Destroy()
+				thrust:Destroy()
+				root.AssemblyLinearVelocity = Vector3.zero
+				root.AssemblyAngularVelocity = Vector3.zero
+				root.CFrame = origin
+				if hum then hum.Sit = false end
+				State.IsFlinging = false
+				State.FlingTarget = nil
+				conn:Disconnect()
+				return
+			end
+			root.CFrame = currentRoot.CFrame
+		end)
+	end
+
+	function Lib.StopPlayersHub()
+		StopSpectate()
+		StopFollow()
+		Lib.StopBring()
+	end
+
+	function Lib.BuildPlayersHub(scroll)
+		Load()
+		local view = scroll.Parent
+		local RefreshAll, Layout, Select, RebuildSaved
+
+		local function HubVisible()
+			return State.CurrentFeaturesTab == "Players" and view.Visible and UI.Main and UI.Main.Visible and not State.Minimized
+		end
+
+		local ListGroup = Lib.CreateFeatureGroup(scroll, "Player List", 1)
+		local bar = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, LayoutOrder = 1, Parent = ListGroup })
+		Lib.MakeSearchBox(bar, "Search players", UDim2.fromOffset(10, 8), UDim2.new(1, -20, 0, 28), 0.1, function(text)
+			Hub.Query = Lib.Lower(text)
+			Layout()
+		end)
+		local list = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 2, Parent = ListGroup,
+			Lib.Create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+			Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) })
+		})
+		local empty = Label(list, { Size = UDim2.new(1, 0, 0, 40), Text = "No players found", TextColor3 = Color3.fromRGB(130, 130, 130), TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, Visible = false, LayoutOrder = 999999, Role = "Secondary" })
+
+		local ProfileGroup = Lib.CreateFeatureGroup(scroll, "Selected Player", 2)
+		local none = Label(ProfileGroup, { Size = UDim2.new(1, 0, 0, 56), Text = "Select a player from the list", TextColor3 = Color3.fromRGB(130, 130, 130), TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, Role = "Secondary" })
+		local card = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 96), BackgroundTransparency = 1, Visible = false, LayoutOrder = 2, Parent = ProfileGroup })
+		local bigAvatar = AvatarImage(card, 64, 14, 16)
+		local nameLabel = Label(card, { Size = UDim2.new(1, -100, 0, 20), Position = UDim2.fromOffset(90, 12), Text = "", TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 15, Font = Enum.Font.GothamBold, TextTruncate = Enum.TextTruncate.AtEnd })
+		local subLabel = Label(card, { Size = UDim2.new(1, -100, 0, 14), Position = UDim2.fromOffset(90, 32), Text = "", TextColor3 = Color3.fromRGB(130, 130, 130), TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd, Role = "Secondary" })
+		local chips = Lib.Create("Frame", {
+			Size = UDim2.new(1, -104, 0, 34), Position = UDim2.fromOffset(90, 54), BackgroundTransparency = 1, Parent = card,
+			Lib.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+		local function Chip(caption, order)
+			local chip = Lib.Create("Frame", {
+				Size = UDim2.new(1 / 3, -4, 1, 0), BackgroundColor3 = Color3.fromRGB(22, 22, 22), LayoutOrder = order, Parent = chips,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 7) })
+			})
+			Lib.RegisterThemeElement(chip, "BackgroundColor3", 0.7)
+			Label(chip, { Size = UDim2.new(1, -16, 0, 12), Position = UDim2.fromOffset(8, 4), Text = caption, TextColor3 = Color3.fromRGB(130, 130, 130), TextSize = 9, Font = Enum.Font.GothamBold, Role = "Secondary" })
+			return Label(chip, { Size = UDim2.new(1, -16, 0, 16), Position = UDim2.fromOffset(8, 15), Text = "-", TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 12, Font = Enum.Font.GothamBold, TextTruncate = Enum.TextTruncate.AtEnd })
+		end
+		local pingChip, ageChip, toolChip = Chip("PING", 1), Chip("AGE", 2), Chip("TOOLS", 3)
+		local toolsLabel = Label(ProfileGroup, { Size = UDim2.new(1, -28, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = "", TextColor3 = Color3.fromRGB(150, 150, 150), TextSize = 11, TextWrapped = true, Visible = false, LayoutOrder = 3, Role = "Secondary" })
+		Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingBottom = UDim.new(0, 4), Parent = toolsLabel })
+		local noteWrap = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 74), BackgroundTransparency = 1, Visible = false, LayoutOrder = 4, Parent = ProfileGroup })
+		local noteHolder = Lib.Create("Frame", {
+			Size = UDim2.new(1, -28, 1, -14), Position = UDim2.fromOffset(14, 2), BackgroundColor3 = Color3.fromRGB(22, 22, 22), Parent = noteWrap,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 7) })
+		})
+		Lib.RegisterThemeElement(noteHolder, "BackgroundColor3", 0.7, true)
+		local noteBox = Lib.Create("TextBox", {
+			Size = UDim2.new(1, -20, 1, -12), Position = UDim2.fromOffset(10, 6), BackgroundTransparency = 1, Text = "", PlaceholderText = "Notes about this player",
+			PlaceholderColor3 = Color3.fromRGB(110, 110, 110), TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 12, Font = Enum.Font.GothamMedium,
+			TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, MultiLine = true, ClearTextOnFocus = false, Parent = noteHolder
+		})
+		Lib.RegisterThemeText(noteBox, "Primary")
+
+		local function PaintProfile()
+			local player = Hub.Selected
+			none.Visible = player == nil
+			card.Visible = player ~= nil
+			noteWrap.Visible = player ~= nil
+			if not player then
+				toolsLabel.Visible = false
+				return
+			end
+			local tools = ToolsOf(player)
+			nameLabel.Text = player.DisplayName
+			subLabel.Text = "@" .. player.Name .. "  " .. DOT .. "  ID " .. player.UserId
+			pingChip.Text = PingText(player)
+			ageChip.Text = AgeText(player.AccountAge)
+			toolChip.Text = tostring(#tools)
+			toolsLabel.Visible = true
+			toolsLabel.Text = #tools > 0 and (Loc("Tools: ", "\u{0418}\u{043D}\u{0441}\u{0442}\u{0440}\u{0443}\u{043C}\u{0435}\u{043D}\u{0442}\u{044B}: ") .. table.concat(tools, ", ")) or Loc("No tools visible", "\u{0418}\u{043D}\u{0441}\u{0442}\u{0440}\u{0443}\u{043C}\u{0435}\u{043D}\u{0442}\u{044B} \u{043D}\u{0435} \u{0432}\u{0438}\u{0434}\u{043D}\u{044B}")
+		end
+
+		noteBox.FocusLost:Connect(function()
+			local player = Hub.Selected
+			if not player then return end
+			local text = noteBox.Text:match("^%s*(.-)%s*$")
+			local cut = utf8.offset(text, 301)
+			if cut then text = text:sub(1, cut - 1) end
+			local id = tostring(player.UserId)
+			local value = text ~= "" and text or nil
+			if Data.Notes[id] == value then return end
+			Data.Notes[id] = value
+			Data.Names[id] = player.Name
+			Save()
+			local ref = Hub.Rows[player]
+			if ref then ref.Paint() end
+			RebuildSaved()
+		end)
+
+		local function Flagged(player, kind)
+			return Data[kind][tostring(player.UserId)] ~= nil
+		end
+
+		local function RowPaint(ref)
+			local player = ref.Player
+			local id = tostring(player.UserId)
+			local parts = { "@" .. player.Name, PingText(player) }
+			local tools = ToolsOf(player)
+			if tools[1] then parts[3] = tools[1] end
+			ref.Name.Text = player.DisplayName
+			ref.Sub.Text = table.concat(parts, "  " .. DOT .. "  ")
+			ref.Block.Visible = Data.Block[id] ~= nil
+			ref.Watch.Visible = Data.Watch[id] ~= nil
+			ref.Note.Visible = Data.Notes[id] ~= nil
+		end
+
+		local function BuildRow(player)
+			local row, stroke = RowShell(list, 54)
+			local avatar = AvatarImage(row, 36, 10, 9)
+			avatar.Image = Avatar(player.UserId)
+			local block, watch, note = Pills(row)
+			local ref = {
+				Player = player, Row = row, Stroke = stroke, Block = block, Watch = watch, Note = note,
+				Name = Label(row, { Size = UDim2.new(1, -170, 0, 18), Position = UDim2.fromOffset(54, 8), Text = player.DisplayName, TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 13, Font = Enum.Font.GothamBold, TextTruncate = Enum.TextTruncate.AtEnd }),
+				Sub = Label(row, { Size = UDim2.new(1, -64, 0, 14), Position = UDim2.fromOffset(54, 28), Text = "", TextColor3 = Color3.fromRGB(130, 130, 130), TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd, Role = "Secondary" }),
+				Search = Lib.Lower(player.DisplayName .. " " .. player.Name .. " " .. player.UserId)
+			}
+			ref.Paint = function() RowPaint(ref) end
+			row.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				Select(player)
+			end)
+			RowPaint(ref)
+			return ref
+		end
+
+		local function Rank(player)
+			local id = tostring(player.UserId)
+			if Data.Block[id] then return 1 end
+			if Data.Watch[id] then return 2 end
+			return 3
+		end
+
+		local function Before(a, b)
+			if a.Rank ~= b.Rank then return a.Rank < b.Rank end
+			return a.Key < b.Key
+		end
+
+		function Layout()
+			local order, shown = {}, 0
+			for player, ref in pairs(Hub.Rows) do
+				order[#order + 1] = { Ref = ref, Rank = Rank(player), Key = Lib.Lower(player.DisplayName) .. player.UserId }
+			end
+			table.sort(order, Before)
+			local query = Hub.Query
+			for i = 1, #order do
+				local ref = order[i].Ref
+				ref.Row.LayoutOrder = i
+				local match = query == "" or ref.Search:find(query, 1, true) ~= nil
+				ref.Row.Visible = match
+				if match then shown += 1 end
+			end
+			empty.Visible = shown == 0
+		end
+
+		local function StopActions()
+			for _, title in ipairs({ "Spectate Player", "Follow Player", "Bring Parts" }) do
+				local control = Lib.ToggleControls[title]
+				if control and control.Get() then control.Set(false) end
+			end
+		end
+
+		local function SyncFlags()
+			local player = Hub.Selected
+			Syncing = true
+			local watch, block = Lib.ToggleControls["Watch Player"], Lib.ToggleControls["Blacklist Player"]
+			if watch then watch.Set(player ~= nil and Flagged(player, "Watch")) end
+			if block then block.Set(player ~= nil and Flagged(player, "Block")) end
+			Syncing = false
+		end
+
+		function Select(player)
+			local previous = Hub.Selected
+			if previous == player then return end
+			Hub.Selected = player
+			local old = previous and Hub.Rows[previous]
+			if old then Lib.Tween(old.Stroke, 0.2, Quad, Out, { Transparency = 1 }) end
+			local ref = player and Hub.Rows[player]
+			if ref then
+				ref.Stroke.Color = RingColor()
+				Lib.Tween(ref.Stroke, 0.2, Quad, Out, { Transparency = 0.55 })
+			end
+			if player then
+				noteBox.Text = Data.Notes[tostring(player.UserId)] or ""
+			else
+				noteBox.Text = ""
+				StopActions()
+			end
+			PaintProfile()
+			SyncFlags()
+		end
+
+		table.insert(Lib.ThemeHooks, function()
+			local ref = Hub.Selected and Hub.Rows[Hub.Selected]
+			if ref then ref.Stroke.Color = RingColor() end
+		end)
+
+		Lib.SelectPlayer = function(player)
+			Select(player)
+		end
+
+		local function Guard(title, run)
+			return function(on)
+				if Syncing then return end
+				if on and not Hub.Selected then
+					task.defer(function()
+						local control = Lib.ToggleControls[title]
+						if control then control.Set(false) end
+						Lib.Notify({ Title = title, Text = "Select a player first" })
+					end)
+					return
+				end
+				run(on)
+			end
+		end
+
+		local ActionGroup = Lib.CreateFeatureGroup(scroll, "Player Actions", 3)
+		Lib.CreateSettingToggleItem(ActionGroup, "Spectate Player", "Views the world through the selected player's camera", false, Guard("Spectate Player", function(on)
+			if on then StartSpectate() else StopSpectate() end
+		end))
+		Lib.CreateSettingToggleItem(ActionGroup, "Follow Player", "Locks your position relative to the selected player", false, Guard("Follow Player", function(on)
+			if on then StartFollow() else StopFollow() end
+		end))
+		Lib.CreateSettingButtonItem(ActionGroup, "Teleport To Player", "Moves your character next to the selected player", function()
+			local target = Hub.Selected
+			if not target then return Lib.Notify({ Title = "Teleport To Player", Text = "Select a player first" }) end
+			local targetChar = target.Character
+			local targetRoot = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+			local char = App.Player.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			if targetRoot and root then root.CFrame = targetRoot.CFrame * CFrame.new(0, 0, 3) end
+		end)
+		Lib.CreateSettingButtonItem(ActionGroup, "Fling Player", "Applies high-speed rotational thrust against the selected player", function()
+			local target = Hub.Selected
+			if not target then return Lib.Notify({ Title = "Fling Player", Text = "Select a player first" }) end
+			Fling(target)
+		end)
+		Lib.CreateSettingToggleItem(ActionGroup, "Bring Parts", "Pulls unanchored physics parts to the selected player", false, Guard("Bring Parts", function(on)
+			if on then StartBring() else Lib.StopBring() end
+		end))
+		Lib.CreateSettingToggleItem(ActionGroup, "Watch Player", "Alerts you when this player joins or leaves", false, function(on)
+			if Syncing then return end
+			local player = Hub.Selected
+			if not player then
+				task.defer(function()
+					local control = Lib.ToggleControls["Watch Player"]
+					if control then control.Set(false) end
+					Lib.Notify({ Title = "Watch Player", Text = "Select a player first" })
+				end)
+				return
+			end
+			local id = tostring(player.UserId)
+			Data.Watch[id] = on and true or nil
+			Data.Names[id] = player.Name
+			Save()
+			local ref = Hub.Rows[player]
+			if ref then ref.Paint() end
+			Layout()
+			RebuildSaved()
+		end)
+		Lib.CreateSettingToggleItem(ActionGroup, "Blacklist Player", "Marks this player and warns you when they join", false, function(on)
+			if Syncing then return end
+			local player = Hub.Selected
+			if not player then
+				task.defer(function()
+					local control = Lib.ToggleControls["Blacklist Player"]
+					if control then control.Set(false) end
+					Lib.Notify({ Title = "Blacklist Player", Text = "Select a player first" })
+				end)
+				return
+			end
+			local id = tostring(player.UserId)
+			Data.Block[id] = on and true or nil
+			Data.Names[id] = player.Name
+			Save()
+			local ref = Hub.Rows[player]
+			if ref then ref.Paint() end
+			Layout()
+			RebuildSaved()
+		end, true)
+
+		local FollowGroup = Lib.CreateFeatureGroup(scroll, "Follow Settings", 4)
+		Lib.CreateSettingSliderItem(FollowGroup, "Follow Offset X", "Sideways distance from the selected player", -30, 30, State.StalkOffsetX, function(val) State.StalkOffsetX = val end)
+		Lib.CreateSettingSliderItem(FollowGroup, "Follow Offset Y", "Height above or below the selected player", -30, 30, State.StalkOffsetY, function(val) State.StalkOffsetY = val end)
+		Lib.CreateSettingSliderItem(FollowGroup, "Follow Offset Z", "Distance behind the selected player, negative is in front", -30, 30, State.StalkOffsetZ, function(val) State.StalkOffsetZ = val end)
+		Lib.CreateSettingToggleItem(FollowGroup, "Lock Movement While Following", "Anchors your character in place while following", State.StalkDisableMovement, function(val) State.StalkDisableMovement = val end, true)
+
+		local AlertGroup = Lib.CreateFeatureGroup(scroll, "Alerts", 5)
+		Lib.CreateSettingToggleItem(AlertGroup, "Join & Leave Alerts", "Notifies when watched or blacklisted players join or leave", Data.Alerts, function(val)
+			Data.Alerts = val
+			Save()
+		end)
+		Lib.CreateSettingToggleItem(AlertGroup, "Alert For Everyone", "Notifies about every player joining or leaving the server", Data.AlertAll, function(val)
+			Data.AlertAll = val
+			Save()
+		end, true)
+
+		local SavedGroup = Lib.CreateFeatureGroup(scroll, "Saved Players", 6)
+		local addBar = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, LayoutOrder = 1, Parent = SavedGroup })
+		local addHolder = Lib.Create("Frame", {
+			Size = UDim2.new(1, -172, 0, 28), Position = UDim2.fromOffset(10, 8), BackgroundColor3 = Color3.fromRGB(22, 22, 22), Parent = addBar,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 7) })
+		})
+		Lib.RegisterThemeElement(addHolder, "BackgroundColor3", 0.7, true)
+		local addBox = Lib.Create("TextBox", {
+			Size = UDim2.new(1, -20, 1, 0), Position = UDim2.fromOffset(10, 0), BackgroundTransparency = 1, Text = "", PlaceholderText = "Username to add",
+			PlaceholderColor3 = Color3.fromRGB(110, 110, 110), TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 12, Font = Enum.Font.GothamMedium,
+			TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false, Parent = addHolder
+		})
+		Lib.RegisterThemeText(addBox, "Primary")
+
+		local function AddByName(kind, title)
+			local name = addBox.Text:match("^%s*(.-)%s*$")
+			if name == "" then return end
+			task.spawn(function()
+				local online = Players:FindFirstChild(name)
+				local ok, id = pcall(function() return online and online.UserId or Players:GetUserIdFromNameAsync(name) end)
+				if not ok or type(id) ~= "number" then
+					return Lib.Notify({ Title = "Saved Players", Text = "Player not found" })
+				end
+				local key = tostring(id)
+				Data[kind][key] = true
+				Data.Names[key] = online and online.Name or name
+				Save()
+				addBox.Text = ""
+				local player = Players:GetPlayerByUserId(id)
+				local ref = player and Hub.Rows[player]
+				if ref then ref.Paint() end
+				Layout()
+				RebuildSaved()
+				if player and player == Hub.Selected then SyncFlags() end
+				Lib.Notify({ Title = "Saved Players", Text = title, UserId = id })
+			end)
+		end
+
+		local function AddButton(text, offset, color, kind, title)
+			local button = Lib.Create("TextButton", {
+				Size = UDim2.fromOffset(72, 28), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, offset, 0, 8), BackgroundColor3 = color, BackgroundTransparency = 0.82,
+				Text = text, TextColor3 = color, TextSize = 11, Font = Enum.Font.GothamBold, AutoButtonColor = false, Parent = addBar,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 7) })
+			})
+			button.MouseEnter:Connect(function() Lib.Tween(button, 0.15, Quad, Out, { BackgroundTransparency = 0.65 }) end)
+			button.MouseLeave:Connect(function() Lib.Tween(button, 0.15, Quad, Out, { BackgroundTransparency = 0.82 }) end)
+			button.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				AddByName(kind, title)
+			end)
+		end
+		AddButton("Block", -10, RED, "Block", "Added to blacklist")
+		AddButton("Watch", -88, GREEN, "Watch", "Added to watchlist")
+
+		local savedList = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 2, Parent = SavedGroup,
+			Lib.Create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+			Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) })
+		})
+
+		function RebuildSaved()
+			for _, child in ipairs(savedList:GetChildren()) do
+				if child:IsA("GuiObject") then child:Destroy() end
+			end
+			local ids, seen = {}, {}
+			for _, kind in ipairs({ "Block", "Watch", "Notes" }) do
+				for id in pairs(Data[kind]) do
+					if not seen[id] then
+						seen[id] = true
+						ids[#ids + 1] = id
+					end
+				end
+			end
+			table.sort(ids, function(a, b)
+				local ra = Data.Block[a] and 1 or (Data.Watch[a] and 2 or 3)
+				local rb = Data.Block[b] and 1 or (Data.Watch[b] and 2 or 3)
+				if ra ~= rb then return ra < rb end
+				return (Data.Names[a] or a) < (Data.Names[b] or b)
+			end)
+			if #ids == 0 then
+				Label(savedList, { Size = UDim2.new(1, 0, 0, 40), Text = "No saved players yet", TextColor3 = Color3.fromRGB(130, 130, 130), TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, Role = "Secondary" })
+				return
+			end
+			for index, id in ipairs(ids) do
+				local userId = tonumber(id)
+				local online = userId and Players:GetPlayerByUserId(userId)
+				local row = RowShell(savedList, 46)
+				row.LayoutOrder = index
+				local avatar = AvatarImage(row, 30, 10, 8)
+				if userId then avatar.Image = Avatar(userId) end
+				local block, watch, note = Pills(row)
+				block.Parent.Position = UDim2.new(1, -40, 0, 15)
+				block.Visible, watch.Visible, note.Visible = Data.Block[id] ~= nil, Data.Watch[id] ~= nil, Data.Notes[id] ~= nil
+				Label(row, { Size = UDim2.new(1, -190, 0, 18), Position = UDim2.fromOffset(48, 6), Text = Data.Names[id] or id, TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 12, Font = Enum.Font.GothamBold, TextTruncate = Enum.TextTruncate.AtEnd })
+				Label(row, { Size = UDim2.new(1, -190, 0, 14), Position = UDim2.fromOffset(48, 24), Text = online and Loc("Online", "\u{0412} \u{0441}\u{0435}\u{0442}\u{0438}") or Loc("Offline", "\u{041D}\u{0435} \u{0432} \u{0441}\u{0435}\u{0442}\u{0438}"), TextColor3 = online and GREEN or Color3.fromRGB(130, 130, 130), TextSize = 10, Role = "Secondary" })
+				local remove = Lib.Create("TextButton", {
+					Size = UDim2.fromOffset(24, 24), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), BackgroundTransparency = 1,
+					Text = "\u{00D7}", TextColor3 = Color3.fromRGB(150, 150, 150), TextSize = 18, Font = Enum.Font.GothamBold, AutoButtonColor = false, ZIndex = 3, Parent = row
+				})
+				remove.MouseEnter:Connect(function() Lib.Tween(remove, 0.15, Quad, Out, { TextColor3 = RED }) end)
+				remove.MouseLeave:Connect(function() Lib.Tween(remove, 0.15, Quad, Out, { TextColor3 = Color3.fromRGB(150, 150, 150) }) end)
+				remove.MouseButton1Click:Connect(function()
+					Lib.PlayClick()
+					Data.Block[id], Data.Watch[id], Data.Notes[id], Data.Names[id] = nil, nil, nil, nil
+					Save()
+					local player = userId and Players:GetPlayerByUserId(userId)
+					local ref = player and Hub.Rows[player]
+					if ref then ref.Paint() end
+					if player and player == Hub.Selected then
+						noteBox.Text = ""
+						SyncFlags()
+					end
+					Layout()
+					RebuildSaved()
+				end)
+				row.MouseButton1Click:Connect(function()
+					local player = userId and Players:GetPlayerByUserId(userId)
+					if player and player ~= App.Player then
+						Lib.PlayClick()
+						Select(player)
+					end
+				end)
+			end
+		end
+
+		local function Alert(player, joined)
+			if not Data.Alerts or player == App.Player then return end
+			local id = tostring(player.UserId)
+			local title
+			if Data.Block[id] then
+				title = joined and "Blacklisted Player Joined" or "Blacklisted Player Left"
+			elseif Data.Watch[id] then
+				title = joined and "Watched Player Joined" or "Watched Player Left"
+			elseif Data.AlertAll then
+				title = joined and "Player Joined" or "Player Left"
+			else
+				return
+			end
+			Lib.Notify({ Title = title, Text = player.DisplayName .. " (@" .. player.Name .. ")", UserId = player.UserId, Duration = 5 })
+		end
+
+		local function Add(player)
+			if player == App.Player or Hub.Rows[player] then return end
+			Hub.Rows[player] = BuildRow(player)
+		end
+
+		for _, player in ipairs(Players:GetPlayers()) do Add(player) end
+
+		Lib.C(Players.PlayerAdded, function(player)
+			Add(player)
+			Layout()
+			RebuildSaved()
+			Alert(player, true)
+		end)
+
+		Lib.C(Players.PlayerRemoving, function(player)
+			Alert(player, false)
+			local ref = Hub.Rows[player]
+			if Hub.Selected == player then Select(nil) end
+			Hub.Rows[player] = nil
+			if ref then ref.Row:Destroy() end
+			Layout()
+			task.defer(RebuildSaved)
+		end)
+
+		function RefreshAll()
+			if not HubVisible() then return end
+			for _, ref in pairs(Hub.Rows) do ref.Paint() end
+			PaintProfile()
+			Layout()
+		end
+
+		Lib.C(view:GetPropertyChangedSignal("Visible"), RefreshAll)
+
+		task.spawn(function()
+			while not State.Unloaded do
+				task.wait(1)
+				if HubVisible() then
+					for _, ref in pairs(Hub.Rows) do ref.Paint() end
+					PaintProfile()
+				end
+			end
+		end)
+
+		Layout()
+		RebuildSaved()
+		PaintProfile()
+
+		task.delay(2.5, function()
+			if State.Unloaded or not Data.Alerts then return end
+			for player in pairs(Hub.Rows) do
+				if Data.Block[tostring(player.UserId)] then
+					Lib.Notify({ Title = "Blacklisted Player In Server", Text = player.DisplayName .. " (@" .. player.Name .. ")", UserId = player.UserId, Duration = 6 })
+				end
+			end
+		end)
+	end
+end
+
+do
+	local Players, Run, UIS, Http, Workspace = Services.Players, Services.Run, Services.UserInputService, Services.HttpService, Services.Workspace
+	local CAS, StarterGui = game:GetService("ContextActionService"), game:GetService("StarterGui")
+	local Quad, Quint = Enum.EasingStyle.Quad, Enum.EasingStyle.Quint
+	local Out = Enum.EasingDirection.Out
+	local FILE, ROOT, STEP, SINK = "SeptusHub/CameraPaths.json", "SeptusHub", "SeptusFreecam", "SeptusFreecamSink"
+	local MAX_KEYS, MAX_PATHS, RAD = 40, 30, math.pi / 180
+	local KC = Enum.KeyCode
+	local LETTERBOX = { Off = 0, ["16:9"] = 16 / 9, ["2:1"] = 2, ["2.39:1"] = 2.39, ["2.76:1"] = 2.76 }
+	local MOVE_KEYS = { KC.W, KC.A, KC.S, KC.D, KC.Space, KC.Up, KC.Down, KC.Left, KC.Right }
+	local Cfg = {
+		Speed = 40, Sens = 30, Smooth = 35, FOV = 70, Roll = 0, Freeze = true,
+		Spacing = 3, Ease = "Smooth", Curve = true, Loop = false, Show = true,
+		HideHub = true, HideRoblox = true, HideGame = false, HideNames = true, HideCursor = true,
+		Letterbox = "Off", Delay = 0, AutoPlay = false, AutoExit = false, Hint = true, Exit = "F8"
+	}
+	local Paths, Keys = {}, {}
+	local Cam = { Active = false, Playing = false, Paused = false, Time = 0, Owns = false }
+	local Cin = { Active = false, Token = 0 }
+	local View = { Pos = Vector3.zero, Yaw = 0, Pitch = 0, FOV = 70, CPos = Vector3.zero, CYaw = 0, CPitch = 0, CRoll = 0, CFOV = 70 }
+	local Look, Held, Up, Down = Vector2.zero, false, false, false
+	local Saved, Anchored, Cinema, Panel, Stash
+	local SaveToken, MarkToken, Pulse, FovStamp = 0, 0, 0, 0
+	local Folder
+	local Step, PaintTime, RefreshKeys, RefreshPaths, PaintButtons, PaintTouch
+
+	local function Loc(en, ru)
+		return State.Language == "Русский" and ru or en
+	end
+
+	local function Toggle(title, value)
+		local control = Lib.ToggleControls[title]
+		if control then control.Set(value) end
+	end
+
+	local function Save()
+		SaveToken += 1
+		local mine = SaveToken
+		task.delay(0.6, function()
+			if mine ~= SaveToken or type(writefile) ~= "function" then return end
+			pcall(function()
+				if type(makefolder) == "function" and type(isfolder) == "function" and not isfolder(ROOT) then makefolder(ROOT) end
+				writefile(FILE, Http:JSONEncode({ Cfg = Cfg, Paths = Paths }))
+			end)
+		end)
+	end
+
+	do
+		local ok, decoded = pcall(function()
+			if type(isfile) == "function" and type(readfile) == "function" and isfile(FILE) then
+				return Http:JSONDecode(readfile(FILE))
+			end
+		end)
+		if ok and type(decoded) == "table" then
+			if type(decoded.Cfg) == "table" then
+				for key, default in pairs(Cfg) do
+					local value = decoded.Cfg[key]
+					if type(value) == type(default) then Cfg[key] = value end
+				end
+			end
+			if type(decoded.Paths) == "table" then Paths = decoded.Paths end
+		end
+		if LETTERBOX[Cfg.Letterbox] == nil then Cfg.Letterbox = "Off" end
+	end
+
+	local function NewKey(cf, fov, time)
+		return { time = time, cf = cf, pos = cf.Position, rot = cf.Rotation, fov = fov }
+	end
+
+	local function Pack()
+		local out = table.create(#Keys)
+		for index, key in ipairs(Keys) do
+			out[index] = { t = key.time, f = key.fov, c = { key.cf:GetComponents() } }
+		end
+		return out
+	end
+
+	local function Unpack(list)
+		table.clear(Keys)
+		for _, entry in ipairs(list) do
+			if #Keys >= MAX_KEYS then break end
+			if type(entry) == "table" and type(entry.c) == "table" and #entry.c == 12 then
+				Keys[#Keys + 1] = NewKey(CFrame.new(table.unpack(entry.c)), tonumber(entry.f) or 70, tonumber(entry.t) or 0)
+			end
+		end
+	end
+
+	local function Normalize()
+		table.sort(Keys, function(a, b) return a.time < b.time end)
+		local first = Keys[1] and Keys[1].time or 0
+		local previous
+		for index = 1, #Keys do
+			local key = Keys[index]
+			key.time = math.floor((key.time - first) * 100 + 0.5) / 100
+			if previous and key.time <= previous then key.time = previous + 0.05 end
+			previous = key.time
+		end
+	end
+
+	local function Total()
+		local last = Keys[#Keys]
+		return last and last.time or 0
+	end
+
+	local function Spline(p0, p1, p2, p3, u)
+		local u2 = u * u
+		return (p1 * 2 + (p2 - p0) * u + (p0 * 2 - p1 * 5 + p2 * 4 - p3) * u2 + (p1 * 3 - p0 - p2 * 3 + p3) * u2 * u) * 0.5
+	end
+
+	local function Sample(t, shape)
+		local count = #Keys
+		local total = Keys[count].time
+		t = math.clamp(t, 0, total)
+		if not shape and Cfg.Ease == "Smooth" and total > 0 then
+			local x = t / total
+			t = x * x * (3 - 2 * x) * total
+		end
+		local index = 1
+		while index < count - 1 and Keys[index + 1].time <= t do index += 1 end
+		local a, b = Keys[index], Keys[index + 1]
+		local span = b.time - a.time
+		local u = span > 0 and (t - a.time) / span or 1
+		if not shape and Cfg.Ease == "Keyframes" then u = u * u * (3 - 2 * u) end
+		local position, fov
+		if Cfg.Curve then
+			local before, after = Keys[index - 1], Keys[index + 2]
+			position = Spline(before and before.pos or a.pos * 2 - b.pos, a.pos, b.pos, after and after.pos or b.pos * 2 - a.pos, u)
+			fov = Spline(before and before.fov or a.fov * 2 - b.fov, a.fov, b.fov, after and after.fov or b.fov * 2 - a.fov, u)
+		else
+			position = a.pos:Lerp(b.pos, u)
+			fov = a.fov + (b.fov - a.fov) * u
+		end
+		return CFrame.new(position) * a.rot:Lerp(b.rot, u), math.clamp(fov, 5, 120)
+	end
+
+	local function Capture()
+		local camera = Workspace.CurrentCamera
+		local cf = camera.CFrame
+		local pitch, yaw = cf:ToOrientation()
+		View.Pos, View.CPos = cf.Position, cf.Position
+		View.Yaw, View.CYaw = yaw, yaw
+		View.Pitch, View.CPitch = pitch, pitch
+		View.FOV, View.CFOV = camera.FieldOfView, camera.FieldOfView
+		View.CRoll = Cfg.Roll * RAD
+	end
+
+	local function Sink()
+		return Enum.ContextActionResult.Sink
+	end
+
+	local function Pin()
+		local character = App.Player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root and not root.Anchored then
+			root.Anchored = true
+			Anchored = root
+		end
+	end
+
+	local function SetFreeze(on)
+		if on then
+			CAS:BindActionAtPriority(SINK, Sink, false, 3000, table.unpack(MOVE_KEYS))
+			Pin()
+		else
+			CAS:UnbindAction(SINK)
+			if Anchored then
+				if Anchored.Parent and not (State.FakeLagUsual or State.FakeLagSuspension) then Anchored.Anchored = false end
+				Anchored = nil
+			end
+		end
+	end
+
+	local function ClearMarkers()
+		if Folder then
+			Folder:Destroy()
+			Folder = nil
+		end
+	end
+
+	local function MakePart(size, cf, color, ball)
+		return Lib.Create("Part", {
+			Size = size, CFrame = cf, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false,
+			Material = Enum.Material.Neon, Color = color, Transparency = 0.2, Shape = ball and Enum.PartType.Ball or Enum.PartType.Block, Parent = Folder
+		})
+	end
+
+	local function RefreshMarkers()
+		ClearMarkers()
+		local camera = Workspace.CurrentCamera
+		if not camera or not Cfg.Show or Cam.Playing or Cin.Active or #Keys == 0 then return end
+		Folder = Instance.new("Folder")
+		Folder.Name = "SeptusPath"
+		local color = Lib.GetActiveSwitchColor()
+		for _, key in ipairs(Keys) do
+			MakePart(Vector3.one * 0.8, key.cf, color, true)
+			MakePart(Vector3.new(0.14, 0.14, 1.8), key.cf * CFrame.new(0, 0, -1.2), color)
+		end
+		if #Keys > 1 then
+			local total = Total()
+			local samples = math.clamp(math.floor(total * 5), 8, 240)
+			local dot = Vector3.one * 0.2
+			for index = 0, samples do
+				MakePart(dot, CFrame.new((Sample(total * index / samples, true)).Position), color)
+			end
+		end
+		Folder.Parent = camera
+	end
+
+	local function QueueMarkers()
+		MarkToken += 1
+		local mine = MarkToken
+		task.delay(0.12, function()
+			if mine == MarkToken and not State.Unloaded then RefreshMarkers() end
+		end)
+	end
+
+	local function Changed()
+		QueueMarkers()
+		if RefreshKeys then RefreshKeys() end
+		if PaintTime then PaintTime() end
+		Save()
+	end
+
+	local function Ensure()
+		if Cinema then return Cinema end
+		local white, black = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+		local gui = Lib.Create("ScreenGui", { Name = "SeptusCinema", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 2147483646 })
+		Lib.MountGui(gui)
+		local top = Lib.Create("Frame", { Name = "Top", Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = black, BorderSizePixel = 0, Parent = gui })
+		local bottom = Lib.Create("Frame", { Name = "Bottom", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = black, BorderSizePixel = 0, Parent = gui })
+		local hint = Lib.Create("CanvasGroup", {
+			AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(320, 34), BackgroundColor3 = Color3.fromRGB(12, 12, 12),
+			GroupTransparency = 1, Parent = gui, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local hintLabel = Lib.Create("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", TextColor3 = white, TextSize = 12, Font = Enum.Font.GothamMedium, Parent = hint })
+		local count = Lib.Create("TextLabel", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(200, 200), BackgroundTransparency = 1, Text = "",
+			TextColor3 = white, TextSize = 120, Font = Enum.Font.GothamBold, TextTransparency = 1, Parent = gui
+		})
+		local exit = Lib.Create("TextButton", {
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Size = UDim2.fromOffset(34, 34), BackgroundColor3 = black, BackgroundTransparency = 0.8,
+			Text = "X", TextColor3 = white, TextTransparency = 0.4, TextSize = 14, Font = Enum.Font.GothamBold, AutoButtonColor = false, Visible = false, Parent = gui,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local pad = Lib.Create("Frame", {
+			AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -90), Size = UDim2.fromOffset(60, 128), BackgroundTransparency = 1, Visible = false, Parent = gui,
+			Lib.Create("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+		local function PadButton(text, order, set)
+			local button = Lib.Create("TextButton", {
+				Size = UDim2.fromOffset(60, 60), BackgroundColor3 = black, BackgroundTransparency = 0.45, Text = text, TextColor3 = white, TextSize = 20,
+				Font = Enum.Font.GothamBold, AutoButtonColor = false, LayoutOrder = order, Parent = pad, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+			button.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then set(true) end
+			end)
+			button.InputEnded:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then set(false) end
+			end)
+		end
+		PadButton("^", 1, function(value) Up = value end)
+		PadButton("v", 2, function(value) Down = value end)
+		exit.MouseButton1Click:Connect(function() Toggle("Cinematic Mode", false) end)
+		Cinema = { Gui = gui, Top = top, Bottom = bottom, Hint = hint, HintLabel = hintLabel, Count = count, Exit = exit, Pad = pad }
+		return Cinema
+	end
+
+	function PaintTouch()
+		if not Cinema then return end
+		Cinema.Pad.Visible = UIS.TouchEnabled and Cam.Active and not Cam.Playing
+		Cinema.Exit.Visible = UIS.TouchEnabled and Cin.Active
+	end
+
+	local function ApplyBars(animate)
+		if not Cinema then return end
+		local ratio = Cin.Active and LETTERBOX[Cfg.Letterbox] or 0
+		local size = Cinema.Gui.AbsoluteSize
+		local bar = ratio > 0 and math.max(0, math.floor((size.Y - size.X / ratio) / 2)) or 0
+		local goal = UDim2.new(1, 0, 0, bar)
+		if animate then
+			Lib.Tween(Cinema.Top, 0.45, Quint, Out, { Size = goal })
+			Lib.Tween(Cinema.Bottom, 0.45, Quint, Out, { Size = goal })
+		else
+			Cinema.Top.Size, Cinema.Bottom.Size = goal, goal
+		end
+	end
+
+	local function Take()
+		local camera = Workspace.CurrentCamera
+		Saved = { FOV = camera.FieldOfView }
+		Capture()
+		camera.CameraType = Enum.CameraType.Scriptable
+		Run:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 1, Step)
+		if Cfg.Freeze then SetFreeze(true) end
+		Cam.Owns = true
+	end
+
+	local function Give()
+		Cam.Owns = false
+		Run:UnbindFromRenderStep(STEP)
+		SetFreeze(false)
+		UIS.MouseBehavior = Enum.MouseBehavior.Default
+		Held, Up, Down = false, false, false
+		Look = Vector2.zero
+		local camera = Workspace.CurrentCamera
+		if camera then
+			local character = App.Player.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			camera.CameraType = Enum.CameraType.Custom
+			if humanoid then camera.CameraSubject = humanoid end
+			if Saved then camera.FieldOfView = Saved.FOV end
+		end
+		Saved = nil
+	end
+
+	local function Sync()
+		local want = Cam.Active or Cam.Playing
+		if want and not Cam.Owns then
+			Take()
+		elseif not want and Cam.Owns then
+			Give()
+		end
+		if UIS.TouchEnabled and Cam.Active then Ensure() end
+		PaintTouch()
+	end
+
+	local function LeaveCinematic()
+		if not Cin.Active then return end
+		Cin.Active = false
+		Cin.Token += 1
+		UI.Screen.Enabled = true
+		if Stash then
+			for _, kind in ipairs(Stash.Core) do pcall(StarterGui.SetCoreGuiEnabled, StarterGui, kind, true) end
+			if Stash.Topbar then pcall(StarterGui.SetCore, StarterGui, "TopbarEnabled", true) end
+			for _, gui in ipairs(Stash.Game) do
+				if gui.Parent then gui.Enabled = true end
+			end
+			for humanoid, kind in pairs(Stash.Names) do
+				if humanoid.Parent then humanoid.DisplayDistanceType = kind end
+			end
+			if Stash.Icon ~= nil then UIS.MouseIconEnabled = Stash.Icon end
+			Stash = nil
+		end
+		if Cinema then
+			Lib.Tween(Cinema.Hint, 0.2, Quad, Out, { GroupTransparency = 1 })
+			ApplyBars(true)
+		end
+		PaintTouch()
+		QueueMarkers()
+	end
+
+	local function EnterCinematic()
+		if Cin.Active then return end
+		Cin.Active = true
+		Cin.Token += 1
+		local mine = Cin.Token
+		local cinema = Ensure()
+		Stash = { Core = {}, Game = {}, Names = {}, Topbar = false }
+		if Cfg.HideHub then UI.Screen.Enabled = false end
+		if Cfg.HideRoblox then
+			for _, kind in ipairs(Enum.CoreGuiType:GetEnumItems()) do
+				if kind ~= Enum.CoreGuiType.All then
+					local ok, enabled = pcall(StarterGui.GetCoreGuiEnabled, StarterGui, kind)
+					if ok and enabled then
+						Stash.Core[#Stash.Core + 1] = kind
+						pcall(StarterGui.SetCoreGuiEnabled, StarterGui, kind, false)
+					end
+				end
+			end
+			Stash.Topbar = pcall(StarterGui.SetCore, StarterGui, "TopbarEnabled", false)
+		end
+		if Cfg.HideGame then
+			local playerGui = App.Player:FindFirstChildOfClass("PlayerGui")
+			if playerGui then
+				for _, gui in ipairs(playerGui:GetChildren()) do
+					if gui:IsA("ScreenGui") and gui.Enabled and gui ~= UI.Screen and gui.Name ~= "SeptusCinema" then
+						Stash.Game[#Stash.Game + 1] = gui
+						gui.Enabled = false
+					end
+				end
+			end
+		end
+		if Cfg.HideCursor then
+			Stash.Icon = UIS.MouseIconEnabled
+			UIS.MouseIconEnabled = false
+		end
+		if Cfg.HideNames then
+			local none = Enum.HumanoidDisplayDistanceType.None
+			local names = Stash.Names
+			task.spawn(function()
+				while Cin.Active and Cin.Token == mine do
+					for _, player in ipairs(Players:GetPlayers()) do
+						local character = player.Character
+						local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+						if humanoid and humanoid.DisplayDistanceType ~= none then
+							names[humanoid] = names[humanoid] or humanoid.DisplayDistanceType
+							humanoid.DisplayDistanceType = none
+						end
+					end
+					task.wait(0.5)
+				end
+			end)
+		end
+		ApplyBars(true)
+		PaintTouch()
+		QueueMarkers()
+		if Cfg.Hint then
+			cinema.HintLabel.Text = Loc("Cinematic Mode  •  press " .. Cfg.Exit .. " to exit", "Режим кино  •  нажмите " .. Cfg.Exit .. ", чтобы выйти")
+			Lib.Tween(cinema.Hint, 0.3, Quad, Out, { GroupTransparency = 0 })
+			task.delay(3.5, function()
+				if Cinema == cinema then Lib.Tween(cinema.Hint, 0.5, Quad, Out, { GroupTransparency = 1 }) end
+			end)
+		end
+		if Cfg.AutoPlay and #Keys >= 2 then
+			task.spawn(function()
+				for remain = Cfg.Delay, 1, -1 do
+					if not (Cin.Active and Cin.Token == mine) then return end
+					cinema.Count.Text = tostring(remain)
+					cinema.Count.TextTransparency = 0
+					Lib.Tween(cinema.Count, 0.9, Quad, Out, { TextTransparency = 1 })
+					task.wait(1)
+				end
+				if Cin.Active and Cin.Token == mine then
+					Cam.Playing, Cam.Paused, Cam.Time = true, false, 0
+					Sync()
+					QueueMarkers()
+					if PaintButtons then PaintButtons() end
+				end
+			end)
+		end
+	end
+
+	local function Finish()
+		Cam.Playing, Cam.Paused, Cam.Time = false, false, 0
+		if Cam.Active then
+			Capture()
+			Sync()
+		else
+			Toggle("Freecam", true)
+		end
+		if PaintButtons then PaintButtons() end
+		if PaintTime then PaintTime() end
+		if Cin.Active and Cfg.AutoExit then
+			task.delay(0.6, function() Toggle("Cinematic Mode", false) end)
+		end
+	end
+
+	function Step(dt)
+		local camera = Workspace.CurrentCamera
+		if not camera then return end
+		if camera.CameraType ~= Enum.CameraType.Scriptable then camera.CameraType = Enum.CameraType.Scriptable end
+		if Cam.Playing then
+			local total = Total()
+			local ended = false
+			if not Cam.Paused then
+				Cam.Time += dt
+				if Cam.Time >= total then
+					if Cfg.Loop and total > 0 then
+						Cam.Time %= total
+					else
+						Cam.Time = total
+						ended = true
+					end
+				end
+			end
+			local cf, fov = Sample(Cam.Time)
+			camera.CFrame = cf
+			camera.FieldOfView = fov
+			Pulse += dt
+			if Pulse >= 0.05 then
+				Pulse = 0
+				if PaintTime and Panel and Panel.Visible and UI.Main.Visible then PaintTime() end
+			end
+			if ended then Finish() end
+			return
+		end
+		if Look.X ~= 0 or Look.Y ~= 0 then
+			local step = Cfg.Sens * 0.01 * RAD
+			View.Yaw -= Look.X * step
+			View.Pitch = math.clamp(View.Pitch - Look.Y * step, -1.55, 1.55)
+			Look = Vector2.zero
+		end
+		local move = Vector3.zero
+		local factor = 1
+		if not UIS:GetFocusedTextBox() then
+			local rot = CFrame.fromOrientation(View.Pitch, View.Yaw, 0)
+			local forward = (UIS:IsKeyDown(KC.W) and 1 or 0) - (UIS:IsKeyDown(KC.S) and 1 or 0)
+			local side = (UIS:IsKeyDown(KC.D) and 1 or 0) - (UIS:IsKeyDown(KC.A) and 1 or 0)
+			local rise = ((UIS:IsKeyDown(KC.E) or UIS:IsKeyDown(KC.Space)) and 1 or 0) - ((UIS:IsKeyDown(KC.Q) or UIS:IsKeyDown(KC.LeftControl)) and 1 or 0)
+			move = rot.LookVector * forward + rot.RightVector * side + Vector3.yAxis * rise
+			if UIS:IsKeyDown(KC.LeftShift) then factor = 3 end
+			local zoom = (UIS:IsKeyDown(KC.X) and 1 or 0) - (UIS:IsKeyDown(KC.Z) and 1 or 0)
+			if zoom ~= 0 then
+				View.FOV = math.clamp(View.FOV + zoom * 45 * dt, 5, 120)
+				local now = os.clock()
+				if now - FovStamp > 0.15 then
+					FovStamp = now
+					local setter = Lib.SliderControls["Freecam FOV"]
+					if setter then setter(math.floor(View.FOV + 0.5)) end
+				end
+			end
+		end
+		if UIS.TouchEnabled then
+			local character = App.Player.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if humanoid then move += humanoid.MoveDirection end
+			move += Vector3.yAxis * ((Up and 1 or 0) - (Down and 1 or 0))
+		end
+		local magnitude = move.Magnitude
+		if magnitude > 1 then move /= magnitude end
+		if magnitude > 0 then View.Pos += move * Cfg.Speed * factor * dt end
+		local alpha = 1 - math.exp(-dt * (60 - 56 * Cfg.Smooth * 0.01))
+		View.CPos = View.CPos:Lerp(View.Pos, alpha)
+		View.CYaw += (View.Yaw - View.CYaw) * alpha
+		View.CPitch += (View.Pitch - View.CPitch) * alpha
+		View.CRoll += (Cfg.Roll * RAD - View.CRoll) * alpha
+		View.CFOV += (View.FOV - View.CFOV) * alpha
+		camera.CFrame = CFrame.new(View.CPos) * CFrame.fromOrientation(View.CPitch, View.CYaw, View.CRoll)
+		camera.FieldOfView = View.CFOV
+	end
+
+	local function AddKey()
+		if #Keys >= MAX_KEYS then
+			Lib.Notify({ Title = "Camera Path", Text = Loc("Keyframe limit reached", "Достигнут лимит ключевых кадров") })
+			return false
+		end
+		local camera = Workspace.CurrentCamera
+		Keys[#Keys + 1] = NewKey(camera.CFrame, camera.FieldOfView, #Keys == 0 and 0 or Keys[#Keys].time + Cfg.Spacing)
+		Normalize()
+		Changed()
+		Lib.Notify({ Title = "Camera Path", Text = Loc("Keyframe " .. #Keys .. " added", "Ключевой кадр " .. #Keys .. " добавлен"), Duration = 1.6 })
+		return true
+	end
+
+	local function Play()
+		if #Keys < 2 then
+			Lib.Notify({ Title = "Camera Path", Text = Loc("Add at least 2 keyframes", "Добавьте минимум 2 ключевых кадра") })
+			return false
+		end
+		if Cam.Playing then
+			Cam.Paused = not Cam.Paused
+		else
+			Cam.Time, Cam.Paused, Cam.Playing = 0, false, true
+			Sync()
+			QueueMarkers()
+		end
+		if PaintButtons then PaintButtons() end
+		return true
+	end
+
+	local function Stop()
+		if not Cam.Playing then return end
+		Cam.Playing, Cam.Paused, Cam.Time = false, false, 0
+		if Cam.Active and Cam.Owns then Capture() end
+		Sync()
+		QueueMarkers()
+		if PaintButtons then PaintButtons() end
+		if PaintTime then PaintTime() end
+	end
+
+	local function Scrub(time)
+		if #Keys < 2 then return end
+		if not Cam.Playing then
+			Cam.Playing, Cam.Paused = true, true
+			Sync()
+			QueueMarkers()
+			if PaintButtons then PaintButtons() end
+		end
+		Cam.Time = math.clamp(time, 0, Total())
+		if PaintTime then PaintTime() end
+	end
+
+	local function Clear()
+		Stop()
+		table.clear(Keys)
+		Changed()
+	end
+
+	local function GoTo(key)
+		Stop()
+		if not Cam.Active then Toggle("Freecam", true) end
+		local pitch, yaw, roll = key.cf:ToOrientation()
+		View.Pos, View.CPos = key.pos, key.pos
+		View.Yaw, View.CYaw = yaw, yaw
+		View.Pitch, View.CPitch = pitch, pitch
+		View.FOV, View.CFOV = key.fov, key.fov
+		local setter = Lib.SliderControls["Freecam Roll"]
+		if setter then setter(math.clamp(math.floor(math.deg(roll) + 0.5), -180, 180)) end
+		View.CRoll = Cfg.Roll * RAD
+	end
+
+	local function SavePath(name)
+		name = type(name) == "string" and name:match("^%s*(.-)%s*$") or ""
+		if name == "" or #Keys < 2 then return false end
+		name = name:sub(1, 24)
+		local count = 0
+		for _ in pairs(Paths) do count += 1 end
+		if not Paths[name] and count >= MAX_PATHS then return false end
+		Paths[name] = Pack()
+		Save()
+		if RefreshPaths then RefreshPaths() end
+		return true
+	end
+
+	local function LoadPath(name)
+		local list = Paths[name]
+		if type(list) ~= "table" then return false end
+		Stop()
+		Unpack(list)
+		Normalize()
+		Changed()
+		return true
+	end
+
+	local function DeletePath(name)
+		Paths[name] = nil
+		Save()
+		if RefreshPaths then RefreshPaths() end
+	end
+
+	Lib.C(UIS.InputBegan, function(input, processed)
+		if input.UserInputType == Enum.UserInputType.MouseButton2 then
+			if Cam.Active and not Cam.Playing and not processed then
+				Held = true
+				UIS.MouseBehavior = Enum.MouseBehavior.LockCurrentPosition
+			end
+		elseif Cin.Active and input.KeyCode ~= KC.Unknown and input.KeyCode.Name == Cfg.Exit and not UIS:GetFocusedTextBox() then
+			Toggle("Cinematic Mode", false)
+		end
+	end)
+
+	Lib.C(UIS.InputEnded, function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton2 and Held then
+			Held = false
+			UIS.MouseBehavior = Enum.MouseBehavior.Default
+		end
+	end)
+
+	Lib.C(UIS.InputChanged, function(input, processed)
+		if not Cam.Active or Cam.Playing then return end
+		local kind = input.UserInputType
+		if kind == Enum.UserInputType.MouseMovement then
+			if Held then Look += Vector2.new(input.Delta.X, input.Delta.Y) end
+		elseif kind == Enum.UserInputType.Touch then
+			if not processed then Look += Vector2.new(input.Delta.X, input.Delta.Y) end
+		elseif kind == Enum.UserInputType.MouseWheel and not processed then
+			local setter = Lib.SliderControls["Freecam Speed"]
+			if setter then setter(math.clamp(math.floor(Cfg.Speed * (1 + input.Position.Z * 0.12) + 0.5), 1, 300)) end
+		end
+	end)
+
+	Lib.C(App.Player.CharacterAdded, function()
+		if Cam.Owns and Cfg.Freeze then
+			task.delay(0.8, function()
+				if Cam.Owns and Cfg.Freeze then Pin() end
+			end)
+		end
+	end)
+
+	Lib.C(Workspace:GetPropertyChangedSignal("CurrentCamera"), function()
+		if Cam.Owns then
+			local camera = Workspace.CurrentCamera
+			if camera then camera.CameraType = Enum.CameraType.Scriptable end
+		end
+	end)
+
+	function Lib.StopCamera()
+		Cam.Active = false
+		Cam.Playing = false
+		LeaveCinematic()
+		Sync()
+		ClearMarkers()
+		if Cinema then
+			Cinema.Gui:Destroy()
+			Cinema = nil
+		end
+	end
+
+	Lib.Camera = {
+		Freecam = function(on)
+			if on == nil then on = not Cam.Active end
+			Toggle("Freecam", on)
+			return Cam.Active
+		end,
+		Cinematic = function(on)
+			if on == nil then on = not Cin.Active end
+			Toggle("Cinematic Mode", on)
+			return Cin.Active
+		end,
+		AddKey = AddKey, Play = Play, Stop = Stop, Clear = Clear, SavePath = SavePath, LoadPath = LoadPath,
+		PathNames = function()
+			local names = {}
+			for name in pairs(Paths) do names[#names + 1] = name end
+			table.sort(names)
+			return names
+		end
+	}
+
+	function Lib.BuildCamera(scroll)
+		local Secondary = Color3.fromRGB(130, 130, 130)
+
+		local function Row(parent, title, desc, isLast)
+			local row = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 50), BackgroundTransparency = 1, Parent = parent })
+			local titleLabel = Lib.Create("TextLabel", {
+				Size = UDim2.new(1, -150, 0, 20), Position = UDim2.fromOffset(14, 7), BackgroundTransparency = 1, Text = title, TextColor3 = Color3.fromRGB(240, 240, 240),
+				TextSize = 13, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = row
+			})
+			Lib.RegisterThemeText(titleLabel, "Primary")
+			local descLabel = Lib.Create("TextLabel", {
+				Size = UDim2.new(1, -150, 0, 16), Position = UDim2.fromOffset(14, 26), BackgroundTransparency = 1, Text = desc, TextColor3 = Secondary, TextSize = 11,
+				Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row
+			})
+			Lib.RegisterThemeText(descLabel, "Secondary")
+			if not isLast then
+				Lib.Create("Frame", { Size = UDim2.new(1, -28, 0, 1), Position = UDim2.new(0, 14, 1, -1), BackgroundColor3 = Color3.fromRGB(255, 255, 255), BackgroundTransparency = 0.9, BorderSizePixel = 0, Parent = row })
+			end
+			return row
+		end
+
+		local function Chip(parent, text, width, order)
+			local chip = Lib.Create("TextButton", {
+				Size = UDim2.fromOffset(width, 28), BackgroundColor3 = Color3.fromRGB(22, 22, 22), Text = text, TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 12,
+				Font = Enum.Font.GothamBold, AutoButtonColor = false, LayoutOrder = order or 0, Parent = parent, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+			})
+			Lib.RegisterThemeElement(chip, "BackgroundColor3", 0.7)
+			Lib.RegisterThemeText(chip, "Primary")
+			Lib.MarkPanel(chip)
+			chip.MouseEnter:Connect(function() Lib.Tween(chip, 0.12, Quad, Out, { BackgroundColor3 = Lib.Lighten(Lib.Theme.Item, 0.06) }) end)
+			chip.MouseLeave:Connect(function() Lib.Tween(chip, 0.15, Quad, Out, { BackgroundColor3 = Lib.Theme.Item }) end)
+			chip.MouseButton1Click:Connect(Lib.PlayClick)
+			return chip
+		end
+
+		local function Input(parent, placeholder, size, position, text)
+			local box = Lib.Create("TextBox", {
+				Size = size, Position = position, BackgroundColor3 = Color3.fromRGB(22, 22, 22), Text = text or "", PlaceholderText = placeholder, PlaceholderColor3 = Color3.fromRGB(110, 110, 110),
+				TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 12, Font = Enum.Font.GothamMedium, ClearTextOnFocus = false, Parent = parent,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+			})
+			Lib.RegisterThemeElement(box, "BackgroundColor3", 0.7)
+			Lib.RegisterThemeText(box, "Primary")
+			Lib.MarkPanel(box)
+			return box
+		end
+
+		local function Label(parent, text, size, position, align, color)
+			local label = Lib.Create("TextLabel", {
+				Size = size, Position = position, BackgroundTransparency = 1, Text = text, TextColor3 = color or Secondary, TextSize = 11, Font = Enum.Font.GothamMedium,
+				TextXAlignment = align or Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = parent
+			})
+			Lib.RegisterThemeText(label, "Secondary")
+			return label
+		end
+
+		local free = Lib.CreateFeatureGroup(scroll, "Freecam", 1)
+		Lib.CreateSettingToggleItem(free, "Freecam", "WASD move, Q/E down and up, hold right mouse to look", false, function(on)
+			Cam.Active = on
+			if on and Cam.Owns then Capture() end
+			Sync()
+		end)
+		Lib.CreateSettingSliderItem(free, "Freecam Speed", "Flight speed, the mouse wheel changes it too", 1, 300, Cfg.Speed, function(value)
+			Cfg.Speed = value
+			Save()
+		end)
+		Lib.CreateSettingSliderItem(free, "Freecam Sensitivity", "Mouse and touch look sensitivity", 5, 100, Cfg.Sens, function(value)
+			Cfg.Sens = value
+			Save()
+		end, false, "%")
+		Lib.CreateSettingSliderItem(free, "Freecam Smoothness", "Inertia of movement and rotation", 0, 100, Cfg.Smooth, function(value)
+			Cfg.Smooth = value
+			Save()
+		end, false, "%")
+		Lib.CreateSettingSliderItem(free, "Freecam FOV", "Field of view, Z and X change it", 5, 120, Cfg.FOV, function(value)
+			Cfg.FOV = value
+			if math.floor(View.FOV + 0.5) ~= value then View.FOV = value end
+			Save()
+		end)
+		Lib.CreateSettingSliderItem(free, "Freecam Roll", "Camera tilt for dutch angle shots", -180, 180, Cfg.Roll, function(value)
+			Cfg.Roll = value
+			Save()
+		end, false, "°")
+		Lib.CreateSettingToggleItem(free, "Freeze Character", "Keeps your character still while the camera is free", Cfg.Freeze, function(on)
+			Cfg.Freeze = on
+			if Cam.Owns then SetFreeze(on) end
+			Save()
+		end, true)
+
+		local path = Lib.CreateFeatureGroup(scroll, "Camera Path", 2)
+		local actions = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1, Parent = path,
+			Lib.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+			Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 14) })
+		})
+		local addChip = Chip(actions, "Add Keyframe", 112, 1)
+		local playChip = Chip(actions, "Play", 74, 2)
+		local stopChip = Chip(actions, "Stop", 60, 3)
+		local clearChip = Chip(actions, "Clear", 60, 4)
+		addChip.MouseButton1Click:Connect(AddKey)
+		playChip.MouseButton1Click:Connect(Play)
+		stopChip.MouseButton1Click:Connect(Stop)
+		clearChip.MouseButton1Click:Connect(Clear)
+
+		function PaintButtons()
+			playChip.Text = Loc(Cam.Playing and (Cam.Paused and "Resume" or "Pause") or "Play", Cam.Playing and (Cam.Paused and "Далее" or "Пауза") or "Играть")
+		end
+
+		local timeline = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, Parent = path })
+		local timeLabel = Label(timeline, "0.0 / 0.0 s", UDim2.new(1, -28, 0, 16), UDim2.fromOffset(14, 6))
+		local track = Lib.Create("Frame", {
+			Size = UDim2.new(1, -28, 0, 6), Position = UDim2.fromOffset(14, 33), BackgroundColor3 = Lib.Palette.SwitchOff, BorderSizePixel = 0, Parent = timeline,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local fill = Lib.Create("Frame", {
+			Size = UDim2.fromScale(0, 1), BackgroundColor3 = Lib.GetActiveSwitchColor(), BorderSizePixel = 0, Parent = track,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local thumb = Lib.Create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = Color3.fromRGB(245, 245, 245), BorderSizePixel = 0, ZIndex = 3, Parent = track,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local hit = Lib.Create("TextButton", { Size = UDim2.new(1, -28, 0, 26), Position = UDim2.fromOffset(14, 23), BackgroundTransparency = 1, Text = "", Parent = timeline })
+		local ticks, dragging = {}, false
+
+		local function FromX(x)
+			local width = track.AbsoluteSize.X
+			if width <= 0 then return end
+			Scrub(math.clamp((x - track.AbsolutePosition.X) / width, 0, 1) * Total())
+		end
+
+		hit.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging = true
+				FromX(input.Position.X)
+			end
+		end)
+		Lib.C(UIS.InputChanged, function(input)
+			if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then FromX(input.Position.X) end
+		end)
+		Lib.C(UIS.InputEnded, function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end
+		end)
+
+		function PaintTime()
+			local total = Total()
+			local time = Cam.Playing and Cam.Time or 0
+			local ratio = total > 0 and math.clamp(time / total, 0, 1) or 0
+			fill.Size = UDim2.fromScale(ratio, 1)
+			thumb.Position = UDim2.fromScale(ratio, 0.5)
+			timeLabel.Text = string.format("%.1f / %.1f s", time, total)
+		end
+
+		local listFrame = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = path,
+			Lib.Create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+		local empty = Label(listFrame, "No keyframes yet. Turn on Freecam, pick a view and press Add Keyframe.", UDim2.new(1, -28, 0, 34), UDim2.fromOffset(14, 0))
+		local rows = {}
+
+		function RefreshKeys()
+			for index = #rows, 1, -1 do
+				rows[index]:Destroy()
+				rows[index] = nil
+			end
+			for index = #ticks, 1, -1 do
+				ticks[index]:Destroy()
+				ticks[index] = nil
+			end
+			empty.Visible = #Keys == 0
+			local total = Total()
+			for index, key in ipairs(Keys) do
+				local row = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1, LayoutOrder = index, Parent = listFrame })
+				Label(row, tostring(index), UDim2.fromOffset(24, 36), UDim2.fromOffset(14, 0), Enum.TextXAlignment.Center, Color3.fromRGB(240, 240, 240))
+				local box = Input(row, "0.00", UDim2.fromOffset(64, 26), UDim2.fromOffset(44, 5), string.format("%.2f", key.time))
+				Label(row, "s   FOV " .. math.floor(key.fov + 0.5), UDim2.fromOffset(110, 36), UDim2.fromOffset(114, 0))
+				local goChip = Chip(row, "Go", 42, 0)
+				goChip.Position = UDim2.new(1, -14 - 28 - 6 - 46 - 6 - 42, 0, 4)
+				local setChip = Chip(row, "Set", 46, 0)
+				setChip.Position = UDim2.new(1, -14 - 28 - 6 - 46, 0, 4)
+				local delChip = Chip(row, "X", 28, 0)
+				delChip.Position = UDim2.new(1, -14 - 28, 0, 4)
+				box.FocusLost:Connect(function()
+					local value = tonumber(box.Text)
+					if value then
+						key.time = math.max(0, value)
+						Normalize()
+						Changed()
+					else
+						box.Text = string.format("%.2f", key.time)
+					end
+				end)
+				goChip.MouseButton1Click:Connect(function() GoTo(key) end)
+				setChip.MouseButton1Click:Connect(function()
+					local camera = Workspace.CurrentCamera
+					key.cf, key.pos, key.rot, key.fov = camera.CFrame, camera.CFrame.Position, camera.CFrame.Rotation, camera.FieldOfView
+					Changed()
+				end)
+				delChip.MouseButton1Click:Connect(function()
+					Stop()
+					table.remove(Keys, index)
+					Normalize()
+					Changed()
+				end)
+				rows[index] = row
+				ticks[index] = Lib.Create("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(total > 0 and key.time / total or 0, 0.5), Size = UDim2.fromOffset(2, 14),
+					BackgroundColor3 = Color3.fromRGB(245, 245, 245), BackgroundTransparency = 0.35, BorderSizePixel = 0, Parent = track
+				})
+			end
+		end
+
+		Lib.CreateSettingSliderItem(path, "Keyframe Spacing", "Default seconds between new keyframes", 1, 20, Cfg.Spacing, function(value)
+			Cfg.Spacing = value
+			Save()
+		end, false, "s")
+		Lib.CreateSettingChoiceItem(path, "Path Easing", { "Smooth", "Linear", "Keyframes" }, Cfg.Ease, function(name)
+			Cfg.Ease = name
+			Save()
+		end)
+		Lib.CreateSettingToggleItem(path, "Smooth Curve", "Passes through keyframes along a smooth spline", Cfg.Curve, function(on)
+			Cfg.Curve = on
+			QueueMarkers()
+			Save()
+		end)
+		Lib.CreateSettingToggleItem(path, "Loop Path", "Restarts the path when it reaches the end", Cfg.Loop, function(on)
+			Cfg.Loop = on
+			Save()
+		end)
+		Lib.CreateSettingToggleItem(path, "Show Path In World", "Draws keyframes and the route while you edit", Cfg.Show, function(on)
+			Cfg.Show = on
+			QueueMarkers()
+			Save()
+		end, true)
+
+		local saved = Lib.CreateFeatureGroup(scroll, "Saved Paths", 3)
+		local nameRow = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1, Parent = saved })
+		local nameBox = Input(nameRow, "Path name", UDim2.new(1, -140, 0, 28), UDim2.fromOffset(14, 9))
+		local saveChip = Chip(nameRow, "Save Path", 96, 0)
+		saveChip.Position = UDim2.new(1, -14 - 96, 0, 9)
+		local savedList = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = saved,
+			Lib.Create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+		local savedEmpty = Label(savedList, "No saved paths yet.", UDim2.new(1, -28, 0, 34), UDim2.fromOffset(14, 0))
+		local savedRows = {}
+
+		function RefreshPaths()
+			for index = #savedRows, 1, -1 do
+				savedRows[index]:Destroy()
+				savedRows[index] = nil
+			end
+			local names = Lib.Camera.PathNames()
+			savedEmpty.Visible = #names == 0
+			for index, name in ipairs(names) do
+				local list = Paths[name]
+				local row = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1, LayoutOrder = index, Parent = savedList })
+				Label(row, name .. "   " .. #list .. " " .. Loc("keys", "кадров"), UDim2.new(1, -170, 1, 0), UDim2.fromOffset(14, 0), Enum.TextXAlignment.Left, Color3.fromRGB(240, 240, 240))
+				local loadChip = Chip(row, "Load", 56, 0)
+				loadChip.Position = UDim2.new(1, -14 - 28 - 6 - 56, 0, 4)
+				local delChip = Chip(row, "X", 28, 0)
+				delChip.Position = UDim2.new(1, -14 - 28, 0, 4)
+				loadChip.MouseButton1Click:Connect(function() LoadPath(name) end)
+				delChip.MouseButton1Click:Connect(function() DeletePath(name) end)
+				savedRows[index] = row
+			end
+		end
+
+		saveChip.MouseButton1Click:Connect(function()
+			if SavePath(nameBox.Text) then
+				nameBox.Text = ""
+			else
+				Lib.Notify({ Title = "Camera Path", Text = Loc("Enter a name and add at least 2 keyframes", "Введите имя и добавьте минимум 2 ключевых кадра") })
+			end
+		end)
+
+		local cine = Lib.CreateFeatureGroup(scroll, "Cinematic Mode", 4)
+		Lib.CreateSettingToggleItem(cine, "Cinematic Mode", "Hides the interface so you can record clean video", false, function(on)
+			if on then EnterCinematic() else LeaveCinematic() end
+		end)
+		Lib.CreateSettingToggleItem(cine, "Hide Septus UI", "Hides the hub window, island and notifications", Cfg.HideHub, function(on)
+			Cfg.HideHub = on
+			Save()
+		end)
+		Lib.CreateSettingToggleItem(cine, "Hide Roblox UI", "Hides chat, player list, backpack, health and the top bar", Cfg.HideRoblox, function(on)
+			Cfg.HideRoblox = on
+			Save()
+		end)
+		Lib.CreateSettingToggleItem(cine, "Hide Game UI", "Turns off the game's own interface while recording", Cfg.HideGame, function(on)
+			Cfg.HideGame = on
+			Save()
+		end)
+		Lib.CreateSettingToggleItem(cine, "Hide Player Names", "Removes name tags and health bars above characters", Cfg.HideNames, function(on)
+			Cfg.HideNames = on
+			Save()
+		end)
+		Lib.CreateSettingToggleItem(cine, "Hide Cursor", "Hides the mouse cursor", Cfg.HideCursor, function(on)
+			Cfg.HideCursor = on
+			Save()
+		end)
+		Lib.CreateSettingChoiceItem(cine, "Letterbox", { "Off", "16:9", "2:1", "2.39:1", "2.76:1" }, Cfg.Letterbox, function(name)
+			Cfg.Letterbox = name
+			ApplyBars(true)
+			Save()
+		end)
+		Lib.CreateSettingToggleItem(cine, "Auto-Play Path", "Starts the camera path when Cinematic Mode turns on", Cfg.AutoPlay, function(on)
+			Cfg.AutoPlay = on
+			Save()
+		end)
+		Lib.CreateSettingSliderItem(cine, "Start Delay", "Countdown before the path starts", 0, 10, Cfg.Delay, function(value)
+			Cfg.Delay = value
+			Save()
+		end, false, "s")
+		Lib.CreateSettingToggleItem(cine, "Exit When Path Ends", "Leaves Cinematic Mode after the path finishes", Cfg.AutoExit, function(on)
+			Cfg.AutoExit = on
+			Save()
+		end)
+		Lib.CreateSettingToggleItem(cine, "Show Exit Hint", "Shows the exit key for a few seconds when recording starts", Cfg.Hint, function(on)
+			Cfg.Hint = on
+			Save()
+		end)
+		local exitRow = Row(cine, "Exit Key", "Press this key to leave Cinematic Mode", true)
+		local exitChip = Chip(exitRow, Cfg.Exit, 96, 0)
+		exitChip.Position = UDim2.new(1, -14 - 96, 0.5, -14)
+		local capturing = false
+		exitChip.MouseButton1Click:Connect(function()
+			if capturing then return end
+			capturing = true
+			exitChip.Text = "..."
+			local connection
+			connection = UIS.InputBegan:Connect(function(input)
+				if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
+				connection:Disconnect()
+				capturing = false
+				if input.KeyCode ~= KC.Escape and input.KeyCode ~= KC.Unknown then
+					Cfg.Exit = input.KeyCode.Name
+					Save()
+				end
+				exitChip.Text = Cfg.Exit
+			end)
+		end)
+
+		table.insert(Lib.ThemeHooks, function()
+			fill.BackgroundColor3 = Lib.GetActiveSwitchColor()
+			track.BackgroundColor3 = Lib.Palette.SwitchOff
+			QueueMarkers()
+		end)
+
+		table.insert(Lib.BindActions, { id = "CameraAddKey", title = "Camera: Add Keyframe", desc = "Adds a keyframe at the current camera view", run = AddKey })
+		table.insert(Lib.BindActions, { id = "CameraPlay", title = "Camera: Play / Pause Path", desc = "Starts, pauses or resumes the camera path", run = Play })
+		table.insert(Lib.BindActions, { id = "CameraStop", title = "Camera: Stop Path", desc = "Stops the camera path", run = Stop })
+
+		Panel = scroll.Parent
+		RefreshKeys()
+		RefreshPaths()
+		PaintButtons()
+		PaintTime()
+	end
+end
+
+do
+	local Players, Http = Services.Players, Services.HttpService
+	local Quad, Out = Enum.EasingStyle.Quad, Enum.EasingDirection.Out
+	local FILE, ROOT = "SeptusHub/Commands.json", "SeptusHub"
+	local MAX_ALIASES = 40
+	local Data = { Aliases = {}, Key = true }
+	local Commands, Lookup = {}, {}
+	local SaveToken = 0
+
+	local function Loc(en, ru)
+		return State.Language == "Русский" and ru or en
+	end
+
+	local function Save()
+		SaveToken += 1
+		local mine = SaveToken
+		task.delay(0.6, function()
+			if mine ~= SaveToken or type(writefile) ~= "function" then return end
+			pcall(function()
+				if type(makefolder) == "function" and type(isfolder) == "function" and not isfolder(ROOT) then makefolder(ROOT) end
+				writefile(FILE, Http:JSONEncode(Data))
+			end)
+		end)
+	end
+
+	do
+		local ok, decoded = pcall(function()
+			if type(isfile) == "function" and type(readfile) == "function" and isfile(FILE) then
+				return Http:JSONDecode(readfile(FILE))
+			end
+		end)
+		if ok and type(decoded) == "table" then
+			if type(decoded.Aliases) == "table" then
+				for name, line in pairs(decoded.Aliases) do
+					if type(name) == "string" and type(line) == "string" then Data.Aliases[name] = line end
+				end
+			end
+			if type(decoded.Key) == "boolean" then Data.Key = decoded.Key end
+		end
+	end
+	Lib.CommandKey = Data.Key
+
+	local function Root()
+		local character = App.Player.Character
+		return character and character:FindFirstChild("HumanoidRootPart")
+	end
+
+	local function FindPlayer(query)
+		query = Lib.Lower(query or "")
+		if query == "" then return nil end
+		local best, rank
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player ~= App.Player then
+				local name, display = Lib.Lower(player.Name), Lib.Lower(player.DisplayName)
+				local found
+				if name == query or display == query then
+					found = 1
+				elseif name:sub(1, #query) == query or display:sub(1, #query) == query then
+					found = 2
+				elseif name:find(query, 1, true) or display:find(query, 1, true) then
+					found = 3
+				end
+				if found and (not rank or found < rank) then best, rank = player, found end
+			end
+		end
+		return best
+	end
+
+	local function FindFeature(query)
+		query = Lib.Lower(query or "")
+		if query == "" then return nil end
+		local best, rank
+		for _, title in ipairs(Lib.FeatureToggles) do
+			if Lib.ToggleControls[title] then
+				local low = Lib.Lower(title)
+				local found
+				if low == query then
+					found = 1
+				elseif low:sub(1, #query) == query then
+					found = 2
+				elseif low:find(query, 1, true) then
+					found = 3
+				end
+				if found and (not rank or found < rank) then best, rank = title, found end
+			end
+		end
+		return best
+	end
+
+	local function FindWaypoint(query)
+		local api = Lib.Waypoints
+		if not api or query == "" then return nil end
+		query = Lib.Lower(query)
+		local list = api.List()
+		for _, entry in ipairs(list) do
+			if Lib.Lower(entry.n) == query then return entry end
+		end
+		for _, entry in ipairs(list) do
+			if Lib.Lower(entry.n):find(query, 1, true) then return entry end
+		end
+	end
+
+	local function SetSlider(title, value, low, high)
+		local set = Lib.SliderControls[title]
+		if set then set(math.clamp(value, low, high)) end
+	end
+
+	local function State01(title)
+		local control = Lib.ToggleControls[title]
+		return control and control.Get()
+	end
+
+	local function Flip(title)
+		return function()
+			local control = Lib.ToggleControls[title]
+			if not control then return Loc("Unavailable", "Недоступно") end
+			control.Set(not control.Get())
+			return title .. (control.Get() and Loc(": on", ": вкл") or Loc(": off", ": выкл"))
+		end
+	end
+
+	local function Def(names, usage, desc, arg, need, run, choices)
+		local command = { Name = names[1], Names = names, Usage = usage, Desc = desc, Arg = arg, Need = need, Run = run, Choices = choices }
+		Commands[#Commands + 1] = command
+		for _, name in ipairs(names) do Lookup[name] = command end
+	end
+
+	local function SelectPlayer(raw)
+		local player = FindPlayer(raw)
+		if player and Lib.SelectPlayer then Lib.SelectPlayer(player) end
+		return player
+	end
+
+	local function Switch(title, value)
+		local control = Lib.ToggleControls[title]
+		if control then control.Set(value) end
+	end
+
+	Def({ "tp", "goto", "to" }, "<player | x y z>", "Teleport to a player or coordinates", "player", true, function(argv)
+		local root = Root()
+		if not root then return Loc("Character not found", "Персонаж не найден") end
+		local x, y, z = tonumber(argv[1]), tonumber(argv[2]), tonumber(argv[3])
+		if x and y and z then
+			root.CFrame = CFrame.new(x, y, z)
+			return Loc("Teleported", "Телепорт выполнен")
+		end
+		local target = FindPlayer(argv[1])
+		local part = target and target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+		if not part then return Loc("Player not found", "Игрок не найден") end
+		root.CFrame = part.CFrame * CFrame.new(0, 0, 3)
+		return Loc("Teleported to " .. target.DisplayName, "Телепорт к " .. target.DisplayName)
+	end)
+
+	Def({ "rejoin", "rj" }, "", "Rejoin the current server", "none", false, function()
+		Lib.RejoinCurrentServer()
+	end)
+
+	Def({ "hop", "serverhop", "sh" }, "", "Switch to another server", "none", false, function()
+		Lib.ServerHop()
+	end)
+
+	Def({ "fly" }, "[speed]", "Toggle flight or set its speed", "none", false, function(argv)
+		local speed = tonumber(argv[1])
+		if speed then SetSlider("Fly Speed", speed, 10, 300) end
+		local control = Lib.ToggleControls.Fly
+		if not control then return Loc("Unavailable", "Недоступно") end
+		control.Set(speed ~= nil or not control.Get())
+		return control.Get() and Loc("Fly on" .. (speed and (": " .. math.floor(speed)) or ""), "Полёт включён" .. (speed and (": " .. math.floor(speed)) or "")) or Loc("Fly off", "Полёт выключен")
+	end)
+
+	Def({ "unfly" }, "", "Turn flight off", "none", false, function()
+		Switch("Fly", false)
+		return Loc("Fly off", "Полёт выключен")
+	end)
+
+	Def({ "speed", "ws", "walkspeed" }, "<number | reset>", "Set the walk speed", "none", true, function(argv)
+		local value = argv[1] == "reset" and 16 or tonumber(argv[1])
+		if not value then return Loc("Enter a number", "Введите число") end
+		SetSlider("Walk Speed", value, 1, 300)
+		return Loc("Walk speed: " .. math.floor(value), "Скорость: " .. math.floor(value))
+	end)
+
+	Def({ "jump", "jp", "jumppower" }, "<number | reset>", "Set the jump power", "none", true, function(argv)
+		local value = argv[1] == "reset" and 50 or tonumber(argv[1])
+		if not value then return Loc("Enter a number", "Введите число") end
+		SetSlider("Jump Power", value, 1, 350)
+		return Loc("Jump power: " .. math.floor(value), "Сила прыжка: " .. math.floor(value))
+	end)
+
+	Def({ "fov" }, "<number>", "Set the camera field of view", "none", true, function(argv)
+		local value = tonumber(argv[1])
+		if not value then return Loc("Enter a number", "Введите число") end
+		SetSlider("Fov Changer", value, 30, 120)
+		return Loc("FOV: " .. math.floor(value), "FOV: " .. math.floor(value))
+	end)
+
+	Def({ "noclip", "nc" }, "", "Toggle Noclip", "none", false, Flip("Noclip"))
+	Def({ "esp" }, "", "Toggle Box ESP", "none", false, Flip("Box ESP"))
+	Def({ "fullbright", "fb" }, "", "Toggle FullBright", "none", false, Flip("FullBright"))
+	Def({ "invis", "invisible" }, "", "Toggle Invisibility", "none", false, Flip("Invisibility"))
+	Def({ "afk", "antiafk" }, "", "Toggle Anti-AFK", "none", false, Flip("Anti-AFK"))
+	Def({ "boost", "boostfps" }, "", "Toggle Boost FPS", "none", false, Flip("Boost FPS"))
+
+	Def({ "toggle", "t" }, "<feature>", "Toggle any feature", "feature", true, function(_, raw)
+		local title = FindFeature(raw)
+		if not title then return Loc("Feature not found", "Функция не найдена") end
+		return Flip(title)()
+	end)
+
+	Def({ "on" }, "<feature>", "Turn a feature on", "feature", true, function(_, raw)
+		local title = FindFeature(raw)
+		if not title then return Loc("Feature not found", "Функция не найдена") end
+		Switch(title, true)
+		return title .. Loc(": on", ": вкл")
+	end)
+
+	Def({ "off" }, "<feature>", "Turn a feature off", "feature", true, function(_, raw)
+		local title = FindFeature(raw)
+		if not title then return Loc("Feature not found", "Функция не найдена") end
+		Switch(title, false)
+		return title .. Loc(": off", ": выкл")
+	end)
+
+	Def({ "spectate", "spec", "view" }, "<player>", "Spectate a player", "player", true, function(_, raw)
+		local player = SelectPlayer(raw)
+		if not player then return Loc("Player not found", "Игрок не найден") end
+		Switch("Spectate Player", true)
+		return Loc("Spectating " .. player.DisplayName, "Наблюдение за " .. player.DisplayName)
+	end)
+
+	Def({ "unspectate", "unspec" }, "", "Stop spectating", "none", false, function()
+		Switch("Spectate Player", false)
+		return Loc("Spectate off", "Наблюдение выключено")
+	end)
+
+	Def({ "follow" }, "<player>", "Follow a player", "player", true, function(_, raw)
+		local player = SelectPlayer(raw)
+		if not player then return Loc("Player not found", "Игрок не найден") end
+		Switch("Follow Player", true)
+		return Loc("Following " .. player.DisplayName, "Следование за " .. player.DisplayName)
+	end)
+
+	Def({ "unfollow" }, "", "Stop following", "none", false, function()
+		Switch("Follow Player", false)
+		return Loc("Follow off", "Следование выключено")
+	end)
+
+	Def({ "reset", "respawn", "re" }, "", "Respawn your character", "none", false, function()
+		local character = App.Player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid then humanoid.Health = 0 end
+	end)
+
+	Def({ "wp", "waypoint" }, "<name | save [name] | del name>", "Go to, save or delete a waypoint", "waypoint", true, function(argv, raw)
+		local api = Lib.Waypoints
+		if not api then return Loc("Unavailable", "Недоступно") end
+		local sub = Lib.Lower(argv[1] or "")
+		local rest = raw:match("^%S+%s+(.+)$") or ""
+		if sub == "save" then
+			api.AddHere(rest)
+			return Loc("Waypoint saved", "Точка сохранена")
+		elseif sub == "del" then
+			local entry = FindWaypoint(rest)
+			if not entry then return Loc("Waypoint not found", "Точка не найдена") end
+			api.Remove(entry)
+			return Loc("Waypoint removed", "Точка удалена")
+		end
+		local entry = FindWaypoint(raw)
+		if not entry then return Loc("Waypoint not found", "Точка не найдена") end
+		api.Go(entry)
+		return Loc("Teleported to " .. entry.n, "Телепорт к " .. entry.n)
+	end)
+
+	Def({ "freecam", "fc" }, "", "Toggle Freecam", "none", false, function()
+		return Lib.Camera.Freecam() and Loc("Freecam on", "Freecam включён") or Loc("Freecam off", "Freecam выключен")
+	end)
+
+	Def({ "cinematic", "cine" }, "", "Toggle Cinematic Mode", "none", false, function()
+		return Lib.Camera.Cinematic() and Loc("Cinematic Mode on", "Режим кино включён") or nil
+	end)
+
+	Def({ "path" }, "<add | play | stop | clear | save name | load name>", "Control the camera path", "path", true, function(argv, raw)
+		local camera = Lib.Camera
+		local sub = Lib.Lower(argv[1] or "")
+		local rest = raw:match("^%S+%s+(.+)$") or ""
+		if sub == "add" then
+			camera.AddKey()
+		elseif sub == "play" or sub == "pause" then
+			camera.Play()
+		elseif sub == "stop" then
+			camera.Stop()
+		elseif sub == "clear" then
+			camera.Clear()
+		elseif sub == "save" then
+			return camera.SavePath(rest) and Loc("Path saved", "Путь сохранён") or Loc("Enter a name and add 2 keyframes", "Введите имя и добавьте 2 кадра")
+		elseif sub == "load" then
+			return camera.LoadPath(rest) and Loc("Path loaded", "Путь загружен") or Loc("Path not found", "Путь не найден")
+		else
+			return Loc("Unknown path command", "Неизвестная команда пути")
+		end
+	end, { "add", "play", "stop", "clear", "save", "load" })
+
+	Def({ "menu" }, "", "Show or hide the hub window", "none", false, function()
+		Lib.ToggleMenu()
+	end)
+
+	Def({ "lang", "language" }, "<en | ru>", "Change the interface language", "choice", true, function(argv)
+		local value = Lib.Lower(argv[1] or "")
+		if value == "ru" or value == "русский" then
+			Lib.SetLanguage("Русский")
+		elseif value == "en" or value == "english" then
+			Lib.SetLanguage("English")
+		else
+			return Loc("Use en or ru", "Используйте en или ru")
+		end
+	end, { "en", "ru" })
+
+	local function AddAlias(name, line)
+		name = Lib.Lower(name or "")
+		line = (line or ""):match("^%s*;?%s*(.-)%s*$")
+		if not name:match("^[%w_]+$") or #name > 16 then return false, Loc("Alias name: letters and digits, up to 16", "Имя алиаса: буквы и цифры, до 16 символов") end
+		if Lookup[name] then return false, Loc("That name is a built-in command", "Это имя встроенной команды") end
+		if line == "" or #line > 160 then return false, Loc("Enter a command for the alias", "Введите команду для алиаса") end
+		local count = 0
+		for _ in pairs(Data.Aliases) do count += 1 end
+		if not Data.Aliases[name] and count >= MAX_ALIASES then return false, Loc("Alias limit reached", "Достигнут лимит алиасов") end
+		Data.Aliases[name] = line
+		Save()
+		if Lib.RefreshAliases then Lib.RefreshAliases() end
+		return true, Loc("Alias ;" .. name .. " created", "Алиас ;" .. name .. " создан")
+	end
+
+	local function RemoveAlias(name)
+		name = Lib.Lower(name or "")
+		if not Data.Aliases[name] then return false end
+		Data.Aliases[name] = nil
+		Save()
+		if Lib.RefreshAliases then Lib.RefreshAliases() end
+		return true
+	end
+
+	Def({ "alias" }, "<name> <command && command>", "Create a custom alias", "none", true, function(argv, raw)
+		local _, message = AddAlias(argv[1], raw:match("^%S+%s+(.+)$"))
+		return message
+	end)
+
+	Def({ "unalias" }, "<name>", "Delete a custom alias", "alias", true, function(argv)
+		return RemoveAlias(argv[1]) and Loc("Alias removed", "Алиас удалён") or Loc("Alias not found", "Алиас не найден")
+	end)
+
+	local function Exec(line, depth)
+		if depth > 4 then return Loc("Alias loop", "Цикл алиасов") end
+		local last
+		for part in (line .. "&&"):gmatch("(.-)&&") do
+			local trimmed = part:match("^%s*;?%s*(.-)%s*$")
+			if trimmed ~= "" then
+				local name, rest = trimmed:match("^(%S+)%s*(.*)$")
+				local lowered = Lib.Lower(name)
+				local alias = Data.Aliases[lowered]
+				if alias and not Lookup[lowered] then
+					last = Exec(alias, depth + 1)
+				else
+					local command = Lookup[lowered]
+					if not command then
+						last = Loc("Unknown command: ", "Неизвестная команда: ") .. name
+					else
+						local argv = {}
+						for word in rest:gmatch("%S+") do argv[#argv + 1] = word end
+						local ok, result = pcall(command.Run, argv, rest)
+						last = ok and result or Loc("Command failed", "Ошибка команды")
+					end
+				end
+			end
+		end
+		return last
+	end
+
+	function Lib.RunCommand(line)
+		local result = Exec(line, 0)
+		if result then Lib.Notify({ Title = "Command", Text = result, Duration = 2.5 }) end
+		return result
+	end
+
+	local function Matches(value, query)
+		return query == "" or Lib.Lower(value):find(query, 1, true) ~= nil
+	end
+
+	local function Suggest(command, rest)
+		local out = {}
+		local query = Lib.Lower(rest)
+		local arg = command.Arg
+		if arg == "player" then
+			for _, player in ipairs(Players:GetPlayers()) do
+				if player ~= App.Player and (Matches(player.Name, query) or Matches(player.DisplayName, query)) then
+					out[#out + 1] = { Value = player.Name, Tag = player.DisplayName ~= player.Name and player.DisplayName or Loc("Player", "Игрок") }
+				end
+			end
+		elseif arg == "feature" then
+			for _, title in ipairs(Lib.FeatureToggles) do
+				local control = Lib.ToggleControls[title]
+				if control and Matches(title, query) then out[#out + 1] = { Value = title, Tag = control.Get() and "ON" or "OFF" } end
+			end
+		elseif arg == "waypoint" then
+			local sub, tail = query:match("^(%S+)%s*(.*)$")
+			if sub == "del" and Lib.Waypoints then
+				for _, entry in ipairs(Lib.Waypoints.List()) do
+					if Matches(entry.n, tail) then out[#out + 1] = { Value = "del " .. entry.n, Tag = Loc("Delete", "Удалить") } end
+				end
+			else
+				if Matches("save", query) then out[#out + 1] = { Value = "save", Tag = Loc("Save here", "Сохранить здесь") } end
+				if Matches("del", query) then out[#out + 1] = { Value = "del", Tag = Loc("Delete", "Удалить") } end
+				if Lib.Waypoints then
+					for _, entry in ipairs(Lib.Waypoints.List()) do
+						if Matches(entry.n, query) then out[#out + 1] = { Value = entry.n, Tag = Loc("Waypoint", "Точка") } end
+					end
+				end
+			end
+		elseif arg == "path" then
+			local sub, tail = query:match("^(%S+)%s+(.*)$")
+			if sub == "load" then
+				for _, name in ipairs(Lib.Camera.PathNames()) do
+					if Matches(name, tail) then out[#out + 1] = { Value = "load " .. name, Tag = Loc("Saved path", "Сохранённый путь") } end
+				end
+			else
+				for _, choice in ipairs(command.Choices) do
+					if Matches(choice, query) then out[#out + 1] = { Value = choice, Tag = "" } end
+				end
+			end
+		elseif arg == "choice" then
+			for _, choice in ipairs(command.Choices) do
+				if Matches(choice, query) then out[#out + 1] = { Value = choice, Tag = "" } end
+			end
+		elseif arg == "alias" then
+			local names = {}
+			for name in pairs(Data.Aliases) do names[#names + 1] = name end
+			table.sort(names)
+			for _, name in ipairs(names) do
+				if Matches(name, query) then out[#out + 1] = { Value = name, Tag = Data.Aliases[name] } end
+			end
+		end
+		return out
+	end
+
+	function Lib.CommandSearch(text, shown, limit)
+		local typed, space, rest = text:sub(2):match("^%s*(%S*)(%s*)(.*)$")
+		local lowered = Lib.Lower(typed)
+		local command, alias = Lookup[lowered], Data.Aliases[lowered]
+
+		local function Add(item)
+			if #shown < limit then
+				item.Kind = "Command"
+				shown[#shown + 1] = item
+			end
+		end
+
+		if (command or alias) and #space > 0 then
+			rest = rest:match("^(.-)%s*$")
+			local name = command and command.Name or lowered
+			local suggestions = command and command.Arg ~= "none" and Suggest(command, rest) or {}
+			for _, suggestion in ipairs(suggestions) do
+				local line = ";" .. name .. " " .. suggestion.Value
+				Add({ Title = line, Tag = suggestion.Tag, Fill = line, Run = function() Lib.RunCommand(line) end })
+			end
+			if #shown == 0 or not (command and (command.Arg == "player" or command.Arg == "feature")) then
+				local line = ";" .. name .. (rest ~= "" and (" " .. rest) or "")
+				Add({ Title = line, Tag = Loc("Run", "Выполнить"), Fill = line, Run = function() Lib.RunCommand(line) end })
+			end
+			return
+		end
+
+		for pass = 1, 2 do
+			for _, entry in ipairs(Commands) do
+				local hit = lowered == ""
+				if not hit then
+					for _, alt in ipairs(entry.Names) do
+						if (pass == 1 and alt:sub(1, #lowered) == lowered) or (pass == 2 and alt:find(lowered, 1, true) and alt:sub(1, #lowered) ~= lowered) then
+							hit = true
+							break
+						end
+					end
+				end
+				if hit and (pass == 1 or lowered ~= "") then
+					local fill = ";" .. entry.Name .. ((entry.Need or entry.Arg ~= "none") and " " or "")
+					local line = ";" .. entry.Name
+					Add({
+						Title = line .. (entry.Usage ~= "" and (" " .. entry.Usage) or ""), Tag = Loc(entry.Desc, entry.Desc), Fill = fill,
+						Complete = entry.Need and fill or nil, Run = function() Lib.RunCommand(line) end
+					})
+				end
+			end
+		end
+
+		local names = {}
+		for name in pairs(Data.Aliases) do names[#names + 1] = name end
+		table.sort(names)
+		for _, name in ipairs(names) do
+			if lowered == "" or name:find(lowered, 1, true) then
+				local line = ";" .. name
+				Add({ Title = line, Tag = Data.Aliases[name], Fill = line, Run = function() Lib.RunCommand(line) end })
+			end
+		end
+	end
+
+	function Lib.BuildCommandSettings(scroll)
+		local Secondary = Color3.fromRGB(130, 130, 130)
+		local group = Lib.CreateFeatureGroup(scroll, "Command Bar", 4)
+		Lib.CreateSettingToggleItem(group, "Open Command Bar With ;", "Press the semicolon key to open the bar in command mode", Data.Key, function(on)
+			Data.Key = on
+			Lib.CommandKey = on
+			Save()
+		end)
+
+		local function Chip(parent, text, width)
+			local chip = Lib.Create("TextButton", {
+				Size = UDim2.fromOffset(width, 28), BackgroundColor3 = Color3.fromRGB(22, 22, 22), Text = text, TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 12,
+				Font = Enum.Font.GothamBold, AutoButtonColor = false, Parent = parent, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+			})
+			Lib.RegisterThemeElement(chip, "BackgroundColor3", 0.7)
+			Lib.RegisterThemeText(chip, "Primary")
+			Lib.MarkPanel(chip)
+			chip.MouseEnter:Connect(function() Lib.Tween(chip, 0.12, Quad, Out, { BackgroundColor3 = Lib.Lighten(Lib.Theme.Item, 0.06) }) end)
+			chip.MouseLeave:Connect(function() Lib.Tween(chip, 0.15, Quad, Out, { BackgroundColor3 = Lib.Theme.Item }) end)
+			chip.MouseButton1Click:Connect(Lib.PlayClick)
+			return chip
+		end
+
+		local function Input(parent, placeholder, size, position)
+			local box = Lib.Create("TextBox", {
+				Size = size, Position = position, BackgroundColor3 = Color3.fromRGB(22, 22, 22), Text = "", PlaceholderText = placeholder, PlaceholderColor3 = Color3.fromRGB(110, 110, 110),
+				TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 12, Font = Enum.Font.GothamMedium, ClearTextOnFocus = false, Parent = parent,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+			})
+			Lib.RegisterThemeElement(box, "BackgroundColor3", 0.7)
+			Lib.RegisterThemeText(box, "Primary")
+			Lib.MarkPanel(box)
+			return box
+		end
+
+		local function Label(parent, text, size, position, color)
+			local label = Lib.Create("TextLabel", {
+				Size = size, Position = position, BackgroundTransparency = 1, Text = text, TextColor3 = color or Secondary, TextSize = 11, Font = Enum.Font.GothamMedium,
+				TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = parent
+			})
+			Lib.RegisterThemeText(label, "Secondary")
+			return label
+		end
+
+		local form = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1, Parent = group })
+		local nameBox = Input(form, "alias", UDim2.fromOffset(92, 28), UDim2.fromOffset(14, 9))
+		local lineBox = Input(form, "speed 100 && fly 80", UDim2.new(1, -228, 0, 28), UDim2.fromOffset(114, 9))
+		local addChip = Chip(form, "Add Alias", 92)
+		addChip.Position = UDim2.new(1, -14 - 92, 0, 9)
+
+		local list = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = group,
+			Lib.Create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+		local empty = Label(list, "No aliases yet. Chain commands with &&, then run them as ;name.", UDim2.new(1, -28, 0, 34), UDim2.fromOffset(14, 0))
+		local rows = {}
+
+		function Lib.RefreshAliases()
+			for index = #rows, 1, -1 do
+				rows[index]:Destroy()
+				rows[index] = nil
+			end
+			local names = {}
+			for name in pairs(Data.Aliases) do names[#names + 1] = name end
+			table.sort(names)
+			empty.Visible = #names == 0
+			for index, name in ipairs(names) do
+				local row = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1, LayoutOrder = index, Parent = list })
+				Label(row, ";" .. name .. "   " .. Data.Aliases[name], UDim2.new(1, -70, 1, 0), UDim2.fromOffset(14, 0), Color3.fromRGB(240, 240, 240))
+				local delete = Chip(row, "X", 28)
+				delete.Position = UDim2.new(1, -14 - 28, 0, 4)
+				delete.MouseButton1Click:Connect(function() RemoveAlias(name) end)
+				rows[index] = row
+			end
+		end
+
+		addChip.MouseButton1Click:Connect(function()
+			local ok, message = AddAlias(nameBox.Text, lineBox.Text)
+			if ok then
+				nameBox.Text = ""
+				lineBox.Text = ""
+			else
+				Lib.Notify({ Title = "Command", Text = message })
+			end
+		end)
+
+		Lib.RefreshAliases()
+	end
+end
+
+do
 	local FeaturesSection = Lib.Create("CanvasGroup", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Visible = false, Parent = UI.ContentArea })
 	UI.FeaturesSection = FeaturesSection
 
@@ -23184,11 +29125,11 @@ do
 	local FeaturesViews
 	Lib.SwitchFeaturesTab, MakeFeaturesTab, FeaturesViews = Lib.CreateTabSystem(FeaturesSection, FeaturesTabs, "CurrentFeaturesTab")
 
-	local View_Visuals = MakeFeaturesTab("Visuals", 4)
-	local View_Movement = MakeFeaturesTab("Movement", 44)
-	local View_Protect = MakeFeaturesTab("Protect", 84)
-	local View_Shaders = MakeFeaturesTab("Shaders", 124)
-	local View_Funny = MakeFeaturesTab("Funny", 164)
+	Lib.FavView = MakeFeaturesTab("Favorites", 4)
+	local View_Visuals = MakeFeaturesTab("Visuals", 44)
+	local View_Movement = MakeFeaturesTab("Movement", 84)
+	local View_Protect = MakeFeaturesTab("Protect", 124)
+	local View_Shaders = MakeFeaturesTab("Shaders", 164)
 	local View_Misc = MakeFeaturesTab("Misc", 204)
 	local View_Server = MakeFeaturesTab("Server", 244)
 	local View_Teleport = MakeFeaturesTab("Teleport", 284)
@@ -23204,9 +29145,7 @@ do
 		local lyt = Lib.Create("UIListLayout", { Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scr })
 		Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 15), Parent = scr })
 
-		lyt:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-			scr.CanvasSize = UDim2.new(0, 0, 0, lyt.AbsoluteContentSize.Y + 20)
-		end)
+		Lib.BindCanvas(scr, 20)
 		return scr
 	end
 
@@ -23214,7 +29153,6 @@ do
 	local MovementScroll = MakeScroll(View_Movement)
 	local ProtectScroll = MakeScroll(View_Protect)
 	local ShadersScroll = MakeScroll(View_Shaders)
-	local FunnyScroll = MakeScroll(View_Funny)
 	local MiscScroll = MakeScroll(View_Misc)
 	local ServerScroll = MakeScroll(View_Server)
 	local TeleportScroll = MakeScroll(View_Teleport)
@@ -23227,6 +29165,16 @@ do
 	do
 		local CombatView = MakeFeaturesTab("Combat", 364)
 		Lib.BuildCombat(MakeScroll(CombatView))
+	end
+
+	do
+		local PlayersView = MakeFeaturesTab("Players", 404)
+		Lib.BuildPlayersHub(MakeScroll(PlayersView))
+	end
+
+	do
+		local CameraView = MakeFeaturesTab("Camera", 444)
+		Lib.BuildCamera(MakeScroll(CameraView))
 	end
 
 	Lib.BuildGlobalSearch(FeaturesSection, FeaturesSideBar, FeaturesTabs, FeaturesViews, "CurrentFeaturesTab")
@@ -23269,61 +29217,9 @@ do
 
 	Lib.BuildVisualsCategories(VisualsScroll)
 
-	local MoveCharGroup = Lib.CreateFeatureGroup(MovementScroll, "Character Speed & Jump", 1)
-	Lib.CreateSettingSliderItem(MoveCharGroup, "Walk Speed", "Adjust character movement speed", 16, 300, State.WalkSpeed, function(val)
-		State.WalkSpeed = val
-		if val ~= 16 then State.WalkSpeedTouched = true end
-		local char = App.Player.Character
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		if hum and State.WalkSpeedTouched and not State.FakeLagSuspension then hum.WalkSpeed = val end
-	end)
-	Lib.CreateSettingSliderItem(MoveCharGroup, "Jump Power", "Adjust jump power height", 50, 350, State.JumpPower, function(val)
-		State.JumpPower = val
-		if val ~= 50 then State.JumpPowerTouched = true end
-		local char = App.Player.Character
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		if hum and State.JumpPowerTouched then
-			hum.UseJumpPower = true
-			hum.JumpPower = val
-		end
-	end, true)
+	Lib.BuildMovement(MovementScroll)
 
-	local FlyGroup = Lib.CreateFeatureGroup(MovementScroll, "Flight System", 2)
-	Lib.CreateSettingToggleItem(FlyGroup, "Fly", "Free 3D flight (WASD & Mobile Joystick)", State.Fly, function(val)
-		State.Fly = val
-		Lib.UpdateFly(val)
-	end)
-	Lib.CreateSettingToggleItem(FlyGroup, "Prevent Seating in Flight", "Disables auto-sitting on chairs/cars while flying", State.FlyAntiSit, function(val)
-		State.FlyAntiSit = val
-	end)
-	Lib.CreateSettingSliderItem(FlyGroup, "Fly Speed", "Adjust flight speed velocity", 10, 300, State.FlySpeed, function(val)
-		State.FlySpeed = val
-	end, true)
-
-	local ProtectGroup = Lib.CreateFeatureGroup(ProtectScroll, "Character Defense", 1)
-	Lib.CreateSettingToggleItem(ProtectGroup, "Anti Fling", "Protects you from high-velocity player collisions & flinging", State.AntiFling, function(val) State.AntiFling = val end)
-	Lib.CreateSettingToggleItem(ProtectGroup, "Anti Sit", "Prevents your character from forcibly sitting down or getting seated", State.AntiSit, function(val)
-		State.AntiSit = val
-		if not val and App.Player.Character and App.Player.Character:FindFirstChildOfClass("Humanoid") then
-			App.Player.Character:FindFirstChildOfClass("Humanoid"):SetStateEnabled(Enum.HumanoidStateType.Seated, true)
-		end
-	end)
-	Lib.CreateSettingToggleItem(ProtectGroup, "Anti Void", "Automatically saves and teleports you back when falling into void", State.AntiVoid, function(val)
-		State.AntiVoid = val
-		if val and App.Player.Character and App.Player.Character:FindFirstChild("HumanoidRootPart") then
-			Refs.LastSafeCF = App.Player.Character.HumanoidRootPart.CFrame
-		end
-	end)
-	Lib.CreateSettingToggleItem(ProtectGroup, "Anti Stun", "Disables freeze/stun platform states and keeps control active", State.AntiStun, function(val) State.AntiStun = val end)
-	Lib.CreateSettingToggleItem(ProtectGroup, "Anti Ragdoll", "Prevents joints breaking, ragdoll tripping and physics lock", State.AntiRagdoll, function(val)
-		State.AntiRagdoll = val
-		if not val and App.Player.Character and App.Player.Character:FindFirstChildOfClass("Humanoid") then
-			local hum = App.Player.Character:FindFirstChildOfClass("Humanoid")
-			hum:SetStateEnabled(Enum.HumanoidStateType.Physics, true)
-			hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, true)
-			hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
-		end
-	end, true)
+	Lib.BuildProtect(ProtectScroll)
 
 	local ShadersGroup = Lib.CreateFeatureGroup(ShadersScroll, "Post-Processing & Atmosphere", 1)
 	Lib.BuildRTXShader(ShadersGroup)
@@ -23335,12 +29231,19 @@ do
 	Lib.ConfigExtras.Shaders = {
 		Dump = function()
 			local color = State.CyberpunkColor
-			return { Neon = { math.round(color.R * 255), math.round(color.G * 255), math.round(color.B * 255) }, RTX = Lib.RTXDump() }
+			local year = State.NewYearCfg
+			return { Neon = { math.round(color.R * 255), math.round(color.G * 255), math.round(color.B * 255) }, RTX = Lib.RTXDump(), NewYear = { Snow = year.Snow, Garland = year.Garland, Fireworks = year.Fireworks } }
 		end,
 		Apply = function(data)
 			local rgb = data.Neon
 			if type(rgb) == "table" and #rgb == 3 then Lib.NeonSet(Color3.fromRGB(rgb[1], rgb[2], rgb[3])) end
 			if type(data.RTX) == "table" then Lib.RTXApply(data.RTX) end
+			local year = data.NewYear
+			if type(year) == "table" then
+				if type(year.Snow) == "number" then Lib.SliderControls["Snow Amount"](math.clamp(year.Snow, 0, 100)) end
+				if type(year.Garland) == "boolean" then Lib.ToggleControls["Garland"].Set(year.Garland) end
+				if type(year.Fireworks) == "boolean" then Lib.ToggleControls["Fireworks"].Set(year.Fireworks) end
+			end
 		end
 	}
 	Lib.CreateSettingToggleItem(ShadersGroup, "Silent Hill Fog", "Heavy, dense fog, low visibility & desaturated horror atmosphere", State.Shader_SilentHill, function(val)
@@ -23350,351 +29253,27 @@ do
 	Lib.CreateSettingToggleItem(ShadersGroup, "Halloween Nightmare", "Blood-red fog, flickering light, lightning flashes & a pulsing vignette", State.Shader_Halloween, function(val)
 		State.Shader_Halloween = val
 		if val then Lib.ExclusiveShader("Halloween Nightmare") Lib.ApplyHalloweenShader() else Lib.ResetShaders() end
+	end)
+	Lib.CreateSettingToggleItem(ShadersGroup, "New Year Magic", "Winter night, falling snow, a twinkling garland & fireworks", State.Shader_NewYear, function(val)
+		State.Shader_NewYear = val
+		if val then Lib.ExclusiveShader("New Year Magic") Lib.ApplyNewYearShader() else Lib.ResetShaders() end
+	end)
+	Lib.CreateSettingSliderItem(ShadersGroup, "Snow Amount", "How much snow falls around you", 0, 100, State.NewYearCfg.Snow, function(val)
+		State.NewYearCfg.Snow = val
+		Lib.RefreshNewYear()
+	end, false, "%")
+	Lib.CreateSettingToggleItem(ShadersGroup, "Garland", "Twinkling lights across the top of the screen", State.NewYearCfg.Garland, function(val)
+		State.NewYearCfg.Garland = val
+		Lib.RefreshNewYear()
+	end)
+	Lib.CreateSettingToggleItem(ShadersGroup, "Fireworks", "Occasional fireworks over the screen", State.NewYearCfg.Fireworks, function(val)
+		State.NewYearCfg.Fireworks = val
 	end, true)
 
-	local function OpenPlayerPickerModal(title, onSelectPlayer)
-		local backdrop = Lib.Create("TextButton", {
-			Name = "PlayerPickerModalBackdrop",
-			Size = UDim2.new(1, 0, 1, 0),
-			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-			BackgroundTransparency = 1,
-			Text = "",
-			AutoButtonColor = false,
-			ZIndex = 40,
-			Parent = UI.Main
-		})
-
-		local window = Lib.Create("Frame", {
-			Size = UDim2.fromOffset(360, 360),
-			Position = UDim2.new(0.5, 0, 0.5, 0),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			BackgroundColor3 = Color3.fromRGB(16, 16, 16),
-			ClipsDescendants = true,
-			ZIndex = 41,
-			Parent = backdrop,
-			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
-			Lib.Create("UIStroke", { Color = Color3.fromRGB(40, 40, 40), Thickness = 1, Transparency = 0.4 })
-		})
-		Lib.RegisterThemeElement(window, "BackgroundColor3", 0.5)
-
-		local wTitle = Lib.Create("TextLabel", {
-			Size = UDim2.new(1, -60, 0, 35),
-			Position = UDim2.fromOffset(16, 8),
-			BackgroundTransparency = 1,
-			Text = title,
-			TextColor3 = Color3.fromRGB(255, 255, 255),
-			TextSize = 15,
-			Font = Enum.Font.GothamBold,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			ZIndex = 42,
-			Parent = window
-		})
-		Lib.RegisterThemeText(wTitle, "Primary")
-
-		local closeBtn = Lib.Create("TextButton", {
-			Size = UDim2.fromOffset(28, 28),
-			Position = UDim2.new(1, -38, 0, 10),
-			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-			Text = "×",
-			TextColor3 = Color3.fromRGB(0, 0, 0),
-			TextSize = 16,
-			Font = Enum.Font.GothamBold,
-			ZIndex = 42,
-			Parent = window,
-			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) })
-		})
-
-		local scroll = Lib.Create("ScrollingFrame", {
-			Size = UDim2.new(1, -24, 1, -55),
-			Position = UDim2.fromOffset(12, 45),
-			BackgroundTransparency = 1,
-			ScrollBarThickness = 2,
-			ScrollBarImageColor3 = Color3.fromRGB(80, 80, 80),
-			BorderSizePixel = 0,
-			ZIndex = 42,
-			Parent = window
-		})
-
-		local layout = Lib.Create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
-		layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-			scroll.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 10)
-		end)
-
-		local closed = false
-		local function CloseModal()
-			if closed then return end
-			closed = true
-			Lib.Tween(window, 0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In, { Size = UDim2.fromOffset(320, 320) })
-			Lib.GlassClose(backdrop, function() backdrop:Destroy() end)
-		end
-
-		closeBtn.MouseButton1Click:Connect(function()
-			Lib.PlayClick()
-			CloseModal()
-		end)
-
-		for _, p in ipairs(Services.Players:GetPlayers()) do
-			if p ~= App.Player then
-				local pBtn = Lib.Create("TextButton", {
-					Size = UDim2.new(1, 0, 0, 44),
-					BackgroundColor3 = Color3.fromRGB(22, 22, 22),
-					Text = "",
-					AutoButtonColor = false,
-					ZIndex = 43,
-					Parent = scroll,
-					Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) })
-				})
-				Lib.RegisterThemeElement(pBtn, "BackgroundColor3", 0.7)
-
-				Lib.Create("ImageLabel", {
-					Size = UDim2.fromOffset(32, 32),
-					Position = UDim2.new(0, 8, 0.5, -16),
-					BackgroundTransparency = 1,
-					Image = "rbxthumb://type=AvatarHeadShot&id=" .. p.UserId .. "&w=100&h=100",
-					ZIndex = 44,
-					Parent = pBtn,
-					Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
-				})
-
-				local nameLbl = Lib.Create("TextLabel", {
-					Size = UDim2.new(1, -50, 0, 18),
-					Position = UDim2.new(0, 48, 0, 6),
-					BackgroundTransparency = 1,
-					Text = p.DisplayName,
-					TextColor3 = Color3.fromRGB(240, 240, 240),
-					TextSize = 12,
-					Font = Enum.Font.GothamBold,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					ZIndex = 44,
-					Parent = pBtn
-				})
-				Lib.RegisterThemeText(nameLbl, "Primary")
-
-				local subLbl = Lib.Create("TextLabel", {
-					Size = UDim2.new(1, -50, 0, 14),
-					Position = UDim2.new(0, 48, 0, 24),
-					BackgroundTransparency = 1,
-					Text = "@" .. p.Name,
-					TextColor3 = Color3.fromRGB(130, 130, 130),
-					TextSize = 10,
-					Font = Enum.Font.Gotham,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					ZIndex = 44,
-					Parent = pBtn
-				})
-				Lib.RegisterThemeText(subLbl, "Secondary")
-
-				pBtn.MouseButton1Click:Connect(function()
-					Lib.PlayClick()
-					onSelectPlayer(p)
-					CloseModal()
-				end)
-			end
-		end
-
-		window.Size = UDim2.fromOffset(320, 320)
-		Lib.GlassOpen(backdrop)
-		Lib.Tween(window, 0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Size = UDim2.fromOffset(360, 360) })
-	end
-
-	local StalkGroup = Lib.CreateFeatureGroup(FunnyScroll, "Stalk Mode", 1)
-	local StalkPlayerBtn = Lib.CreateSettingButtonItem(StalkGroup, "Target: None", "Click to select player to stalk", function(titleLbl)
-		OpenPlayerPickerModal("Select Stalk Target", function(p)
-			State.StalkTarget = p
-			titleLbl.Text = "Target: " .. p.DisplayName
-		end)
-	end)
-
-	local function UpdateStalk()
-		if Refs.StalkConn then Refs.StalkConn:Disconnect() Refs.StalkConn = nil end
-		if not State.StalkActive or not State.StalkTarget then
-			local char = App.Player.Character
-			local hum = char and char:FindFirstChildOfClass("Humanoid")
-			if hum then App.Camera.CameraSubject = hum end
-			local root = char and char:FindFirstChild("HumanoidRootPart")
-			if root and not State.FakeLagUsual then root.Anchored = false end
-			return
-		end
-
-		Refs.StalkConn = Services.Run.RenderStepped:Connect(function()
-			if not State.StalkActive or not State.StalkTarget or not State.StalkTarget.Character then return end
-			local targetRoot = State.StalkTarget.Character:FindFirstChild("HumanoidRootPart")
-			local myChar = App.Player.Character
-			local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
-
-			if targetRoot and myRoot then
-				myRoot.CFrame = targetRoot.CFrame * CFrame.new(State.StalkOffsetX, State.StalkOffsetY, State.StalkOffsetZ)
-				myRoot.Anchored = State.StalkDisableMovement
-
-				local targetHum = State.StalkTarget.Character:FindFirstChildOfClass("Humanoid")
-				if targetHum then App.Camera.CameraSubject = targetHum end
-			end
-		end)
-	end
-
-	Lib.CreateSettingToggleItem(StalkGroup, "Stalk Active", "Locks your position relative to the target player", State.StalkActive, function(val)
-		State.StalkActive = val
-		UpdateStalk()
-	end)
-	Lib.CreateSettingSliderItem(StalkGroup, "Offset X", "Adjust horizontal lateral stalk offset", -30, 30, State.StalkOffsetX, function(val) State.StalkOffsetX = val end)
-	Lib.CreateSettingSliderItem(StalkGroup, "Offset Y", "Adjust vertical stalk offset height", -30, 30, State.StalkOffsetY, function(val) State.StalkOffsetY = val end)
-	Lib.CreateSettingSliderItem(StalkGroup, "Offset Z", "Adjust forward/backward distance behind target", -30, 30, State.StalkOffsetZ, function(val) State.StalkOffsetZ = val end)
-	Lib.CreateSettingToggleItem(StalkGroup, "Disable Movement", "Locks character anchoring in place while stalking", State.StalkDisableMovement, function(val) State.StalkDisableMovement = val end, true)
-
-	local FakeLagGroup = Lib.CreateFeatureGroup(FunnyScroll, "Fake Lag", 2)
-	Lib.CreateSettingToggleItem(FakeLagGroup, "Complete Suspension", "Drops character movement to appear frozen to others", State.FakeLagSuspension, function(val)
-		State.FakeLagSuspension = val
-		local hum = App.Player.Character and App.Player.Character:FindFirstChildOfClass("Humanoid")
-		if hum then hum.WalkSpeed = val and 0.5 or (State.WalkSpeedTouched and State.WalkSpeed) or (Refs.OrigHum == hum and Refs.OrigWS) or 16 end
-	end)
-	Lib.CreateSettingToggleItem(FakeLagGroup, "Usual Lag", "Simulates realistic high ping latency and movement stutters", State.FakeLagUsual, function(val)
-		State.FakeLagUsual = val
-		if not val and App.Player.Character and App.Player.Character:FindFirstChild("HumanoidRootPart") then
-			App.Player.Character.HumanoidRootPart.Anchored = false
-		end
-	end, true)
-
-	task.spawn(function()
-		while not State.Unloaded do
-			task.wait(math.random(1, 3))
-			if State.FakeLagUsual and App.Player.Character and App.Player.Character:FindFirstChild("HumanoidRootPart") then
-				App.Player.Character.HumanoidRootPart.Anchored = true
-				task.wait(math.random(1, 2) * 0.4)
-				if State.FakeLagUsual and App.Player.Character and App.Player.Character:FindFirstChild("HumanoidRootPart") then
-					App.Player.Character.HumanoidRootPart.Anchored = false
-				end
-			end
-		end
-	end)
-
-	local FlingGroup = Lib.CreateFeatureGroup(FunnyScroll, "Fling Target", 3)
-	Lib.CreateSettingButtonItem(FlingGroup, "Select Target", "Choose player to fling", function(titleLbl)
-		OpenPlayerPickerModal("Select Fling Target", function(p)
-			State.FlingTarget = p
-			titleLbl.Text = "Target: " .. p.DisplayName
-		end)
-	end)
-	Lib.CreateSettingButtonItem(FlingGroup, "Execute Fling", "Applies high-speed rotational thrust against target", function(titleLbl)
-		if not State.FlingTarget or not State.FlingTarget.Character or State.IsFlinging then return end
-		local myChar = App.Player.Character
-		local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
-		if not myRoot then return end
-
-		State.IsFlinging = true
-		Lib.Notify({ Title = "Fling", Text = "Applying fling on " .. State.FlingTarget.DisplayName })
-		local oldPos = myRoot.CFrame
-		local bv = Instance.new("BodyAngularVelocity")
-		bv.Name = "Septus_FlingBAV"
-		bv.Parent = myRoot
-		bv.AngularVelocity = Vector3.new(0, 99999, 0)
-		bv.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
-		bv.P = math.huge
-		local bt = Instance.new("BodyThrust")
-		bt.Name = "Septus_FlingBT"
-		bt.Parent = myRoot
-		bt.Force = Vector3.new(9999, 9999, 9999)
-		if myChar:FindFirstChildOfClass("Humanoid") then myChar:FindFirstChildOfClass("Humanoid").Sit = true end
-
-		local fTime = 0
-		local conn
-		conn = Services.Run.Stepped:Connect(function(_, dt)
-			fTime = fTime + dt
-			if fTime > 2.5 or not State.FlingTarget or not State.FlingTarget.Character or not State.FlingTarget.Character:FindFirstChild("HumanoidRootPart") then
-				if bv then bv:Destroy() end
-				if bt then bt:Destroy() end
-				myRoot.AssemblyLinearVelocity = Vector3.zero
-				myRoot.AssemblyAngularVelocity = Vector3.zero
-				myRoot.CFrame = oldPos
-				if myChar:FindFirstChildOfClass("Humanoid") then myChar:FindFirstChildOfClass("Humanoid").Sit = false end
-				State.IsFlinging = false
-				conn:Disconnect()
-				return
-			end
-			myRoot.CFrame = State.FlingTarget.Character.HumanoidRootPart.CFrame
-		end)
-	end, true)
-
-	local BringGroup = Lib.CreateFeatureGroup(FunnyScroll, "Bring Parts", 4)
-	Lib.CreateSettingButtonItem(BringGroup, "Select Target", "Choose player to bring unanchored parts to", function(titleLbl)
-		OpenPlayerPickerModal("Select Bring Target", function(p)
-			State.BringTarget = p
-			titleLbl.Text = "Target: " .. p.DisplayName
-		end)
-	end)
-	Refs.BringObjs = {}
-
-	function Lib.StopBring()
-		State.IsBringing = false
-		if Refs.BringConn then Refs.BringConn:Disconnect() Refs.BringConn = nil end
-		if Refs.DescConn then Refs.DescConn:Disconnect() Refs.DescConn = nil end
-		if Refs.BringFolder then Refs.BringFolder:Destroy() Refs.BringFolder = nil end
-		local objs = Refs.BringObjs
-		for i = 1, #objs do objs[i]:Destroy() end
-		table.clear(objs)
-	end
-
-	Lib.CreateSettingButtonItem(BringGroup, "Toggle Bring Parts", "Attaches physics parts to target", function(titleLbl)
-		if State.IsBringing then
-			Lib.StopBring()
-			Lib.Notify({ Title = "Bring Parts", Text = "Stopped bringing parts" })
-			return
-		end
-
-		if not State.BringTarget or not State.BringTarget.Character then return end
-		State.IsBringing = true
-		Lib.Notify({ Title = "Bring Parts", Text = "Bringing physics objects to " .. State.BringTarget.DisplayName })
-
-		Refs.BringFolder = Instance.new("Folder", workspace)
-		local attPart = Instance.new("Part", Refs.BringFolder)
-		attPart.Anchored = true
-		attPart.CanCollide = false
-		attPart.Transparency = 1
-		local Attachment1 = Instance.new("Attachment", attPart)
-
-		local function ForcePart(v)
-			if v:IsA("BasePart") and not v.Anchored and not v.Parent:FindFirstChildOfClass("Humanoid") and not v.Parent:FindFirstChild("Head") and v.Name ~= "Handle" then
-				for _, x in ipairs(v:GetChildren()) do
-					if x:IsA("BodyMover") or x:IsA("RocketPropulsion") then x:Destroy() end
-				end
-				v.CanCollide = false
-				local Torque = Instance.new("Torque", v)
-				Torque.Torque = Vector3.new(100000, 100000, 100000)
-				local AlignPos = Instance.new("AlignPosition", v)
-				local Attachment2 = Instance.new("Attachment", v)
-				Torque.Attachment0 = Attachment2
-				AlignPos.MaxForce = math.huge
-				AlignPos.MaxVelocity = math.huge
-				AlignPos.Responsiveness = 200
-				AlignPos.Attachment0 = Attachment2
-				AlignPos.Attachment1 = Attachment1
-				local objs = Refs.BringObjs
-				local n = #objs
-				objs[n + 1], objs[n + 2], objs[n + 3] = Torque, AlignPos, Attachment2
-			end
-		end
-
-		for _, v in ipairs(workspace:GetDescendants()) do ForcePart(v) end
-		Refs.DescConn = workspace.DescendantAdded:Connect(ForcePart)
-
-		Refs.BringConn = Services.Run.RenderStepped:Connect(function()
-			if not State.IsBringing or not State.BringTarget or not State.BringTarget.Character then
-				Lib.StopBring()
-				return
-			end
-			local hrp = State.BringTarget.Character:FindFirstChild("HumanoidRootPart")
-			if hrp then Attachment1.WorldCFrame = hrp.CFrame end
-		end)
-	end, true)
-
-	local MiscPlayerGroup = Lib.CreateFeatureGroup(MiscScroll, "Player & Movement", 1)
+	local MiscPlayerGroup = Lib.CreateFeatureGroup(MiscScroll, "Session", 1)
 	Lib.CreateSettingToggleItem(MiscPlayerGroup, "Anti-AFK", "Prevents Roblox 20-minute idle disconnect", State.AntiAFK, function(val)
 		State.AntiAFK = val
 		Lib.SetAntiAFKStats(val)
-	end)
-	Lib.CreateSettingToggleItem(MiscPlayerGroup, "Noclip", "Walk through walls, doors and solid obstacles", State.Noclip, function(val) State.Noclip = val end)
-	Lib.CreateSettingToggleItem(MiscPlayerGroup, "Invisibility", "FE Server-sided invisible character glitch", State.InvisFE, function(val)
-		State.InvisFE = val
-		Lib.SetFEInvis(val)
 	end, true)
 
 	local MiscUtilityGroup = Lib.CreateFeatureGroup(MiscScroll, "Camera & Utilities", 2)
@@ -23705,6 +29284,8 @@ do
 	end, true)
 
 	Lib.BuildMiscUtilities(MiscScroll)
+
+	Lib.BuildFavorites(Lib.FavView)
 
 	do
 		local Quint, Quad, Back, Out = Enum.EasingStyle.Quint, Enum.EasingStyle.Quad, Enum.EasingStyle.Back, Enum.EasingDirection.Out
@@ -24121,9 +29702,7 @@ do
 
 	local SettingsContent = Lib.Create("ScrollingFrame", { Size = UDim2.new(1, -24, 1, -55), Position = UDim2.fromOffset(12, 45), BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(80, 80, 80), BorderSizePixel = 0, ZIndex = 32, Parent = ServerSettingsWindow })
 	local SettingsLayout = Lib.Create("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = SettingsContent })
-	SettingsLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-		SettingsContent.CanvasSize = UDim2.new(0, 0, 0, SettingsLayout.AbsoluteContentSize.Y + 10)
-	end)
+	Lib.BindCanvas(SettingsContent, 10)
 
 	local function MakeModalChipGroup(title, options, currentVal, onSelect, layoutOrder)
 		local Sec = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = layoutOrder, ZIndex = 32, Parent = SettingsContent })
@@ -24349,9 +29928,7 @@ do
 	local ServerListBody = Lib.Create("Frame", { Size = UDim2.new(1, -24, 0, 284), Position = UDim2.new(0, 12, 0, 50), BackgroundTransparency = 1, Parent = ServerListCard })
 	local ServerListScroll = Lib.Create("ScrollingFrame", { Size = UDim2.new(1, 0, 1, -10), BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(80, 80, 80), BorderSizePixel = 0, Parent = ServerListBody })
 	local ServerListInnerLayout = Lib.Create("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = ServerListScroll })
-	ServerListInnerLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-		ServerListScroll.CanvasSize = UDim2.new(0, 0, 0, ServerListInnerLayout.AbsoluteContentSize.Y + 10)
-	end)
+	Lib.BindCanvas(ServerListScroll, 10)
 
 	local ServerStatusLabel = Lib.Create("TextLabel", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "Click to load servers...", TextColor3 = Color3.fromRGB(140, 140, 140), TextSize = 13, Font = Enum.Font.GothamMedium, Visible = true, Parent = ServerListBody })
 	Lib.RegisterThemeText(ServerStatusLabel, "Secondary")
@@ -24709,10 +30286,7 @@ do
 		end
 	end
 
-	BrowseGrid:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-		BrowseScroll.CanvasSize = UDim2.new(0, 0, 0, BrowseGrid.AbsoluteContentSize.Y + 20)
-		CheckMore()
-	end)
+	Lib.BindCanvas(BrowseScroll, 20, nil, CheckMore)
 	BrowseScroll:GetPropertyChangedSignal("CanvasPosition"):Connect(CheckMore)
 
 	local MoreLabel = Lib.Create("TextLabel", { Size = UDim2.fromOffset(180, 26), Position = UDim2.new(0.5, 0, 1, -8), AnchorPoint = Vector2.new(0.5, 1), BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = 0.25, Text = "Loading more scripts...", TextColor3 = Color3.fromRGB(210, 210, 210), TextSize = 12, Font = Enum.Font.GothamMedium, Visible = false, ZIndex = 5, Parent = View_Browse, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
@@ -25914,9 +31488,7 @@ do
 	local EmotesGrid = Lib.Create("UIGridLayout", { CellSize = UDim2.fromOffset(185, 230), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = EmotesScroll })
 	Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 15), Parent = EmotesScroll })
 
-	EmotesGrid:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-		EmotesScroll.CanvasSize = UDim2.new(0, 0, 0, EmotesGrid.AbsoluteContentSize.Y + 20)
-	end)
+	Lib.BindCanvas(EmotesScroll, 20)
 
 	Lib.EmotesSearch = Lib.BuildBrowseSearch(View_EmotesBrowse, EmotesScroll, 40, "Search emotes by name...", function(query)
 		if State.EmotesQuery == query then return end
@@ -25971,13 +31543,26 @@ do
 
 		local isPlaying = (State.CurrentPlayingAssetId == data.id)
 		local actionBtn = Lib.Create("TextButton", {
-			Size = UDim2.new(1, -16, 0, 30), Position = UDim2.new(0, 8, 1, -38),
+			Size = UDim2.new(0.5, -11, 0, 30), Position = UDim2.new(0.5, 3, 1, -38),
 			BackgroundColor3 = isPlaying and Color3.fromRGB(220, 50, 50) or Color3.fromRGB(255, 255, 255),
 			Text = isPlaying and "Stop" or "Play",
 			TextColor3 = isPlaying and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(0, 0, 0),
 			TextSize = 12, Font = Enum.Font.GothamBold, Parent = Card,
 			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) })
 		})
+
+		local previewBtn = Lib.Create("TextButton", {
+			Size = UDim2.new(0.5, -11, 0, 30), Position = UDim2.new(0, 8, 1, -38), BackgroundColor3 = Color3.fromRGB(45, 45, 45), Text = "Preview", TextColor3 = Color3.fromRGB(255, 255, 255),
+			TextSize = 12, Font = Enum.Font.GothamBold, AutoButtonColor = false, Parent = Card,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
+			Lib.Create("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = Color3.fromRGB(80, 80, 80), Transparency = 0.4 })
+		})
+		previewBtn.MouseEnter:Connect(function() Lib.Tween(previewBtn, 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { BackgroundColor3 = Color3.fromRGB(62, 62, 62) }) end)
+		previewBtn.MouseLeave:Connect(function() Lib.Tween(previewBtn, 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { BackgroundColor3 = Color3.fromRGB(45, 45, 45) }) end)
+		previewBtn.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			Lib.ShowEmotePreview(slim)
+		end)
 
 		if isPlaying then State.CurrentEmoteButton = actionBtn end
 
@@ -26047,16 +31632,9 @@ do
 		weld.Parent = handle
 	end
 
-	local function FixAccessory(accessory, character)
+	function Lib.SeatAccessory(accessory, character)
 		local handle = accessory:FindFirstChild("Handle")
 		if not handle or not handle:IsA("BasePart") then return end
-		for _, part in ipairs(accessory:GetDescendants()) do
-			if part:IsA("BasePart") then
-				part.Anchored, part.CanCollide, part.Massless = false, false, true
-			end
-		end
-		task.wait()
-		if accessory.Parent ~= character then return end
 		local weld = handle:FindFirstChild("AccessoryWeld")
 		if weld and weld:IsA("JointInstance") and weld.Part0 and weld.Part1 and weld.Part0:IsDescendantOf(character) and weld.Part1:IsDescendantOf(character) then return end
 		if weld then weld:Destroy() end
@@ -26074,6 +31652,19 @@ do
 		if head and head:IsA("BasePart") then
 			AttachAccessory(head, CFrame.new(0, head.Size.Y / 2, 0), handle, accessory.AttachmentPoint)
 		end
+	end
+
+	local function FixAccessory(accessory, character)
+		local handle = accessory:FindFirstChild("Handle")
+		if not handle or not handle:IsA("BasePart") then return end
+		for _, part in ipairs(accessory:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.Anchored, part.CanCollide, part.Massless = false, false, true
+			end
+		end
+		task.wait()
+		if accessory.Parent ~= character then return end
+		Lib.SeatAccessory(accessory, character)
 	end
 
 	function Lib.WearAccessory(assetId, silent)
@@ -26149,13 +31740,74 @@ do
 		Lib.Tween(gui, 0.28, Quint, In, { Position = UDim2.new(1, 360, 0.5, 0) }).Completed:Connect(function() gui:Destroy() end)
 	end
 
-	function Lib.ShowAccessoryTryOn(data)
+	local PackOrder = { "idle", "walk", "run", "jump", "fall", "climb", "swim" }
+
+	local function SetArchivable(object, value)
+		object.Archivable = value
+	end
+
+	local function CloneCharacter(character)
+		local changed = {}
+		if not character.Archivable then
+			changed[1] = character
+			pcall(SetArchivable, character, true)
+		end
+		for _, object in ipairs(character:GetDescendants()) do
+			if not object.Archivable then
+				changed[#changed + 1] = object
+				pcall(SetArchivable, object, true)
+			end
+		end
+		local ok, clone = pcall(character.Clone, character)
+		for i = 1, #changed do pcall(SetArchivable, changed[i], false) end
+		return ok and clone or nil
+	end
+
+	local function DescriptionModel(character, assetId)
+		local players = Services.Players
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local description
+		if humanoid then
+			local ok, applied = pcall(humanoid.GetAppliedDescription, humanoid)
+			if ok and applied then description = applied end
+		end
+		if not description then
+			local ok, fetched = pcall(players.GetHumanoidDescriptionFromUserId, players, App.Player.UserId)
+			if ok and fetched then description = fetched end
+		end
+		description = description or Instance.new("HumanoidDescription")
+		if assetId then
+			description.HatAccessory = description.HatAccessory ~= "" and (description.HatAccessory .. "," .. assetId) or tostring(assetId)
+		end
+		local rig = humanoid and humanoid.RigType or Enum.HumanoidRigType.R15
+		local ok, model = pcall(players.CreateHumanoidModelFromDescription, players, description, rig)
+		if not ok and rig ~= Enum.HumanoidRigType.R15 then
+			ok, model = pcall(players.CreateHumanoidModelFromDescription, players, description, Enum.HumanoidRigType.R15)
+		end
+		return ok and model or nil
+	end
+
+	local function Settle(model, animated)
+		for _, object in ipairs(model:GetDescendants()) do
+			if object:IsA("LuaSourceContainer") then
+				object:Destroy()
+			elseif object:IsA("BasePart") then
+				if not animated or object.Name == "HumanoidRootPart" then object.Anchored = true end
+			elseif object.Name == "AccessoryWeld" and object:IsA("Weld") and object.Part0 and object.Part1 then
+				object.Part1.CFrame = object.Part0.CFrame * object.C0 * object.C1:Inverse()
+			end
+		end
+		local humanoid = model:FindFirstChildOfClass("Humanoid")
+		if humanoid then humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end
+	end
+
+	local function ShowPreview(data, emote)
 		CloseTryOn(true)
 		tryOnToken += 1
 		local token = tryOnToken
 		local assetId = tonumber(data.id)
 		local gui = Lib.Create("Frame", {
-			Name = "AccessoryTryOn", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 360, 0.5, 0), Size = UDim2.new(0, 330, 1, -24),
+			Name = emote and "EmotePreview" or "AccessoryTryOn", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 360, 0.5, 0), Size = UDim2.new(0, 330, 1, -24),
 			BackgroundColor3 = Color3.fromRGB(18, 18, 18), Active = true, ZIndex = 60, Parent = UI.ContentArea,
 			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 12) }),
 			Lib.Create("UIStroke", { Color = Color3.fromRGB(70, 70, 70), Transparency = 0.25 }),
@@ -26169,9 +31821,10 @@ do
 			TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 61, Parent = gui
 		})
 		Lib.RegisterThemeText(heading, "Primary")
+		local byline = data.creator and ("by " .. tostring(data.creator) .. "  \u{2022}  ") or (emote and "" or "by Unknown creator  \u{2022}  ")
 		local sub = Lib.Create("TextLabel", {
 			Size = UDim2.new(1, -56, 0, 14), Position = UDim2.fromOffset(16, 32), BackgroundTransparency = 1,
-			Text = "by " .. tostring(data.creator or "Unknown creator") .. "  \u{2022}  " .. tostring(data.price or ""), TextSize = 11, Font = Enum.Font.GothamMedium,
+			Text = byline .. tostring(data.price or ""), TextSize = 11, Font = Enum.Font.GothamMedium,
 			TextColor3 = Color3.fromRGB(140, 140, 140), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 61, Parent = gui
 		})
 		Lib.RegisterThemeText(sub, "Secondary")
@@ -26204,11 +31857,30 @@ do
 		Lib.RegisterThemeText(hint, "Secondary")
 		local shimmer = Lib.Skeleton.Block(viewport, UDim2.fromScale(1, 1), UDim2.new(), 8)
 		shimmer.ZIndex = 62
-		local wearBtn = Lib.Create("TextButton", {
-			Size = UDim2.new(1, -20, 0, 34), Position = UDim2.new(0, 10, 1, -44), BackgroundColor3 = White, Text = "Wear", TextColor3 = Black, TextSize = 13,
-			Font = Enum.Font.GothamBold, AutoButtonColor = false, ZIndex = 62, Parent = gui, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) })
-		})
-		BindWear(wearBtn, assetId)
+
+		if emote then
+			local playing = State.CurrentPlayingAssetId == data.id
+			local playBtn = Lib.Create("TextButton", {
+				Size = UDim2.new(1, -20, 0, 34), Position = UDim2.new(0, 10, 1, -44), BackgroundColor3 = playing and Color3.fromRGB(220, 50, 50) or White, Text = playing and "Stop" or "Play",
+				TextColor3 = playing and White or Black, TextSize = 13, Font = Enum.Font.GothamBold, AutoButtonColor = false, ZIndex = 62, Parent = gui,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) })
+			})
+			if playing then State.CurrentEmoteButton = playBtn end
+			playBtn.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				if State.CurrentPlayingAssetId ~= data.id then
+					Lib.EmoteStores.Recent.Add(tostring(data.id), data)
+				end
+				Lib.PlayEmote(data.id, data.itemType, playBtn)
+			end)
+			Hover(playBtn)
+		else
+			local wearBtn = Lib.Create("TextButton", {
+				Size = UDim2.new(1, -20, 0, 34), Position = UDim2.new(0, 10, 1, -44), BackgroundColor3 = White, Text = "Wear", TextColor3 = Black, TextSize = 13,
+				Font = Enum.Font.GothamBold, AutoButtonColor = false, ZIndex = 62, Parent = gui, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) })
+			})
+			BindWear(wearBtn, assetId)
+		end
 
 		local world = Instance.new("WorldModel")
 		world.Parent = viewport
@@ -26256,57 +31928,139 @@ do
 			status.Text = message or ""
 		end
 
+		local function StartEmote(humanoid)
+			if not humanoid then return Done("This avatar cannot play animations") end
+			local animator = humanoid:FindFirstChildOfClass("Animator") or Lib.Create("Animator", { Parent = humanoid })
+			status.Text = "Loading animation..."
+			local pack
+			if data.itemType == "Bundle" then
+				pack = API.FetchBundleAnimationPack(data.id)
+				if not pack then
+					local single = API.ResolveAnimationId(data.id, "Bundle")
+					pack = single and { idle = single }
+				end
+			else
+				local id = API.ResolveAnimationId(data.id, data.itemType)
+				pack = id and id ~= "" and { idle = id } or nil
+			end
+			if token ~= tryOnToken then return end
+			if not pack or not next(pack) then status.Text = "Could not load this animation" return end
+			local track
+			local function Play(id)
+				if track then
+					pcall(track.Stop, track, 0.1)
+					pcall(track.Destroy, track)
+					track = nil
+				end
+				local animation = Lib.Create("Animation", { AnimationId = "rbxassetid://" .. tostring(id) })
+				local ok, loaded = pcall(animator.LoadAnimation, animator, animation)
+				if not ok or not loaded then
+					status.Text = "Could not load this animation"
+					return false
+				end
+				status.Text = ""
+				track = loaded
+				track.Priority = Enum.AnimationPriority.Action
+				track.Looped = true
+				track:Play()
+				return true
+			end
+			local first, count = nil, 0
+			for _, key in ipairs(PackOrder) do
+				if pack[key] then
+					count += 1
+					first = first or key
+				end
+			end
+			if not first then status.Text = "Could not load this animation" return end
+			if count < 2 then
+				Play(pack[first])
+				return
+			end
+			local row = Lib.Create("Frame", {
+				Size = UDim2.new(1, -16, 0, 22), Position = UDim2.fromOffset(8, 8), BackgroundTransparency = 1, ZIndex = 64, Parent = viewport,
+				Lib.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder })
+			})
+			local chips, active = {}, nil
+			local function Choose(key)
+				if active == key or not Play(pack[key]) then return end
+				active = key
+				for name, chip in pairs(chips) do
+					local on = name == key
+					Lib.Tween(chip, 0.18, Quad, Out, { BackgroundColor3 = on and White or Color3.fromRGB(32, 32, 32), TextColor3 = on and Black or Color3.fromRGB(200, 200, 200) })
+				end
+			end
+			for i, key in ipairs(PackOrder) do
+				if pack[key] then
+					local chip = Lib.Create("TextButton", {
+						Size = UDim2.fromOffset(40, 22), LayoutOrder = i, BackgroundColor3 = Color3.fromRGB(32, 32, 32), Text = key:sub(1, 1):upper() .. key:sub(2),
+						TextColor3 = Color3.fromRGB(200, 200, 200), TextSize = 10, Font = Enum.Font.GothamBold, AutoButtonColor = false, ZIndex = 64, Parent = row,
+						Lib.Create("UICorner", { CornerRadius = UDim.new(0, 11) })
+					})
+					chips[key] = chip
+					chip.MouseButton1Click:Connect(function()
+						Lib.PlayClick()
+						Choose(key)
+					end)
+				end
+			end
+			Choose(first)
+		end
+
 		Lib.Tween(gui, 0.42, Quint, Out, { Position = UDim2.new(1, -12, 0.5, 0) })
 
 		task.spawn(function()
 			local character = App.Player.Character or App.Player.CharacterAdded:Wait()
 			if token ~= tryOnToken then return end
-			local cloned, clone = pcall(character.Clone, character)
-			if not cloned or not clone then return Done("Unable to copy the current avatar") end
-			local humanoid = clone:FindFirstChildOfClass("Humanoid")
-			for _, object in ipairs(clone:GetDescendants()) do
-				if object:IsA("LuaSourceContainer") then
-					object:Destroy()
-				elseif object:IsA("BasePart") then
-					object.Anchored = true
+			local model = CloneCharacter(character)
+			if not emote and model and not worn[assetId] then
+				local humanoid = model:FindFirstChildOfClass("Humanoid")
+				local template = humanoid and AccessoryTemplate(assetId)
+				if token ~= tryOnToken then
+					model:Destroy()
+					return
 				end
-			end
-			if humanoid then humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end
-			clone.Parent = world
-			local message
-			if not worn[assetId] then
-				local template = AccessoryTemplate(assetId)
-				if token ~= tryOnToken then return end
-				if not template then
-					message = "Roblox did not allow this asset to load for preview"
-				elseif not humanoid then
-					message = "This item could not be previewed as an accessory"
+				local accessory = template and template:Clone()
+				if accessory and pcall(humanoid.AddAccessory, humanoid, accessory) then
+					Lib.SeatAccessory(accessory, model)
 				else
-					local accessory = template:Clone()
-					for _, part in ipairs(accessory:GetDescendants()) do
-						if part:IsA("BasePart") then part.Anchored = true end
-					end
-					if not pcall(humanoid.AddAccessory, humanoid, accessory) then
-						accessory:Destroy()
-						message = "This item could not be previewed as an accessory"
-					end
+					if accessory then accessory:Destroy() end
+					model:Destroy()
+					model = nil
 				end
 			end
-			clone:PivotTo(CFrame.new())
-			local box, size = clone:GetBoundingBox()
-			center, radius, height = box.Position, math.max(7, size.Y * 1.75), size.Y * 0.1
+			if not model then
+				model = DescriptionModel(character, not emote and assetId or nil)
+				if token ~= tryOnToken then
+					if model then model:Destroy() end
+					return
+				end
+				if not model then return Done("Unable to load the avatar") end
+			end
+			model.Parent = world
+			Settle(model, emote)
+			model:PivotTo(CFrame.new())
+			local box, size = model:GetBoundingBox()
+			center, radius, height = box.Position, math.max(7, size.Y * (emote and 2.1 or 1.75)), size.Y * 0.1
 			ready = true
 			hint.Visible = true
-			Done(message)
+			Done()
+			if emote then StartEmote(model:FindFirstChildOfClass("Humanoid")) end
 		end)
+	end
+
+	function Lib.ShowAccessoryTryOn(data)
+		ShowPreview(data, false)
+	end
+
+	function Lib.ShowEmotePreview(data)
+		ShowPreview(data, true)
 	end
 
 	local AccessoryScroll = Lib.Create("ScrollingFrame", { Size = UDim2.new(1, 0, 1, -40), BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100), BorderSizePixel = 0, Parent = View_Accessories })
 	local AccessoryGrid = Lib.Create("UIGridLayout", { CellSize = UDim2.fromOffset(185, 230), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = AccessoryScroll })
 	Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 15), Parent = AccessoryScroll })
-	AccessoryGrid:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-		AccessoryScroll.CanvasSize = UDim2.new(0, 0, 0, AccessoryGrid.AbsoluteContentSize.Y + 20)
-	end)
+	Lib.BindCanvas(AccessoryScroll, 20)
 
 	Lib.AccessorySearch = Lib.BuildBrowseSearch(View_Accessories, AccessoryScroll, 40, "Search accessories...", function(query)
 		if State.EmotesQuery == query then return end
@@ -28542,7 +34296,7 @@ function Lib.OpenUIStudio()
 		local out = { ThemeIndex = d.ThemeIndex, Name = d.Name, Fx = {} }
 		for _, key in ipairs(SCALARS) do out[key] = d[key] end
 		local colors = d.Colors
-		if not colors and d.ThemeIndex and d.ThemeIndex > #Lib.ThemePresets then
+		if not colors and d.ThemeIndex and (d.ThemeIndex > #Lib.ThemePresets or d.ThemeIndex <= -100) then
 			colors = ColorsOf(Lib.ResolveTheme(d.ThemeIndex))
 		end
 		if colors then
@@ -28974,7 +34728,7 @@ function Lib.OpenUIStudio()
 		end
 
 		for _, child in ipairs(copy:GetChildren()) do
-			if child.Name == "ResizeHandle" or child.Name == "HalloweenDecor" or child.Name == "WinterDecor" or child.Name == "GTADecor" then child:Destroy() end
+			if child.Name == "ResizeHandle" or child.Name == "HalloweenDecor" or child.Name == "WinterDecor" or child.Name == "GTADecor" or child.Name == "AdventDecor" then child:Destroy() end
 		end
 
 		local decorCorner = Lib.Create("UICorner", { CornerRadius = UDim.new(0, State.CornerRadius) })
@@ -29743,7 +35497,8 @@ function Lib.OpenUIStudio()
 	})
 	Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 4), Parent = swatchHolder })
 	swatchGrid:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-		swatchHolder.Size = UDim2.new(1, 0, 0, swatchGrid.AbsoluteContentSize.Y + 12)
+		local _, height = Lib.LayoutExtent(swatchHolder)
+		swatchHolder.Size = UDim2.new(1, 0, 0, height + 12)
 	end)
 	local swatches = {}
 
@@ -29770,6 +35525,9 @@ function Lib.OpenUIStudio()
 		list[#list + 1] = { 0, Lib.HalloweenTheme, "Halloween" }
 		list[#list + 1] = { -1, Lib.WinterTheme, "Winter" }
 		list[#list + 1] = { -2, Lib.GTATheme, "GTA VI" }
+		if Lib.Advent then
+			for _, reward in ipairs(Lib.Advent.Unlocked(Lib.Advent.ThemeKinds)) do list[#list + 1] = { -100 - reward.day, reward.spec, reward.name } end
+		end
 		for k, theme in ipairs(State.CustomThemes) do list[#list + 1] = { count + k, theme, theme.Name or ("Custom " .. k) } end
 		for slot, entry in ipairs(list) do
 			local index, spec, name = entry[1], entry[2], entry[3]
@@ -30294,7 +36052,7 @@ Lib.FeatureToggles = {
 	"Bunny Hop", "Box ESP", "Name ESP", "Health ESP", "Distance ESP", "Tool ESP", "Tracer ESP", "Off-Screen Arrows", "Head Dot", "View Direction Line", "Skeleton ESP", "Chams", "History ESP", "Gradient ESP", "Item ESP", "Hat", "Face Mask", "Halo", "Orbit", "Custom Crosshair", "Custom Mouse", "Boost FPS", "FullBright", "Remove Texture", "Part Deleted",
 	"No Fog", "Time Changer", "Ambient Color", "Atmosphere Tint", "Color Grade", "Bloom", "Custom Skybox", "Terrain Recolor", "World Recolor",
 	"Fly", "Anti Fling", "Anti Sit", "Anti Void", "Anti Stun", "Anti Ragdoll", "RTX Shader", "Cyberpunk Neon", "Silent Hill Fog", "Halloween Nightmare",
-	"Stalk Active", "Complete Suspension", "Usual Lag", "Anti-AFK", "Noclip", "Invisibility", "Auto Reconnect", "Teleport Tool",
+	"Freecam", "Cinematic Mode", "Spectate Player", "Follow Player", "Bring Parts", "Complete Suspension", "Usual Lag", "Anti-AFK", "Noclip", "Invisibility", "Auto Reconnect", "Teleport Tool",
 	"Cframe Aim", "Mouse Aim", "Silent Aim", "Trigger Bot", "Zero Recoil", "Zero Spread"
 }
 
@@ -30333,9 +36091,7 @@ local function BuildScrollView(view, top)
 	})
 	local layout = Lib.Create("UIListLayout", { Padding = UDim.new(0, 16), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
 	Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 15), Parent = scroll })
-	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-		scroll.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 20)
-	end)
+	Lib.BindCanvas(scroll, 20)
 	return scroll
 end
 
@@ -30391,7 +36147,7 @@ function Lib.BuildBindManager(view)
 		return bind and InputName(bind.Input) or nil
 	end
 
-	local CAT_LIST = { "Actions", "Visuals", "Movement", "Combat", "Protect", "Shaders", "Funny", "Misc", "Server", "Teleport", "QoL" }
+	local CAT_LIST = { "Actions", "Visuals", "Movement", "Combat", "Protect", "Shaders", "Players", "Camera", "Misc", "Server", "Teleport", "QoL" }
 	local CAT_ORDER = {}
 	for i, name in ipairs(CAT_LIST) do CAT_ORDER[name] = i end
 	CAT_ORDER.Other = #CAT_LIST + 1
@@ -32082,6 +37838,11 @@ do
 				AddCard(0, 200, "Halloween 🎃", Lib.HalloweenTheme)
 				AddCard(-1, 201, "Winter ❄", Lib.WinterTheme)
 				AddCard(-2, 202, "GTA VI 🌴", Lib.GTATheme)
+				if Lib.Advent then
+					for _, reward in ipairs(Lib.Advent.Unlocked(Lib.Advent.ThemeKinds)) do
+						AddCard(-100 - reward.day, 300 + reward.day, reward.name, reward.spec)
+					end
+				end
 			end
 			UpdateSelection()
 		end
@@ -32140,6 +37901,7 @@ do
 
 		LoadCustomThemes()
 		Rebuild()
+		if Lib.Advent then table.insert(Lib.Advent.Listeners, Rebuild) end
 	end
 
 	local function CreateFontPicker(parent, layoutOrder)
@@ -32210,9 +37972,7 @@ do
 			PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5), Parent = FontListScroll
 		})
 
-		FontListLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-			FontListScroll.CanvasSize = UDim2.new(0, FontListLayout.AbsoluteContentSize.X + 10, 0, 0)
-		end)
+		Lib.BindCanvas(FontListScroll, 10, "X")
 
 		local FontItems = {
 			{ name = "Gotham", regular = Enum.Font.GothamMedium, bold = Enum.Font.GothamBold },
@@ -33662,9 +39422,7 @@ end
 	local CfgLayout = Lib.Create("UIListLayout", { Padding = UDim.new(0, 16), SortOrder = Enum.SortOrder.LayoutOrder, Parent = ConfigScroll })
 	Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 15), Parent = ConfigScroll })
 
-	CfgLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-		ConfigScroll.CanvasSize = UDim2.new(0, 0, 0, CfgLayout.AbsoluteContentSize.Y + 20)
-	end)
+	Lib.BindCanvas(ConfigScroll, 20)
 
 	local ManageConfigGroup = Lib.CreateFeatureGroup(ConfigScroll, "Create & Save Configuration", 1)
 	local CreateCfgCard = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 84), BackgroundTransparency = 1, Parent = ManageConfigGroup })
@@ -34455,8 +40213,10 @@ function Lib.ReleaseCharacter(wasFlying)
 	if not char then return end
 	local root = char:FindFirstChild("HumanoidRootPart")
 	local hum = char:FindFirstChildOfClass("Humanoid")
+	for _, part in ipairs(char:GetDescendants()) do
+		if part:IsA("BasePart") and part.Anchored then part.Anchored = false end
+	end
 	if root then
-		root.Anchored = false
 		for _, child in ipairs(root:GetChildren()) do
 			if child.Name:sub(1, 7) == "Septus_" then child:Destroy() end
 		end
@@ -34514,7 +40274,7 @@ function Lib.Unload()
 	pcall(Lib.ReleaseCharacter, wasFlying)
 
 	State.FlingTarget = nil
-	for _, name in ipairs({ "StopBring", "StopMacro", "StopCurrentEmote", "StopEsp", "StopItemEsp", "StopWorld", "StopMusic", "ReleaseBgSaturation", "StopCombat", "StopBgFx", "StopShaderFx", "StopWaypoints", "ClosePalette" }) do
+	for _, name in ipairs({ "StopCamera", "StopPlayersHub", "StopBring", "StopMacro", "StopCurrentEmote", "StopEsp", "StopItemEsp", "StopWorld", "StopMusic", "ReleaseBgSaturation", "StopCombat", "StopBgFx", "StopShaderFx", "StopFakeLag", "StopWaypoints", "ClosePalette" }) do
 		local cleanup = Lib[name]
 		if cleanup then pcall(cleanup) end
 	end
@@ -34526,7 +40286,11 @@ function Lib.Unload()
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if hum then
 		if Refs.OrigHum == hum then
-			hum.WalkSpeed, hum.UseJumpPower, hum.JumpPower = Refs.OrigWS, Refs.OrigUJP, Refs.OrigJP
+			if State.WalkSpeedTouched then hum.WalkSpeed = Refs.OrigWS > 0 and Refs.OrigWS or 16 end
+			if State.JumpPowerTouched then
+				hum.UseJumpPower = Refs.OrigUJP
+				if Refs.OrigUJP then hum.JumpPower = Refs.OrigJP > 0 and Refs.OrigJP or 50 end
+			end
 		end
 		App.Camera.CameraSubject = hum
 	end
@@ -34535,7 +40299,7 @@ function Lib.Unload()
 	for _, connection in ipairs(Lib.Conns) do connection:Disconnect() end
 	table.clear(Lib.Conns)
 	ClickSound:Destroy()
-	task.delay(0.3, pcall, Lib.ReleaseCharacter, wasFlying)
+	for _, delay in ipairs({ 0.3, 1, 2.5 }) do task.delay(delay, pcall, Lib.ReleaseCharacter, wasFlying) end
 end
 
 do
@@ -35502,7 +41266,7 @@ do
 		end
 	end
 
-	Lib.SetSHSnow(State.CustomTheme ~= nil and State.CustomTheme.Winter == true)
+	Lib.SetSHSnow(State.CustomTheme ~= nil and (State.CustomTheme.Winter == true or State.CustomTheme.Decor == "silent" or State.CustomTheme.Decor == "christmas"))
 
 	local saved = {}
 	UI.SHToggleButton = classic
