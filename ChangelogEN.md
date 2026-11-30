@@ -4,7 +4,47 @@
 
 ## Changelog
 
-version V3.9
+Version V4.0
+			
+				"Adding Players Hub: a new Players tab in Features that gathers everything about other players in one place, including everything that used to be spread across Stalk, Fling and Bring.",
+				"The player list shows everyone in the server with an avatar, ping, equipped tool and tags, has a search field and keeps blacklisted and watched players at the top.",
+				"Selecting a player opens their card: a large avatar, display name, username, user ID, ping, account age and the list of their tools.",
+				"Adding Spectate: view the world through the selected player's camera and switch to another player instantly by choosing them in the list.",
+				"Follow replaces Stalk: it keeps you at an adjustable offset from the selected player and no longer takes over the camera, so it can be combined with Spectate.",
+				"Fling and Bring Parts moved from Funny into Players Hub and now act on the selected player, and Teleport To Player was added next to them.",
+				"Adding notes for every player: they are saved to a file, shown as a tag in the list and restored when the player joins again.",
+				"Adding the blacklist and the watchlist: mark players from their card or add them by username even when they are offline, and manage everyone in the Saved Players list.",
+				"Adding alerts: join and leave notifications with the player's avatar for watched players, a separate warning for blacklisted players, a notice if one is already in the server and an optional mode for everyone.",
+				"Notes, blacklist, watchlist and alert settings are saved to SeptusHub/PlayersHub.json.",
+				"Roblox does not give the client the ping of other players, so it is read from the game when the game shares it and shows N/A otherwise; tools from a backpack are listed only when the game makes them visible.",
+				"Removed the Stalk Mode, Fling Target and Bring Parts groups from Funny.",
+				"Adding the Camera tab in Features with Freecam: fly the camera with WASD, Q and E, hold the right mouse button to look, use Shift to speed up and Z and X to zoom, with adjustable speed, sensitivity, smoothness, FOV and roll and on-screen controls on mobile.",
+				"Adding camera paths: save keyframes from the current view, edit their timing, scrub the timeline to preview, and play them along a smooth spline with Smooth, Linear or Keyframes easing, looping and a route preview in the world.",
+				"Adding Cinematic Mode for recording video: it hides the hub, the Roblox interface, the game's own interface, player names and the cursor, adds letterbox bars, a start countdown, optional auto-play of the path and an exit key you can change.",
+				"Camera paths can be saved by name and loaded later; paths and camera settings are stored in SeptusHub/CameraPaths.json.",
+				"The Command Palette is now a Command Bar: press ; or Ctrl + K and type commands such as ;tp name, ;rejoin, ;fly 80, ;speed 100, ;spectate name, ;toggle feature and ;path play, with live suggestions and Tab completion.",
+				"Adding custom aliases: ;alias name command creates your own command, commands can be chained with &&, and aliases can be managed in QoL and are saved to SeptusHub/Commands.json.",
+				"Redesigned the Movement tab into a single character control panel: a live speed card with a speed graph, a speed bar, your current state and your walk, jump and fly values, then a large Fly card that glows while you fly and grouped cards for walking, ghost modes and Fake Lag.",
+				"Noclip and Invisibility moved from Misc into Movement, Fake Lag moved there from Funny and the empty Funny tab was removed; the rest of Misc is now called Session.",
+				"Every Movement function got a mini-icon that lights up when it is on, and the Fly toggle became a large card with a bigger switch.",
+				"Redesigned the Protect tab: a protection card with a shield that lights up, a status (Unprotected, Partial or Fortified), an Enable all button, five quick switches for every protection and a live velocity bar that turns red when it gets close to the Anti Fling limit.",
+				"Protect now counts how many times each protection stepped in, and its functions are grouped into Physics and Control cards that glow while something in them is on, with a mini-icon on every function.",
+				"Adding Preview for emotes: a Preview button on every emote and animation pack card opens a window with your avatar playing it on a loop, can be rotated by dragging and has a Play button to run it on your character; animation packs get buttons to switch between idle, walk, run and other animations.",
+				"Fixed the accessory Try on window failing with an avatar loading error: if the current character cannot be copied, the preview now builds the avatar from your Roblox outfit.",
+				"Adding the New Year Magic shader: a deep blue winter night with soft fog, glowing bloom, falling snow around the camera, drifting glints, a twinkling garland across the top of the screen and occasional fireworks, with settings for the amount of snow, the garland and the fireworks.",
+				"Reworked Complete Suspension in Fake Lag: others now see your character running in place with a running animation while you really move, it follows your current WalkSpeed so sprinting on Shift no longer breaks it, and it stays on until you turn it off.",
+				"Adding Complete Suspension settings: movement speed, running animation, wall collision, jumping and Auto Release that briefly shows your real position to others.",
+				"Adding Usual Lag settings: Fixed, Random and Burst modes, how often it freezes, how long each freeze lasts, how many freezes come in a burst, the gap between them and an option to keep moving while frozen.",
+				"Adding the Slow Crawl style to Complete Suspension: others see your character running very slowly forward, as if the connection is weak or the game is lagging, while you really move at full speed; the old run in place mode stays as the In Place style, and Crawl Speed, Crawl Update, Crawl Send Time and Max Lag Distance can be adjusted.",
+				"Adding safe points to Waypoints in Features > Teleport: mark any point as Safe or save a new one with the Save Safe Waypoint bind, and Anti Void returns you to the nearest safe point instead of your last position; a point in the list also teleports you when you click its name.",
+				"Complete Suspension now shows you a translucent copy of your character exactly where and how other players see it; it can be turned off with Show Fake Copy in its settings.",
+				"Adding Favorites: every function in Features now has a star, and starred functions appear in the new Favorites tab at the top with quick switches, a search field and their binds; favorites are saved to SeptusHub_Favorites.json.",
+				"Fixing scrolling and card sizes on the mobile version: every page, list and the What's New and Update Log cards now take the menu scale into account, so all features, servers, configs and release notes can be reached.",
+				"Reworked the Advent Calendar: every claimed reward is now kept forever in its own section, with themes and colours in Settings > Appearance > Theme and badges, profile frames, avatar frames and cursor effects in Home > Account > Profile Decorations, so there is no need to switch back and forth to apply them.",
+				"The six Advent themes are now full themes with their own decorations: a starry night with an aurora and snowy hills for Silent Night, candy stripes and spinning lollipops for Candy Cane, a pine garland and trees for Evergreen, icing, gumdrops and a gingerbread man for Gingerbread, swaying ornaments and warm bokeh for Christmas Eve, and streamers, confetti, sparkles and rising bubbles for New Year Gold.",
+				"Fixed the card highlight in Home > Account on hover: the outline was cut off on the outer edges of the cards and the same happened with the Profile Decorations card and the frames around your profile card and avatar."
+
+Version V3.9
 			
 				"Completely redesigned UI Studio in the style of the current interface: segmented tabs Gallery, Style, Window, Background, Effects and Presets with a sliding highlight and slide and fade page transitions.",
 				"The Gallery is now a carousel: swipe, drag, use the arrows or the dots and every look appears in the live preview instantly. Each card is a mini copy of the interface that shows the colors, corner radius and gradient.",
@@ -34,7 +74,7 @@ Version V3.8.1
 	"Fixed ESP slowly eating memory: target data and pool counters are reused every frame instead of being recreated.",
 	"Adding snowfall and a snow cap to the SH button in the Winter theme, in both Classic and Dynamic Island styles."
 
-version V3.8
+Version V3.8
 
 	"Redesigned Appearance > Background: backgrounds are now a tile gallery with None, your saved backgrounds and an Add tile; pressing Add smoothly reveals the field for an Asset ID or link right below the tiles.",
 	"Hover a background tile to see its Asset ID or URL, hover it and press the red cross to remove it. Pressing Use applies the background and saves it as a tile.",
@@ -55,7 +95,7 @@ version V3.8
 	"Accessories now load with skeleton placeholders, a page switcher, a Retry button and search suggestions, just like the Emotes section.",
 	"Fixed the Try on window staying on the screen when the menu was minimized or closed, and the Saved tab not updating when an accessory was removed from it."
 
-version V3.7.1
+Version V3.7.1
 			
 	"Fixed the Developer Console and Remote Spy windows changing their transparency with Panel Transparency and their settings text being hard to read.",
 	"Fixed the cursor flying to the top left corner and becoming unusable when Mouse Aim is enabled.",
@@ -66,7 +106,7 @@ version V3.7.1
 	"Adding Panel Transparency support to the Copy, Go, Save Here, Back and Clear buttons in Teleport.",
 	"Adding Panel Transparency support to server cards and their Join and Copy ID buttons in Server List."
 
-version V3.7
+Version V3.7
 			
 	"Adding a version check via GitHub: the hub compares your version with the latest release and tells you when an update is available.",
 	"Adding the update status to the Update Log and the welcome screen with a manual Check for Updates button.",
@@ -146,7 +186,7 @@ Version V3.6
 	"Adding Collections to Scripts and Emotes: create folders and save scripts or emotes into them.",
 	"Adding the robloxscripts.com service to Scripts."
 
-version = V3.5
+Version = V3.5
 			
 	"Adding flexible ESP settings [colors, gradients, and much more].",
 	"Adding a color change feature to the Cyberpunk shader.",
@@ -167,7 +207,7 @@ version = V3.5
 	"The theme editor now shows a preview of the theme before saving it.",
     "Adding saving configs for a specific place, the saved list shows the place where each config was saved."
 
-version V3.4.1
+Version V3.4.1
 			
 	"Correcting the display of images in the script.",
 	"A small visual update of the image upload.",
@@ -178,7 +218,7 @@ version V3.4.1
 	"Fixed the hub GUI and its sounds being visible to the game inside PlayerGui and SoundService.",
 	"Added support for the official Rscripts v1 API and its sorting options."
 
-version V3.4
+Version V3.4
 			
 	"Visual change to certain objects.",
 	"Changing the settings icons and the Features icon.",
