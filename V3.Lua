@@ -228,8 +228,8 @@ local Refs = App.Refs
 
 Lib.Conns = {}
 Lib.Version = {
-	Current = "4.0.1",
-	Display = "V4.0.1",
+	Current = "4.0.2",
+	Display = "V4.0.2",
 	Url = "https://raw.githubusercontent.com/CherryCalCor/Septus-HubRedesign/refs/heads/main/version.json",
 	Repo = "https://github.com/CherryCalCor/Septus-HubRedesign",
 	Status = "idle",
@@ -969,6 +969,76 @@ end
 do
 	local LANG_FILE = "SeptusHub_Language.txt"
 	local Dict = {
+		["New Year Hat"] = "Новогодняя шапка",
+		["Santa hat, tree, elf hat and antlers"] = "Шапка Деда Мороза, ёлка, колпак эльфа и рога",
+		["New Year Snow"] = "Новогодний снег",
+		["Snowfall around your character"] = "Снегопад вокруг персонажа",
+		["New Year Timer"] = "Новогодний таймер",
+		["Countdown above your head"] = "Обратный отсчёт над головой",
+		["New Year Fireworks"] = "Новогодний салют",
+		["Fireworks in the sky above you"] = "Салют в небе над вами",
+		["New Year Salute"] = "Запустить салют",
+		["Launches fireworks and a greeting right now"] = "Запускает салют и поздравление прямо сейчас",
+		["New Year Hat Settings"] = "Настройки новогодней шапки",
+		["New Year Snow Settings"] = "Настройки новогоднего снега",
+		["New Year Timer Settings"] = "Настройки новогоднего таймера",
+		["New Year Fireworks Settings"] = "Настройки новогоднего салюта",
+		["Look"] = "Внешний вид",
+		["Decorations"] = "Украшения",
+		["New Year Hat Style"] = "Тип шапки",
+		["Santa Hat"] = "Шапка Деда Мороза",
+		["Christmas Tree"] = "Ёлка",
+		["Elf Hat"] = "Колпак эльфа",
+		["Reindeer Antlers"] = "Рога оленя",
+		["New Year Hat Size"] = "Размер шапки",
+		["New Year Hat Up Down"] = "Шапка: вверх / вниз",
+		["New Year Hat Back Forward"] = "Шапка: назад / вперёд",
+		["New Year Hat Tilt"] = "Наклон шапки",
+		["Tilts the hat"] = "Наклоняет шапку",
+		["New Year Hat Rotation"] = "Поворот шапки",
+		["New Year Hat Hide Distance"] = "Дистанция скрытия шапки",
+		["New Year Garland"] = "Гирлянда",
+		["Blinking lights on the hat"] = "Мигающие огни на шапке",
+		["New Year Garland Speed"] = "Скорость гирлянды",
+		["Blinking speed"] = "Скорость мигания",
+		["New Year Sparkles"] = "Блёстки",
+		["Sparkles around the hat"] = "Блёстки вокруг шапки",
+		["New Year Glow"] = "Свечение шапки",
+		["Soft light from the hat"] = "Мягкий свет от шапки",
+		["New Year Physics"] = "Физика шапки",
+		["Pompom, bells and tips swing when you move"] = "Помпон, бубенчики и кончики качаются при движении",
+		["New Year Rainbow Hat"] = "Радужная шапка",
+		["Animated rainbow colors"] = "Анимированные радужные цвета",
+		["New Year Custom Color"] = "Свой цвет шапки",
+		["Uses your own hat color"] = "Использует выбранный вами цвет шапки",
+		["New Year Hat Color"] = "Цвет шапки",
+		["New Year Snow Amount"] = "Количество снега",
+		["Snowflakes per second"] = "Снежинок в секунду",
+		["New Year Snow Area"] = "Область снегопада",
+		["Width of the snowfall"] = "Ширина снегопада",
+		["New Year Snow Height"] = "Высота снегопада",
+		["Spawn height above you"] = "Высота появления над вами",
+		["New Year Snow Speed"] = "Скорость снега",
+		["Falling speed"] = "Скорость падения",
+		["New Year Snow Size"] = "Размер снежинок",
+		["Snowflake size"] = "Размер снежинки",
+		["New Year Snow Color"] = "Цвет снега",
+		["New Year Timer Height"] = "Высота таймера",
+		["Height above the head"] = "Высота над головой",
+		["New Year Timer Size"] = "Размер таймера",
+		["Text size"] = "Размер текста",
+		["New Year Timer Color"] = "Цвет таймера",
+		["New Year Fireworks Interval"] = "Интервал салюта",
+		["Seconds between launches"] = "Секунд между запусками",
+		["New Year Fireworks Height"] = "Высота салюта",
+		["How high they explode"] = "Как высоко взрываются",
+		["New Year Fireworks Size"] = "Размер салюта",
+		["Size of the explosion"] = "Размер взрыва",
+		["New Year Fireworks Greeting"] = "Поздравление при салюте",
+		["Shows a greeting above you"] = "Показывает поздравление над вами",
+		["Adding New Year models to Features > Visuals > Models: New Year Hat with four styles (Santa Hat, Christmas Tree, Elf Hat and Reindeer Antlers), a blinking garland, sparkles and glow, a pompom, bells and tips that swing when you move, rainbow and custom colors, and settings for size, height, depth, tilt and rotation."] = "Добавлены новогодние модели в Features > Visuals > Models: Новогодняя шапка в четырёх стилях (шапка Деда Мороза, ёлка, колпак эльфа и рога оленя), мигающая гирлянда, блёстки и свечение, помпон, бубенчики и кончики, которые качаются при движении, радужный и свой цвет, а также настройки размера, высоты, глубины, наклона и поворота.",
+		["Adding New Year Snow, New Year Timer and New Year Fireworks next to the hat, plus a New Year Salute button that launches fireworks with a greeting; the snowfall now stays upright while you move and the timer follows the language of the hub."] = "Добавлены Новогодний снег, Новогодний таймер и Новогодний салют рядом с шапкой, а также кнопка запуска салюта с поздравлением; снегопад теперь не наклоняется при движении, а таймер следует языку хаба.",
+		["The New Year models use fewer parts, keep their data in tables and run on a single update loop that works only while a New Year function is on; the hat hides itself in first person and is removed together with your character."] = "Новогодние модели используют меньше деталей, хранят данные в таблицах и работают на одном цикле обновления, который активен только пока включена новогодняя функция; шапка скрывается от первого лица и удаляется вместе с персонажем.",
 		["Window"] = "Окно",
 		["Interface"] = "Интерфейс",
 		["Navigation & Layout"] = "Навигация и макет",
@@ -7746,7 +7816,15 @@ end
 function Lib.BuildUpdateLog(view)
 	local releases = {
 		{
-			version = "V4.0.1", date = "Dec 1", latest = true,
+			version = "V4.0.2", date = "Dec 1", latest = true,
+			notes = {
+				"Adding New Year models to Features > Visuals > Models: New Year Hat with four styles (Santa Hat, Christmas Tree, Elf Hat and Reindeer Antlers), a blinking garland, sparkles and glow, a pompom, bells and tips that swing when you move, rainbow and custom colors, and settings for size, height, depth, tilt and rotation.",
+				"Adding New Year Snow, New Year Timer and New Year Fireworks next to the hat, plus a New Year Salute button that launches fireworks with a greeting; the snowfall now stays upright while you move and the timer follows the language of the hub.",
+				"The New Year models use fewer parts, keep their data in tables and run on a single update loop that works only while a New Year function is on; the hat hides itself in first person and is removed together with your character."
+			}
+		},
+		{
+			version = "V4.0.1", date = "Dec 1",
 			notes = {
 				"Reworked the Silent Night theme: a layered aurora, twinkling stars and sparkles, a glowing moon, snowy mountains and hills, spruces with lights and a star, a cosy cabin with warm windows and chimney smoke, and snowfall in several depths.",
 				"Fixed the menu becoming blurry and pixelated on large and wide monitors such as 2560x1440: the menu is no longer upscaled by Auto Resolution Detection, so text and cards stay sharp."
@@ -21629,6 +21707,10 @@ Lib.VisIconData = {
 	["Face Mask"] = { { "o", 2, 5, 12, 6, 3 }, { "d", 5, 8, 2 }, { "d", 11, 8, 2 } },
 	["Halo"] = { { "o", 2, 2, 12, 5, 3 }, { "d", 8, 11, 5 } },
 	["Orbit"] = { { "o", 1, 5, 14, 6, 3 }, { "d", 8, 8, 4 }, { "d", 13, 8, 3 } },
+	["New Year Hat"] = { { "l", 8, 3, 3, 12 }, { "l", 8, 3, 13, 12 }, { "l", 2, 13, 14, 13 }, { "d", 8, 3, 3 } },
+	["New Year Snow"] = { { "l", 8, 2, 8, 14 }, { "l", 2, 8, 14, 8 }, { "l", 3.5, 3.5, 12.5, 12.5 }, { "l", 12.5, 3.5, 3.5, 12.5 } },
+	["New Year Timer"] = { { "c", 8, 9, 11 }, { "l", 8, 9, 8, 6 }, { "l", 8, 9, 10, 10 }, { "l", 6, 2, 10, 2 } },
+	["New Year Fireworks"] = { { "d", 8, 8, 3 }, { "l", 8, 2, 8, 5 }, { "l", 8, 11, 8, 14 }, { "l", 2, 8, 5, 8 }, { "l", 11, 8, 14, 8 }, { "l", 3.5, 3.5, 5.5, 5.5 }, { "l", 12.5, 3.5, 10.5, 5.5 }, { "l", 3.5, 12.5, 5.5, 10.5 }, { "l", 12.5, 12.5, 10.5, 10.5 } },
 	["Custom Crosshair"] = { { "l", 8, 2, 8, 6 }, { "l", 8, 10, 8, 14 }, { "l", 2, 8, 6, 8 }, { "l", 10, 8, 14, 8 } },
 	["Custom Mouse"] = { { "l", 4, 2, 4, 13 }, { "l", 4, 2, 12, 10 }, { "l", 4, 13, 7, 10 }, { "l", 7, 10, 12, 10 } },
 	["No Fog"] = { { "l", 2, 5, 14, 5 }, { "l", 2, 8, 11, 8 }, { "l", 5, 11, 14, 11 } },
@@ -23226,10 +23308,864 @@ function Lib.CreateEspPreviews(cfg)
 	return api
 end
 
+function Lib.CreateNewYearCore()
+	local Run, Workspace, Tween = Services.Run, Services.Workspace, Services.Tween
+	local Debris = game:GetService("Debris")
+	local player = App.Player
+	local Ball, Cyl = Enum.PartType.Ball, Enum.PartType.Cylinder
+	local Fabric, Neon, Metal, Plastic, SnowMat = Enum.Material.Fabric, Enum.Material.Neon, Enum.Material.Metal, Enum.Material.SmoothPlastic, Enum.Material.Snow
+	local WHITE, GREEN, BERRY, GOLD = Color3.fromRGB(248, 248, 252), Color3.fromRGB(34, 120, 52), Color3.fromRGB(200, 20, 30), Color3.fromRGB(255, 196, 45)
+	local STAR, DARK = Color3.fromRGB(255, 222, 90), Color3.fromRGB(70, 45, 10)
+	local BULBS = {
+		Color3.fromRGB(255, 40, 40), Color3.fromRGB(255, 150, 30), Color3.fromRGB(255, 230, 60), Color3.fromRGB(60, 255, 90),
+		Color3.fromRGB(60, 230, 255), Color3.fromRGB(70, 100, 255), Color3.fromRGB(255, 70, 220)
+	}
+	local ORNAMENTS = { Color3.fromRGB(220, 30, 50), GOLD, Color3.fromRGB(40, 110, 230), Color3.fromRGB(160, 60, 220) }
+	local FWC = {
+		{ Color3.fromRGB(255, 60, 60), Color3.fromRGB(255, 200, 60) },
+		{ Color3.fromRGB(60, 220, 255), Color3.fromRGB(80, 90, 255) },
+		{ Color3.fromRGB(255, 80, 220), Color3.fromRGB(170, 80, 255) },
+		{ Color3.fromRGB(80, 255, 120), Color3.fromRGB(240, 255, 90) },
+		{ Color3.fromRGB(255, 215, 90), Color3.fromRGB(255, 255, 255) },
+		{ Color3.fromRGB(255, 70, 70), Color3.fromRGB(70, 220, 110) }
+	}
+	local PH_EN = { "Ho-ho-ho!", "Happy New Year!", "Merry Christmas!", "Snow and presents!", "Cheers to the new year!" }
+	local PH_RU = { "Хо-хо-хо!", "С Новым годом!", "Ёлочка, гори!", "Снега и подарков!", "С Новым счастьем!" }
+
+	local cfg = {
+		Hat = {
+			Enabled = false, Style = "Santa Hat", Scale = 1, Height = 0, Forward = 0, Tilt = 0, Yaw = 0, HideDist = 2,
+			Sway = true, Sparkles = true, Glow = true, Garland = true, GarlandSpeed = 3,
+			Rainbow = false, Custom = false, Color = Color3.fromRGB(214, 28, 44)
+		},
+		Snow = { Enabled = false, Amount = 120, Area = 22, Height = 12, Speed = 6, Size = 0.18, Color = Color3.fromRGB(248, 248, 252) },
+		Timer = { Enabled = false, Height = 3, Size = 18, Color = Color3.fromRGB(248, 248, 252) },
+		Fireworks = { Enabled = false, Interval = 3.5, Height = 26, Size = 100, Greeting = false }
+	}
+	local H, SN, TM, FW = cfg.Hat, cfg.Snow, cfg.Timer, cfg.Fireworks
+
+	local ctx, snow, tm, conn
+	local last, fwAcc, pend, pendAt = 0, 0, nil, 0
+	local rockets = setmetatable({}, { __mode = "k" })
+	local STYLES = {}
+
+	local function holder()
+		return Workspace.CurrentCamera or Workspace
+	end
+
+	local function rnd(n)
+		return (math.sin(n * 12.9898) * 43758.5453) % 1
+	end
+
+	local function bezier(p0, p1, p2, t)
+		local u = 1 - t
+		return p0 * (u * u) + p1 * (2 * u * t) + p2 * (t * t)
+	end
+
+	local function perp(dir)
+		dir = dir.Unit
+		local helper = (math.abs(dir.Y) > 0.95) and Vector3.xAxis or Vector3.yAxis
+		local u = dir:Cross(helper).Unit
+		return u, dir:Cross(u)
+	end
+
+	local function alignX(pos, dir)
+		local x = dir.Unit
+		local u = perp(x)
+		return CFrame.fromMatrix(pos, x, u)
+	end
+
+	local function tintColor(c, shade)
+		shade = math.clamp(shade, 0, 1)
+		if H.Rainbow then
+			return Color3.fromHSV((os.clock() * 0.12 + shade * 0.15) % 1, 0.85, 0.95 - 0.35 * shade)
+		elseif H.Custom then
+			local h, s, v = H.Color:ToHSV()
+			return Color3.fromHSV(h, s, v * (1 - 0.45 * shade))
+		end
+		return c.tint1:Lerp(c.tint2, shade)
+	end
+
+	local function recolor(c)
+		local list = c.tints
+		for i = 1, #list do
+			local e = list[i]
+			e[1].Color = tintColor(c, e[2])
+		end
+	end
+
+	local function newCtx(head, def)
+		local mesh = head:FindFirstChildOfClass("SpecialMesh")
+		local k = mesh and mesh.Scale or Vector3.one
+		local width = math.min(head.Size.X * k.X, head.Size.Z * k.Z)
+		local model = Instance.new("Model")
+		local root = Instance.new("Part")
+		root.Size = Vector3.new(0.2, 0.2, 0.2)
+		root.Transparency = 1
+		root.CanCollide = false
+		root.CanQuery = false
+		root.CanTouch = false
+		root.CastShadow = false
+		root.Massless = true
+		root.Parent = model
+		local weld = Instance.new("Weld")
+		weld.Part0 = head
+		weld.Part1 = root
+		weld.Parent = root
+		local c = {
+			def = def, head = head, hrp = head.Parent and head.Parent:FindFirstChild("HumanoidRootPart"), model = model, root = root, rootWeld = weld,
+			tints = {}, bulbs = {}, bulbIdx = {}, sway = {}, swayPos = Vector3.zero, swayVel = Vector3.zero, garAcc = 0, tintAcc = 0,
+			tint1 = def.t1, tint2 = def.t2, top = head.Size.Y * k.Y / 2, lr = H.Rainbow, lc = H.Custom, lcol = H.Color
+		}
+		c.s = H.Scale * width / 1.25
+		c.R = 0.65 * c.s
+		c.topY = 2.3 * c.s
+		return c
+	end
+
+	local function applyOffset(c)
+		c.oH, c.oF, c.oT, c.oY = H.Height, H.Forward, H.Tilt, H.Yaw
+		c.rootWeld.C0 = CFrame.new(0, c.top - c.def.sink * c.s + H.Height, -H.Forward)
+			* CFrame.Angles(math.rad(c.def.tilt + H.Tilt), 0, 0)
+			* CFrame.Angles(0, math.rad(H.Yaw), 0)
+	end
+
+	local function add(c, p)
+		local part = Instance.new("Part")
+		part.Shape = p.Shape or Enum.PartType.Block
+		part.Size = p.Size
+		part.Material = p.Material or Fabric
+		part.Reflectance = p.Reflectance or 0
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Massless = true
+		if p.Shade then
+			part.Color = tintColor(c, p.Shade)
+			c.tints[#c.tints + 1] = { part, p.Shade }
+		else
+			part.Color = p.Color or WHITE
+		end
+		if p.Mesh then
+			local m = Instance.new("SpecialMesh")
+			m.MeshType = p.Mesh
+			m.Parent = part
+		end
+		local w = Instance.new("Weld")
+		w.Part0 = p.Parent or c.root
+		w.Part1 = part
+		w.C0 = p.CFrame
+		w.Parent = part
+		part.Parent = c.model
+		if p.Sway then c.sway[#c.sway + 1] = { w, p.CFrame, p.Sway } end
+		return part, w
+	end
+
+	local function ball(c, d, color, pos, x)
+		d = math.max(0.05, d)
+		local p = { Shape = Ball, Size = Vector3.new(d, d, d), Color = color, CFrame = CFrame.new(pos) }
+		if x then
+			for k, v in pairs(x) do p[k] = v end
+		end
+		return (add(c, p))
+	end
+
+	local function limb(c, a, b, th, x)
+		local d = b - a
+		local p = { Shape = Cyl, Size = Vector3.new(d.Magnitude + 0.05 * c.s, th, th), CFrame = alignX((a + b) / 2, d) }
+		if x then
+			for k, v in pairs(x) do p[k] = v end
+		end
+		return (add(c, p))
+	end
+
+	local function bulb(c, pos, sway)
+		local d = 0.15 * c.s
+		local b = add(c, { Shape = Ball, Size = Vector3.new(d, d, d), Color = BULBS[1], Material = Neon, CFrame = CFrame.new(pos), Sway = sway })
+		c.bulbs[#c.bulbs + 1] = b
+	end
+
+	local function sparkles(c, part, lightColor)
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Rate = 8
+		e.Lifetime = NumberRange.new(0.8, 1.6)
+		e.Speed = NumberRange.new(0.3, 1)
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3 * c.s), NumberSequenceKeypoint.new(1, 0) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+		e.LightEmission = 1
+		e.Color = ColorSequence.new(Color3.fromRGB(255, 232, 160))
+		e.Rotation = NumberRange.new(0, 360)
+		e.RotSpeed = NumberRange.new(-60, 60)
+		e.Acceleration = Vector3.new(0, -0.5, 0)
+		e.Enabled = H.Sparkles
+		e.Parent = part
+		local l = Instance.new("PointLight")
+		l.Color = lightColor
+		l.Brightness = 1.2
+		l.Range = 8
+		l.Enabled = H.Glow
+		l.Parent = part
+		c.emitter, c.light = e, l
+	end
+
+	local function cone(P0, P1, P2, R0, s, from)
+		local function curve(t) return bezier(P0, P1, P2, t) end
+		local function tan(t) return (P1 - P0) * (2 * (1 - t)) + (P2 - P1) * (2 * t) end
+		local function rdAt(t) return R0 * (1 - t) ^ 0.85 + 0.09 * s end
+		local function sw(t)
+			if t <= from then return nil end
+			return ((t - from) / (1 - from)) ^ 2
+		end
+		return curve, tan, rdAt, sw
+	end
+
+	local function coneBody(c, curve, tan, rdAt, sw, seg, rings, bulbCount, turns, t0, span)
+		local s = c.s
+		for i = 0, seg - 1 do
+			local ta, tb = i / seg, (i + 1) / seg
+			local a, b = curve(ta), curve(tb)
+			local tm2 = (ta + tb) / 2
+			local r = rdAt(tm2)
+			add(c, { Shape = Cyl, Size = Vector3.new((b - a).Magnitude + 0.08 * s, 2 * r, 2 * r), Shade = tm2, CFrame = alignX((a + b) / 2, b - a), Sway = sw(tm2) })
+		end
+		for _, t in ipairs(rings) do
+			local r = rdAt(t) * 1.07
+			add(c, { Shape = Cyl, Size = Vector3.new(0.07 * s, 2 * r, 2 * r), Shade = math.min(1, t + 0.35), CFrame = alignX(curve(t), tan(t)), Sway = sw(t) })
+		end
+		for i = 0, bulbCount - 1 do
+			local f = i / (bulbCount - 1)
+			local t = t0 + f * span
+			local u, v = perp(tan(t))
+			local ang = f * turns * math.pi * 2
+			bulb(c, curve(t) + (u * math.cos(ang) + v * math.sin(ang)) * rdAt(t) * 1.07, sw(t))
+		end
+	end
+
+	local function buildSanta(c)
+		local s, R = c.s, c.R
+		add(c, { Shape = Cyl, Size = Vector3.new(0.44 * s, 2 * R * 0.98, 2 * R * 0.98), Color = WHITE, CFrame = CFrame.new(0, 0.04 * s, 0) * CFrame.Angles(0, 0, math.rad(90)) })
+		local N = 18
+		for ri = 1, 2 do
+			local y0 = (ri == 1) and -0.08 or 0.14
+			local dd = (ri == 1) and 0.5 or 0.44
+			for i = 0, N - 1 do
+				local a = (i + (ri - 1) * 0.5) / N * math.pi * 2
+				local d = dd * s * (0.85 + 0.3 * rnd(i * 7 + ri * 31))
+				local rr = R * 1.03 * (0.97 + 0.06 * rnd(i * 3 + ri * 11))
+				ball(c, d, WHITE, Vector3.new(math.cos(a) * rr, y0 * s + (rnd(i + ri * 5) - 0.5) * 0.05 * s, math.sin(a) * rr))
+			end
+		end
+		local Ht = 3.0 * s
+		local P2 = Vector3.new(0.35 * s, Ht * 0.55, 1.9 * s)
+		local curve, tan, rdAt, sw = cone(Vector3.new(0, 0.1 * s, 0), Vector3.new(0, Ht * 1.05, 0), P2, R * 1.02, s, 0.35)
+		coneBody(c, curve, tan, rdAt, sw, 16, { 0.2, 0.42, 0.64 }, 24, 3.2, 0.1, 0.72)
+		for i = 1, 5 do
+			local t = 0.1 + rnd(i * 5) * 0.55
+			local ang = rnd(i * 9 + 3) * math.pi * 2
+			local u, v = perp(tan(t))
+			ball(c, 0.1 * s * (0.8 + 0.6 * rnd(i)), WHITE, curve(t) + (u * math.cos(ang) + v * math.sin(ang)) * rdAt(t), { Material = SnowMat, Sway = sw(t) })
+		end
+		local pom = ball(c, 0.62 * s, WHITE, P2, { Sway = 1.05 })
+		for i = 1, 8 do
+			local y = 1 - (i - 1) / 7 * 2
+			local rr = math.sqrt(math.max(0, 1 - y * y))
+			local th = i * 2.399963
+			ball(c, 0.32 * s, WHITE, P2 + Vector3.new(math.cos(th) * rr, y, math.sin(th) * rr) * 0.24 * s, { Sway = 1.05 })
+		end
+		local bellPos = P2 + Vector3.new(0.12 * s, -0.36 * s, 0.12 * s)
+		ball(c, 0.09 * s, GOLD, P2 + Vector3.new(0.07 * s, -0.22 * s, 0.07 * s), { Material = Metal, Sway = 1.1 })
+		ball(c, 0.28 * s, GOLD, bellPos, { Material = Metal, Reflectance = 0.3, Sway = 1.3 })
+		add(c, { Size = Vector3.new(0.2 * s, 0.03 * s, 0.03 * s), Color = DARK, Material = Plastic, CFrame = CFrame.new(bellPos + Vector3.new(0, -0.05 * s, -0.125 * s)), Sway = 1.3 })
+		local a = math.rad(-125)
+		local radial = Vector3.new(math.cos(a), 0, math.sin(a))
+		local tang = Vector3.new(-math.sin(a), 0, math.cos(a))
+		local hp = radial * (R + 0.12 * s) + Vector3.new(0, 0.2 * s, 0)
+		for _, side in ipairs({ -1, 0, 1 }) do
+			local len = (side == 0) and 0.55 or 0.45
+			add(c, { Size = Vector3.new(0.2 * s, 0.05 * s, len * s), Color = GREEN, Material = Plastic, Mesh = Enum.MeshType.Sphere, CFrame = CFrame.lookAt(hp, hp + radial) * CFrame.Angles(0, 0.6 * side, 0) * CFrame.new(0, 0, -len / 2 * s) })
+		end
+		for k = -1, 1 do
+			ball(c, 0.15 * s, BERRY, hp + radial * 0.06 * s + tang * (k * 0.13 * s) + Vector3.new(0, ((k == 0) and 0.1 or 0.05) * s, 0), { Material = Plastic })
+		end
+		sparkles(c, pom, Color3.fromRGB(255, 210, 170))
+		c.topY = 2.3 * s
+	end
+
+	local function buildElf(c)
+		local s, R = c.s, c.R
+		local Ht = 2.7 * s
+		local P2 = Vector3.new(0, Ht * 0.78, 1.5 * s)
+		local curve, tan, rdAt, sw = cone(Vector3.new(0, 0.08 * s, 0), Vector3.new(0, Ht, 0), P2, R * 1.02, s, 0.4)
+		coneBody(c, curve, tan, rdAt, sw, 15, { 0.3, 0.55 }, 18, 3, 0.12, 0.7)
+		for i = 0, 15 do
+			local a = i / 16 * math.pi * 2
+			local radial = Vector3.new(math.cos(a), 0, math.sin(a))
+			local pos = radial * R * 1.04
+			add(c, { Size = Vector3.new(0.3 * s, 0.3 * s, 0.14 * s), Color = (i % 2 == 0) and BERRY or WHITE, CFrame = CFrame.lookAt(pos, pos + radial) })
+		end
+		add(c, { Shape = Cyl, Size = Vector3.new(0.05 * s, 2 * R * 1.07, 2 * R * 1.07), Color = GOLD, Material = Metal, Reflectance = 0.25, CFrame = CFrame.new(0, 0.2 * s, 0) * CFrame.Angles(0, 0, math.rad(90)) })
+		for i = 1, 4 do
+			local t = 0.12 + rnd(i * 4) * 0.5
+			local ang = rnd(i * 6 + 1) * math.pi * 2
+			local u, v = perp(tan(t))
+			ball(c, 0.1 * s, WHITE, curve(t) + (u * math.cos(ang) + v * math.sin(ang)) * rdAt(t), { Material = SnowMat, Sway = sw(t) })
+		end
+		local bell = ball(c, 0.32 * s, GOLD, P2, { Material = Metal, Reflectance = 0.3, Sway = 1.25 })
+		ball(c, 0.1 * s, DARK, P2 + Vector3.new(0, -0.14 * s, -0.1 * s), { Material = Plastic, Sway = 1.25 })
+		sparkles(c, bell, Color3.fromRGB(255, 225, 140))
+		c.topY = Ht * 0.95
+	end
+
+	local function buildAntlers(c)
+		local s, R = c.s, c.R
+		add(c, { Shape = Cyl, Size = Vector3.new(0.12 * s, 2 * R * 1.02, 2 * R * 1.02), Shade = 0.85, Material = Plastic, CFrame = CFrame.new(0, -0.05 * s, 0) * CFrame.Angles(0, 0, math.rad(90)) })
+		local beam = { { 0.3, 0, 0.05 }, { 0.46, 0.55, 0.12 }, { 0.56, 1.05, 0.28 }, { 0.54, 1.5, 0.42 }, { 0.42, 1.9, 0.46 } }
+		local tines = { { 2, 0.82, 0.78, -0.02 }, { 3, 0.9, 1.34, 0.14 }, { 4, 0.76, 1.86, 0.3 } }
+		local host
+		for _, side in ipairs({ -1, 1 }) do
+			local pts = {}
+			for i, p in ipairs(beam) do pts[i] = Vector3.new(p[1] * side, p[2], p[3]) * s end
+			for i = 1, #pts - 1 do
+				local th = (0.17 - 0.025 * i) * s
+				limb(c, pts[i], pts[i + 1], th, { Shade = i / 5, Material = Plastic })
+				ball(c, th * 1.05, nil, pts[i + 1], { Shade = i / 5, Material = Plastic })
+				bulb(c, pts[i]:Lerp(pts[i + 1], 0.35) + Vector3.new(0, 0, -0.07 * s), nil)
+				bulb(c, pts[i]:Lerp(pts[i + 1], 0.7) + Vector3.new(0, 0, -0.07 * s), nil)
+			end
+			for _, t in ipairs(tines) do
+				local b = Vector3.new(t[2] * side, t[3], t[4]) * s
+				limb(c, pts[t[1]], b, 0.09 * s, { Shade = 0.6, Material = Plastic })
+				ball(c, 0.12 * s, STAR, b, { Material = Neon })
+			end
+			host = ball(c, 0.18 * s, STAR, pts[5], { Material = Neon })
+		end
+		sparkles(c, host, Color3.fromRGB(255, 225, 140))
+		c.topY = 2.1 * s
+	end
+
+	local function buildTree(c)
+		local s, R = c.s, c.R
+		local TIERS, step, th = 4, 0.52 * s, 0.7 * s
+		local baseR = R * 1.18
+		add(c, { Shape = Cyl, Size = Vector3.new(0.12 * s, 2 * baseR * 0.98, 2 * baseR * 0.98), Color = GOLD, Material = Metal, Reflectance = 0.25, CFrame = CFrame.new(0, -0.03 * s, 0) * CFrame.Angles(0, 0, math.rad(90)) })
+		local M, NB = 5, 10
+		for k = 1, TIERS do
+			local rb = baseR * (1 - 0.2 * (k - 1))
+			local y0 = (k - 1) * step
+			for j = 0, M - 1 do
+				local f = (j + 0.5) / M
+				local r = rb * (1 - 0.72 * f)
+				add(c, { Shape = Cyl, Size = Vector3.new(th / M + 0.06 * s, 2 * r, 2 * r), Shade = (1 - f) * 0.55 + (k - 1) * 0.1, CFrame = CFrame.new(0, y0 + f * th, 0) * CFrame.Angles(0, 0, math.rad(90)) })
+			end
+			for i = 0, NB - 1 do
+				local a = (i + (k % 2) * 0.5) / NB * math.pi * 2
+				local radial = Vector3.new(math.cos(a), 0, math.sin(a))
+				local pos = radial * rb * 0.92 + Vector3.new(0, y0 + 0.07 * s, 0)
+				local dir = (radial + Vector3.new(0, -0.5, 0)).Unit
+				add(c, { Size = Vector3.new(0.17 * s, 0.1 * s, 0.5 * s), Shade = 0.25 + (k - 1) * 0.1, Mesh = Enum.MeshType.Sphere, CFrame = CFrame.lookAt(pos, pos + dir) * CFrame.new(0, 0, -0.18 * s) })
+			end
+			for i = 1, 3 do
+				local a = rnd(i * 13 + k * 7) * math.pi * 2
+				ball(c, 0.2 * s * (0.8 + 0.4 * rnd(i + k)), WHITE, Vector3.new(math.cos(a) * rb, y0 + 0.04 * s, math.sin(a) * rb), { Material = SnowMat })
+			end
+			if k < TIERS then
+				local rr = rb * (1 - 0.72 * (0.2 / 0.7)) * 1.03
+				for i = 0, 2 do
+					local a = (i / 3 + k * 0.17) * math.pi * 2
+					ball(c, 0.22 * s, ORNAMENTS[(i + k) % #ORNAMENTS + 1], Vector3.new(math.cos(a) * rr, y0 + 0.2 * s, math.sin(a) * rr), { Material = Plastic, Reflectance = 0.25 })
+				end
+			end
+		end
+		local COUNT = 28
+		for i = 0, COUNT - 1 do
+			local f = i / (COUNT - 1)
+			local y = 0.1 * s + f * 2.0 * s
+			local er = baseR * math.max(0.12, 1 - 0.2 * y / step) + 0.03 * s
+			local ang = f * 3.4 * math.pi * 2
+			bulb(c, Vector3.new(math.cos(ang) * er, y, math.sin(ang) * er), nil)
+		end
+		local topY = (TIERS - 1) * step + th + 0.22 * s
+		local base = CFrame.new(0, topY, 0)
+		local starRoot, starWeld = add(c, { Size = Vector3.new(0.1, 0.1, 0.1), Color = STAR, CFrame = base })
+		starRoot.Transparency = 1
+		c.starWeld, c.starBase = starWeld, base
+		for i = 0, 4 do
+			local a = math.rad(i * 72)
+			local dir = Vector3.new(math.sin(a), math.cos(a), 0)
+			add(c, { Parent = starRoot, Size = Vector3.new(0.5 * s, 0.13 * s, 0.1 * s), Color = STAR, Material = Neon, Mesh = Enum.MeshType.Sphere, CFrame = alignX(dir * 0.2 * s, dir) })
+		end
+		for _, sgn in ipairs({ -1, 1 }) do
+			local dir = Vector3.new(0, 0, sgn)
+			add(c, { Parent = starRoot, Size = Vector3.new(0.34 * s, 0.1 * s, 0.1 * s), Color = STAR, Material = Neon, Mesh = Enum.MeshType.Sphere, CFrame = alignX(dir * 0.12 * s, dir) })
+		end
+		local center = ball(c, 0.24 * s, STAR, Vector3.zero, { Parent = starRoot, Material = Neon })
+		sparkles(c, center, Color3.fromRGB(255, 225, 140))
+		c.topY = topY + 0.4 * s
+	end
+
+	STYLES["Santa Hat"] = { build = buildSanta, tilt = 12, sink = 0.28, t1 = Color3.fromRGB(214, 28, 44), t2 = Color3.fromRGB(150, 10, 28) }
+	STYLES["Christmas Tree"] = { build = buildTree, tilt = 0, sink = 0.18, t1 = Color3.fromRGB(46, 160, 70), t2 = Color3.fromRGB(12, 76, 36) }
+	STYLES["Elf Hat"] = { build = buildElf, tilt = 8, sink = 0.22, t1 = Color3.fromRGB(52, 170, 78), t2 = Color3.fromRGB(14, 88, 44) }
+	STYLES["Reindeer Antlers"] = { build = buildAntlers, tilt = 0, sink = 0.06, t1 = Color3.fromRGB(132, 86, 50), t2 = Color3.fromRGB(78, 46, 26) }
+	local names = { "Santa Hat", "Christmas Tree", "Elf Hat", "Reindeer Antlers" }
+
+	local function removeHat()
+		if ctx then
+			pcall(ctx.model.Destroy, ctx.model)
+			ctx = nil
+		end
+		pend = nil
+	end
+
+	local function removeSnow()
+		if snow then
+			pcall(snow.part.Destroy, snow.part)
+			snow = nil
+		end
+	end
+
+	local function removeTimer()
+		if tm then
+			pcall(tm.gui.Destroy, tm.gui)
+			tm = nil
+		end
+	end
+
+	local function buildHat(head, sig)
+		removeHat()
+		local def = STYLES[H.Style] or STYLES["Santa Hat"]
+		local c = newCtx(head, def)
+		def.build(c)
+		c.sig = sig
+		applyOffset(c)
+		c.model.Parent = holder()
+		ctx = c
+	end
+
+	local function applySnow()
+		local s = snow
+		if s.ar ~= SN.Area or s.am ~= SN.Amount or s.hh ~= SN.Height or s.sp ~= SN.Speed or s.sz ~= SN.Size or s.col ~= SN.Color then
+			s.ar, s.am, s.hh, s.sp, s.sz, s.col = SN.Area, SN.Amount, SN.Height, SN.Speed, SN.Size, SN.Color
+			local e = s.emitter
+			local life = (SN.Height + 4) / SN.Speed
+			s.part.Size = Vector3.new(SN.Area, 0.2, SN.Area)
+			e.Rate = SN.Amount
+			e.Lifetime = NumberRange.new(life * 0.9, life * 1.1)
+			e.Speed = NumberRange.new(SN.Speed * 0.9, SN.Speed * 1.1)
+			e.Size = NumberSequence.new(SN.Size)
+			e.Color = ColorSequence.new(SN.Color)
+		end
+	end
+
+	local function buildSnow(hrp)
+		removeSnow()
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.Transparency = 1
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		e.Shape = Enum.ParticleEmitterShape.Box
+		e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+		e.EmissionDirection = Enum.NormalId.Bottom
+		e.SpreadAngle = Vector2.new(20, 20)
+		e.Transparency = NumberSequence.new(0.15)
+		e.LightEmission = 0.3
+		e.Rotation = NumberRange.new(0, 360)
+		e.Acceleration = Vector3.new(1.2, 0, 0.6)
+		e.Parent = p
+		p.CFrame = hrp.CFrame
+		p.Parent = holder()
+		snow = { part = p, emitter = e, hrp = hrp }
+		applySnow()
+	end
+
+	local function nyText()
+		local ru = State.Language == "Русский"
+		local now = os.time()
+		local d = os.date("*t", now)
+		if d.month == 1 and d.day == 1 then
+			return ru and "🎉 С Новым годом! 🎉" or "🎉 Happy New Year! 🎉"
+		end
+		local left = math.max(0, os.time({ year = d.year + 1, month = 1, day = 1, hour = 0, min = 0, sec = 0 }) - now)
+		return string.format("%s\n%dd %02d:%02d:%02d", ru and "🎄 До Нового года 🎄" or "🎄 New Year in 🎄", math.floor(left / 86400), math.floor(left % 86400 / 3600), math.floor(left % 3600 / 60), left % 60)
+	end
+
+	local function buildTimer(head)
+		removeTimer()
+		local gui = Instance.new("BillboardGui")
+		gui.Adornee = head
+		gui.AlwaysOnTop = true
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(1, 1)
+		label.Font = Enum.Font.GothamBold
+		label.TextStrokeColor3 = Color3.fromRGB(120, 10, 20)
+		label.TextStrokeTransparency = 0.3
+		label.Parent = gui
+		gui.Parent = holder()
+		tm = { gui = gui, label = label, head = head, at = -10 }
+	end
+
+	local function slowHat(now, head)
+		if not H.Enabled or not head then
+			if ctx then removeHat() end
+			return
+		end
+		local sig = string.format("%s|%.2f", H.Style, H.Scale)
+		if not ctx or ctx.head ~= head then
+			buildHat(head, sig)
+		elseif ctx.sig ~= sig then
+			if pend ~= sig then
+				pend, pendAt = sig, now
+			elseif now - pendAt >= 0.25 then
+				buildHat(head, sig)
+			end
+		else
+			pend = nil
+		end
+		local c = ctx
+		if not c then return end
+		if c.oH ~= H.Height or c.oF ~= H.Forward or c.oT ~= H.Tilt or c.oY ~= H.Yaw then applyOffset(c) end
+		if c.emitter and c.emitter.Enabled ~= H.Sparkles then c.emitter.Enabled = H.Sparkles end
+		if c.light and c.light.Enabled ~= H.Glow then c.light.Enabled = H.Glow end
+		if c.lr ~= H.Rainbow or c.lc ~= H.Custom or c.lcol ~= H.Color then
+			c.lr, c.lc, c.lcol = H.Rainbow, H.Custom, H.Color
+			recolor(c)
+		end
+		local cam = Workspace.CurrentCamera
+		local hide = H.HideDist > 0 and cam ~= nil and (cam.CFrame.Position - head.Position).Magnitude < H.HideDist
+		local want = (not hide) and holder() or nil
+		if c.model.Parent ~= want then c.model.Parent = want end
+		c.hidden = hide
+	end
+
+	local function slowSnow(hrp)
+		if SN.Enabled and hrp then
+			if not snow or snow.hrp ~= hrp then
+				buildSnow(hrp)
+			else
+				applySnow()
+			end
+		elseif snow then
+			removeSnow()
+		end
+	end
+
+	local function slowTimer(now, head)
+		if TM.Enabled and head then
+			if not tm or tm.head ~= head then buildTimer(head) end
+			local extra = (ctx and H.Enabled) and (ctx.topY + H.Height) or 0
+			tm.gui.StudsOffsetWorldSpace = Vector3.new(0, TM.Height + extra, 0)
+			tm.gui.Size = UDim2.fromOffset(TM.Size * 15, TM.Size * 3)
+			tm.label.TextSize = TM.Size
+			tm.label.TextColor3 = TM.Color
+			if now - tm.at >= 1 then
+				tm.at = now
+				tm.label.Text = nyText()
+			end
+		elseif tm then
+			removeTimer()
+		end
+	end
+
+	local function slow(now)
+		local char = player.Character
+		local head = char and char:FindFirstChild("Head")
+		if head and not head:IsDescendantOf(Workspace) then head = nil end
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if hrp and not hrp:IsDescendantOf(Workspace) then hrp = nil end
+		slowHat(now, head)
+		slowSnow(hrp)
+		slowTimer(now, head)
+	end
+
+	local function fastHat(c, dt, now)
+		if not c.model.Parent then return end
+		if H.Rainbow then
+			c.tintAcc += dt
+			if c.tintAcc >= 0.05 then
+				c.tintAcc = 0
+				recolor(c)
+			end
+		end
+		local on = H.Garland
+		local bs = c.bulbs
+		if on ~= c.garOn then
+			c.garOn = on
+			for i = 1, #bs do bs[i].Transparency = on and 0 or 1 end
+		end
+		if on then
+			c.garAcc += dt
+			if c.garAcc >= 0.033 then
+				c.garAcc = 0
+				local sp, nb, bi = H.GarlandSpeed, #BULBS, c.bulbIdx
+				for i = 1, #bs do
+					local idx = math.floor(now * sp + i * 0.5) % nb + 1
+					if bi[i] ~= idx then
+						bi[i] = idx
+						bs[i].Color = BULBS[idx]
+					end
+				end
+			end
+		end
+		local sway = c.sway
+		if #sway > 0 and (H.Sway or not c.rest) then
+			local target = Vector3.zero
+			if H.Sway then
+				c.rest = false
+				local hrp = c.hrp
+				local vel = hrp and hrp.Parent and hrp.AssemblyLinearVelocity or Vector3.zero
+				local lv = c.root.CFrame:VectorToObjectSpace(vel)
+				target = Vector3.new(-lv.X, -lv.Y * 0.5, -lv.Z) * 0.045 * c.s
+				local mx = 0.7 * c.s
+				if target.Magnitude > mx then target = target.Unit * mx end
+				target += Vector3.new(math.sin(now * 1.7) * 0.03, math.cos(now * 2.3) * 0.02, math.sin(now * 1.3) * 0.04) * c.s
+			end
+			c.swayVel += ((target - c.swayPos) * 70 - c.swayVel * 8) * dt
+			c.swayPos += c.swayVel * dt
+			if not H.Sway and c.swayPos.Magnitude < 0.002 and c.swayVel.Magnitude < 0.01 then
+				c.swayPos, c.swayVel, c.rest = Vector3.zero, Vector3.zero, true
+			end
+			local p = c.swayPos
+			for i = 1, #sway do
+				local e = sway[i]
+				e[1].C0 = e[2] + p * e[3]
+			end
+		end
+		if c.starWeld then
+			c.starWeld.C0 = c.starBase * CFrame.new(0, math.sin(now * 2) * 0.04 * c.s, 0) * CFrame.Angles(0, now * 1.6, 0)
+		end
+	end
+
+	local function greet()
+		local char = player.Character
+		local head = char and char:FindFirstChild("Head")
+		if not head then return end
+		local list = State.Language == "Русский" and PH_RU or PH_EN
+		local gui = Instance.new("BillboardGui")
+		gui.Adornee = head
+		gui.AlwaysOnTop = true
+		gui.Size = UDim2.fromOffset(280, 60)
+		gui.StudsOffsetWorldSpace = Vector3.new(0, 3.5, 0)
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(1, 1)
+		label.Font = Enum.Font.GothamBlack
+		label.TextSize = 30
+		label.TextColor3 = WHITE
+		label.TextStrokeColor3 = Color3.fromRGB(190, 20, 40)
+		label.TextStrokeTransparency = 0
+		label.Text = list[math.random(#list)]
+		label.Parent = gui
+		gui.Parent = holder()
+		Debris:AddItem(gui, 3.5)
+		Tween:Create(gui, TweenInfo.new(2.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffsetWorldSpace = Vector3.new(0, 6.5, 0) }):Play()
+		Tween:Create(label, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.In, 0, false, 1.2), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	end
+
+	local function launch()
+		local char = player.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if not hrp then return end
+		task.spawn(function()
+			local origin = hrp.Position
+			local peak = origin + Vector3.new(math.random(-10, 10), FW.Height * (0.85 + math.random() * 0.3), math.random(-10, 10))
+			local rocket = Instance.new("Part")
+			rocket.Shape = Ball
+			rocket.Size = Vector3.new(0.4, 0.4, 0.4)
+			rocket.Material = Neon
+			rocket.Color = GOLD
+			rocket.Anchored = true
+			rocket.CanCollide = false
+			rocket.CanQuery = false
+			rocket.CanTouch = false
+			rocket.CastShadow = false
+			rocket.Position = origin + Vector3.new(0, 3, 0)
+			rocket.Parent = holder()
+			rockets[rocket] = true
+			Debris:AddItem(rocket, 6)
+			local trail = Instance.new("ParticleEmitter")
+			trail.Rate = 90
+			trail.Lifetime = NumberRange.new(0.3, 0.5)
+			trail.Speed = NumberRange.new(1, 3)
+			trail.SpreadAngle = Vector2.new(30, 30)
+			trail.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
+			trail.Color = ColorSequence.new(Color3.fromRGB(255, 170, 60))
+			trail.LightEmission = 1
+			trail.Parent = rocket
+			Tween:Create(rocket, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = peak }):Play()
+			task.wait(0.9)
+			if not rocket.Parent then return end
+			trail.Enabled = false
+			rocket.Transparency = 1
+			local pair = FWC[math.random(#FWC)]
+			local k = FW.Size / 100
+			local burst = Instance.new("ParticleEmitter")
+			burst.Rate = 0
+			burst.Lifetime = NumberRange.new(1.4, 2)
+			burst.Speed = NumberRange.new(18 * k, 26 * k)
+			burst.SpreadAngle = Vector2.new(180, 180)
+			burst.Drag = 2
+			burst.Acceleration = Vector3.new(0, -8, 0)
+			burst.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 0) })
+			burst.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) })
+			burst.Color = ColorSequence.new(pair[1], pair[2])
+			burst.LightEmission = 1
+			burst.Parent = rocket
+			local glitter = burst:Clone()
+			glitter.Speed = NumberRange.new(8 * k, 14 * k)
+			glitter.Color = ColorSequence.new(WHITE)
+			glitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) })
+			glitter.Parent = rocket
+			burst:Emit(math.floor(150 * k))
+			glitter:Emit(math.floor(60 * k))
+		end)
+	end
+
+	local function step(dt)
+		dt = math.min(dt, 0.05)
+		local now = os.clock()
+		if now - last >= 0.1 then
+			last = now
+			pcall(slow, now)
+		end
+		if ctx then pcall(fastHat, ctx, dt, now) end
+		if snow and snow.hrp.Parent then
+			local p = snow.hrp.Position
+			snow.part.CFrame = CFrame.new(p.X, p.Y + SN.Height, p.Z)
+		end
+		if FW.Enabled then
+			fwAcc += dt
+			if fwAcc >= FW.Interval then
+				fwAcc = 0
+				launch()
+				if FW.Greeting then greet() end
+			end
+		end
+	end
+
+	local function sync()
+		local any = H.Enabled or SN.Enabled or TM.Enabled or FW.Enabled
+		if any and not conn then
+			last = 0
+			conn = Run.Heartbeat:Connect(step)
+		elseif not any and conn then
+			conn:Disconnect()
+			conn = nil
+		end
+		if any then
+			pcall(slow, os.clock())
+		else
+			removeHat()
+			removeSnow()
+			removeTimer()
+		end
+	end
+
+	local function salute()
+		launch()
+		task.delay(0.5, launch)
+		task.delay(1, launch)
+		greet()
+	end
+
+	local function stop()
+		H.Enabled, SN.Enabled, TM.Enabled, FW.Enabled = false, false, false, false
+		if conn then
+			conn:Disconnect()
+			conn = nil
+		end
+		removeHat()
+		removeSnow()
+		removeTimer()
+		for rocket in pairs(rockets) do
+			pcall(rocket.Destroy, rocket)
+		end
+		table.clear(rockets)
+	end
+
+	Lib.C(player.CharacterRemoving, function()
+		removeHat()
+		removeSnow()
+		removeTimer()
+	end)
+
+	return { cfg = cfg, sync = sync, stop = stop, salute = salute, styles = names }
+end
+
+function Lib.BuildNewYearFeatures(group, Kit, NY)
+	local H, SN, TM, FW = NY.cfg.Hat, NY.cfg.Snow, NY.cfg.Timer, NY.cfg.Fireworks
+	local T, S, C, K, Feature = Kit.T, Kit.S, Kit.C, Kit.K, Kit.Feature
+
+	local hatRows = {
+		"Look",
+		C("New Year Hat Style", H, "Style", NY.styles),
+		S("New Year Hat Size", "Overall hat scale", H, "Scale", 0.5, 2, 0.05, "x"),
+		"Position",
+		S("New Year Hat Up Down", "Vertical offset", H, "Height", -1, 2, 0.05),
+		S("New Year Hat Back Forward", "Depth offset", H, "Forward", -1, 1, 0.05),
+		S("New Year Hat Tilt", "Tilts the hat", H, "Tilt", -30, 30, 1, "°"),
+		S("New Year Hat Rotation", "Rotates the hat", H, "Yaw", -180, 180, 5, "°"),
+		S("New Year Hat Hide Distance", "Hides when the camera is closer", H, "HideDist", 0, 10, 0.5, "st"),
+		"Decorations",
+		T("New Year Garland", "Blinking lights on the hat", H, "Garland"),
+		S("New Year Garland Speed", "Blinking speed", H, "GarlandSpeed", 1, 10, 0.5),
+		T("New Year Sparkles", "Sparkles around the hat", H, "Sparkles"),
+		T("New Year Glow", "Soft light from the hat", H, "Glow"),
+		T("New Year Physics", "Pompom, bells and tips swing when you move", H, "Sway"),
+		"Colors",
+		T("New Year Rainbow Hat", "Animated rainbow colors", H, "Rainbow"),
+		T("New Year Custom Color", "Uses your own hat color", H, "Custom"),
+		K("New Year Hat Color", H, "Color")
+	}
+
+	local snowRows = {
+		"Snowfall",
+		S("New Year Snow Amount", "Snowflakes per second", SN, "Amount", 20, 400, 10),
+		S("New Year Snow Area", "Width of the snowfall", SN, "Area", 8, 50, 1, "st"),
+		S("New Year Snow Height", "Spawn height above you", SN, "Height", 6, 40, 1, "st"),
+		S("New Year Snow Speed", "Falling speed", SN, "Speed", 2, 14, 0.5),
+		S("New Year Snow Size", "Snowflake size", SN, "Size", 0.05, 0.6, 0.01),
+		K("New Year Snow Color", SN, "Color")
+	}
+
+	local timerRows = {
+		"Timer",
+		S("New Year Timer Height", "Height above the head", TM, "Height", 0.5, 8, 0.5, "st"),
+		S("New Year Timer Size", "Text size", TM, "Size", 12, 40, 1),
+		K("New Year Timer Color", TM, "Color")
+	}
+
+	local fireworkRows = {
+		"Fireworks",
+		S("New Year Fireworks Interval", "Seconds between launches", FW, "Interval", 1, 15, 0.5, "s"),
+		S("New Year Fireworks Height", "How high they explode", FW, "Height", 15, 50, 1, "st"),
+		S("New Year Fireworks Size", "Size of the explosion", FW, "Size", 50, 200, 10, "%"),
+		T("New Year Fireworks Greeting", "Shows a greeting above you", FW, "Greeting")
+	}
+
+	Feature(group, "New Year Hat", "Santa hat, tree, elf hat and antlers", H, "New Year Hat", 620, hatRows)
+	Feature(group, "New Year Snow", "Snowfall around your character", SN, "New Year Snow", 400, snowRows)
+	Feature(group, "New Year Timer", "Countdown above your head", TM, "New Year Timer", 280, timerRows)
+	Feature(group, "New Year Fireworks", "Fireworks in the sky above you", FW, "New Year Fireworks", 340, fireworkRows)
+	Lib.CreateSettingButtonItem(group, "New Year Salute", "Launches fireworks and a greeting right now", NY.salute, true)
+end
+
 function Lib.BuildEsp(scroll)
 	local E = Lib.CreateEspCore()
+	local NY = Lib.CreateNewYearCore()
 	local cfg, sync = E.cfg, E.sync
-	local Kit = Lib.CreateRowKit(sync)
+	local Kit = Lib.CreateRowKit(function()
+		sync()
+		NY.sync()
+	end)
 	local T, S, C, K, M, Feature, LazyModal = Kit.T, Kit.S, Kit.C, Kit.K, Kit.M, Kit.Feature, Kit.LazyModal
 	local TARGET_KEYS = { "Player", "Player Humanoid", "Npc Humanoid (better)", "Npc WorkSpace" }
 	local TRIGGER_KEYS = { "Left", "Teleport", "Death", "Gone" }
@@ -23569,13 +24505,15 @@ function Lib.BuildEsp(scroll)
 	Feature(modelsGroup, "Hat", "Hats above heads", HT, "Hat", 620, hatRows)
 	Feature(modelsGroup, "Face Mask", "Masks drawn on faces", MK, "Face Mask", 560, maskRows)
 	Feature(modelsGroup, "Halo", "Halo above heads", HL, "Halo", 470, haloRows)
-	Feature(modelsGroup, "Orbit", "Dots orbiting your character", OR, "Orbit", 520, orbitRows, true)
+	Feature(modelsGroup, "Orbit", "Dots orbiting your character", OR, "Orbit", 520, orbitRows)
+	Lib.BuildNewYearFeatures(modelsGroup, Kit, NY)
 
 	local hudGroup = Lib.CreateFeatureGroup(scroll, "HUD", 3)
 	Feature(hudGroup, "Custom Crosshair", "Custom crosshair in the screen center", CR, "Custom Crosshair", 620, crossRows)
 	Feature(hudGroup, "Custom Mouse", "Custom cursor with effects", MS, "Custom Mouse", 560, cursorRows, true)
 
 	Lib.StopEsp = E.stop
+	Lib.StopNewYear = NY.stop
 
 	Lib.ConfigExtras = Lib.ConfigExtras or {}
 	Lib.ConfigExtras.Esp = Kit.Hook()
@@ -36183,7 +37121,7 @@ end
 
 
 Lib.FeatureToggles = {
-	"Bunny Hop", "Box ESP", "Name ESP", "Health ESP", "Distance ESP", "Tool ESP", "Tracer ESP", "Off-Screen Arrows", "Head Dot", "View Direction Line", "Skeleton ESP", "Chams", "History ESP", "Gradient ESP", "Item ESP", "Hat", "Face Mask", "Halo", "Orbit", "Custom Crosshair", "Custom Mouse", "Boost FPS", "FullBright", "Remove Texture", "Part Deleted",
+	"Bunny Hop", "Box ESP", "Name ESP", "Health ESP", "Distance ESP", "Tool ESP", "Tracer ESP", "Off-Screen Arrows", "Head Dot", "View Direction Line", "Skeleton ESP", "Chams", "History ESP", "Gradient ESP", "Item ESP", "Hat", "Face Mask", "Halo", "Orbit", "New Year Hat", "New Year Snow", "New Year Timer", "New Year Fireworks", "Custom Crosshair", "Custom Mouse", "Boost FPS", "FullBright", "Remove Texture", "Part Deleted",
 	"No Fog", "Time Changer", "Ambient Color", "Atmosphere Tint", "Color Grade", "Bloom", "Custom Skybox", "Terrain Recolor", "World Recolor",
 	"Fly", "Anti Fling", "Anti Sit", "Anti Void", "Anti Stun", "Anti Ragdoll", "RTX Shader", "Cyberpunk Neon", "Silent Hill Fog", "Halloween Nightmare",
 	"Freecam", "Cinematic Mode", "Spectate Player", "Follow Player", "Bring Parts", "Complete Suspension", "Usual Lag", "Anti-AFK", "Noclip", "Invisibility", "Auto Reconnect", "Teleport Tool",
@@ -40408,7 +41346,7 @@ function Lib.Unload()
 	pcall(Lib.ReleaseCharacter, wasFlying)
 
 	State.FlingTarget = nil
-	for _, name in ipairs({ "StopCamera", "StopPlayersHub", "StopBring", "StopMacro", "StopCurrentEmote", "StopEsp", "StopItemEsp", "StopWorld", "StopMusic", "ReleaseBgSaturation", "StopCombat", "StopBgFx", "StopShaderFx", "StopFakeLag", "StopWaypoints", "ClosePalette" }) do
+	for _, name in ipairs({ "StopCamera", "StopPlayersHub", "StopBring", "StopMacro", "StopCurrentEmote", "StopEsp", "StopNewYear", "StopItemEsp", "StopWorld", "StopMusic", "ReleaseBgSaturation", "StopCombat", "StopBgFx", "StopShaderFx", "StopFakeLag", "StopWaypoints", "ClosePalette" }) do
 		local cleanup = Lib[name]
 		if cleanup then pcall(cleanup) end
 	end
