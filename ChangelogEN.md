@@ -4,6 +4,11 @@
 
 ## Changelog
 
+Version V4.0.1
+			
+				"Reworked the Silent Night theme: a layered aurora, twinkling stars and sparkles, a glowing moon, snowy mountains and hills, spruces with lights and a star, a cosy cabin with warm windows and chimney smoke, and snowfall in several depths.",
+				"Fixed the menu becoming blurry and pixelated on large and wide monitors such as 2560x1440: the menu is no longer upscaled by Auto Resolution Detection, so text and cards stay sharp."
+
 Version V4.0
 			
 				"Adding Players Hub: a new Players tab in Features that gathers everything about other players in one place, including everything that used to be spread across Stalk, Fling and Bring.",
