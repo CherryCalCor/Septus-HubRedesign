@@ -4,6 +4,12 @@
 
 ## Changelog
 
+Version V4.0.2
+			
+				"Adding New Year models to Features > Visuals > Models: New Year Hat with four styles (Santa Hat, Christmas Tree, Elf Hat and Reindeer Antlers), a blinking garland, sparkles and glow, a pompom, bells and tips that swing when you move, rainbow and custom colors, and settings for size, height, depth, tilt and rotation.",
+				"Adding New Year Snow, New Year Timer and New Year Fireworks next to the hat, plus a New Year Salute button that launches fireworks with a greeting; the snowfall now stays upright while you move and the timer follows the language of the hub.",
+				"The New Year models use fewer parts, keep their data in tables and run on a single update loop that works only while a New Year function is on; the hat hides itself in first person and is removed together with your character."
+
 Version V4.0.1
 			
 				"Reworked the Silent Night theme: a layered aurora, twinkling stars and sparkles, a glowing moon, snowy mountains and hills, spruces with lights and a star, a cosy cabin with warm windows and chimney smoke, and snowfall in several depths.",
