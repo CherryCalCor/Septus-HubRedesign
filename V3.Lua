@@ -228,8 +228,8 @@ local Refs = App.Refs
 
 Lib.Conns = {}
 Lib.Version = {
-	Current = "4.0",
-	Display = "V4.0",
+	Current = "4.0.1",
+	Display = "V4.0.1",
 	Url = "https://raw.githubusercontent.com/CherryCalCor/Septus-HubRedesign/refs/heads/main/version.json",
 	Repo = "https://github.com/CherryCalCor/Septus-HubRedesign",
 	Status = "idle",
@@ -2938,6 +2938,8 @@ do
 		["Reworked Complete Suspension in Fake Lag: others now see your character running in place with a running animation while you really move, it follows your current WalkSpeed so sprinting on Shift no longer breaks it, and it stays on until you turn it off."] = "Переработан Complete Suspension в Fake Lag: остальные видят, что персонаж бежит на месте с анимацией бега, пока вы реально двигаетесь; функция следует текущему WalkSpeed, поэтому бег на Shift её больше не ломает, и она работает, пока вы её не выключите.",
 		["Adding Complete Suspension settings: movement speed, running animation, wall collision, jumping and Auto Release that briefly shows your real position to others."] = "Добавлены настройки Complete Suspension: скорость движения, анимация бега, столкновение со стенами, прыжок и Auto Release, который ненадолго показывает остальным вашу настоящую позицию.",
 		["Adding Usual Lag settings: Fixed, Random and Burst modes, how often it freezes, how long each freeze lasts, how many freezes come in a burst, the gap between them and an option to keep moving while frozen."] = "Добавлены настройки Usual Lag: режимы Fixed, Random и Burst, как часто он замирает, как долго длится каждая заморозка, сколько заморозок в серии, пауза между ними и возможность двигаться во время заморозки.",
+		["Reworked the Silent Night theme: a layered aurora, twinkling stars and sparkles, a glowing moon, snowy mountains and hills, spruces with lights and a star, a cosy cabin with warm windows and chimney smoke, and snowfall in several depths."] = "Переработана тема Silent Night: многослойное северное сияние, мерцающие звёзды и искорки, светящаяся луна, заснеженные горы и холмы, ели с гирляндами и звездой, уютный домик с тёплыми окнами и дымом из трубы, снегопад в несколько слоёв.",
+		["Fixed the menu becoming blurry and pixelated on large and wide monitors such as 2560x1440: the menu is no longer upscaled by Auto Resolution Detection, so text and cards stay sharp."] = "Исправлено: меню становилось мыльным и пикселизированным на больших и широкоформатных мониторах, например 2560x1440: автоопределение разрешения больше не растягивает меню, поэтому текст и карточки остаются чёткими.",
 		["Fixing scrolling and card sizes on the mobile version: every page, list and the What's New and Update Log cards now take the menu scale into account, so all features, servers, configs and release notes can be reached."] = "Исправлены скролл и размеры карточек в мобильной версии: все страницы, списки, а также карточки What's New и Update Log теперь учитывают масштаб меню, и до всех функций, серверов, конфигов и пунктов обновлений можно долистать.",
 		["Adding the Slow Crawl style to Complete Suspension: others see your character running very slowly forward, as if the connection is weak or the game is lagging, while you really move at full speed; the old run in place mode stays as the In Place style, and Crawl Speed, Crawl Update, Crawl Send Time and Max Lag Distance can be adjusted."] = "Добавлен стиль Slow Crawl для Complete Suspension: остальные видят, как ваш персонаж очень медленно бежит вперёд, будто у вас слабый интернет или игра лагает, пока вы реально двигаетесь с обычной скоростью; прежний бег на месте остался как стиль In Place, а скорость, частоту обновления, время отправки и максимальную дистанцию отставания можно настроить.",
 		["Adding Favorites: every function in Features now has a star, and starred functions appear in the new Favorites tab at the top with quick switches, a search field and their binds; favorites are saved to SeptusHub_Favorites.json."] = "Добавлено Избранное: у каждой функции в Features появилась звёздочка, а отмеченные функции собираются во вкладке Favorites сверху с быстрыми переключателями, поиском и их биндами; избранное сохраняется в SeptusHub_Favorites.json.",
@@ -5651,30 +5653,6 @@ do
 
 	local Kinds = {}
 
-	Kinds.silent = function(S)
-		local rng = S.rng
-		S.Frame({
-			Name = "Aurora", Size = UDim2.fromScale(1, 0.34), BackgroundColor3 = White,
-			Lib.Create("UIGradient", {
-				Rotation = 90, Color = ColorSequence.new(C3(86, 224, 196), C3(96, 128, 255)),
-				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.86), NumberSequenceKeypoint.new(1, 1) })
-			})
-		})
-		for _ = 1, 24 do
-			local star = S.Dot({ size = rng:NextInteger(2, 3), x = rng:NextNumber(), y = rng:NextNumber(0, 0.62), color = White, alpha = rng:NextNumber(0.2, 0.55) })
-			S.Loop(star, rng:NextNumber(1.1, 2.6), { BackgroundTransparency = 0.92 })
-		end
-		S.Dot({ size = 46, x = 0.93, y = 0.14, color = C3(190, 215, 255), alpha = 0.95 })
-		S.Dot({ size = 26, x = 0.93, y = 0.14, color = C3(232, 242, 255), alpha = 0.12 })
-		for i = 0, 9 do
-			S.Dot({ size = rng:NextInteger(70, 110), x = i / 9, y = 1, oy = rng:NextInteger(26, 40), color = White, alpha = rng:NextNumber(0.84, 0.9) })
-		end
-		for _ = 1, 16 do
-			local flake = S.Dot({ size = rng:NextInteger(3, 5), color = White, alpha = rng:NextNumber(0.15, 0.6) })
-			S.Fall(flake, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(-0.06, 0.06), 9 + rng:NextNumber() * 8)
-		end
-	end
-
 	Kinds.candy = function(S)
 		local rng = S.rng
 		local Red, Cream, Green = C3(235, 60, 80), C3(255, 244, 244), C3(70, 200, 130)
@@ -5772,12 +5750,161 @@ do
 				local cap = math.max(4, math.floor(side * 0.46 / 2 + 0.5) * 2)
 				Piece(root, {
 					name = "Snow", sx = o.sx, x = o.x, sy = 1, y = math.floor(cy - 0.7071 * (side - cap) + 0.5),
-					w = cap, h = cap, rot = 45, r = 1, color = Snow, alpha = 0.05
+					w = cap, h = cap, rot = 45, r = 1, color = Snow, alpha = o.snowAlpha or 0.05
 				})
 			end
 			list[i] = { y = cy, side = side }
 		end
 		return list
+	end
+
+	Kinds.silent = function(S)
+		local rng, root = S.rng, S.root
+		local Ice, Pale, Warm, Teal, Green, Violet = C3(214, 230, 255), C3(236, 244, 255), C3(255, 198, 104), C3(72, 232, 190), C3(120, 244, 160), C3(160, 120, 255)
+		local Spruce = {
+			ColorSequence.new(C3(40, 82, 112), C3(14, 36, 62)),
+			ColorSequence.new(C3(30, 66, 96), C3(10, 28, 52))
+		}
+		local bulbs = { Warm, Ice, Pale, Warm }
+
+		S.Frame({
+			Name = "Sky", Size = UDim2.fromScale(1, 0.7), BackgroundColor3 = C3(24, 48, 110),
+			Lib.Create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.74), NumberSequenceKeypoint.new(1, 1) }) })
+		})
+		S.Frame({
+			Name = "Horizon", Size = UDim2.fromScale(1, 0.34), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), BackgroundColor3 = C3(88, 140, 230),
+			Lib.Create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.86) }) })
+		})
+
+		local curtains = 12
+		for i = 0, curtains - 1 do
+			local t = i / (curtains - 1)
+			local top = t < 0.5 and Teal:Lerp(Green, t * 2) or Green:Lerp(Violet, (t - 0.5) * 2)
+			local x = (i + 0.5) / curtains
+			local height = 0.42 + rng:NextNumber(-0.04, 0.06)
+			local strip = S.Frame({
+				Name = "Aurora", Size = UDim2.new(0, rng:NextInteger(70, 110), height, 0), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(x, 0, 0, -10),
+				Rotation = rng:NextInteger(-5, 5), BackgroundColor3 = White,
+				Lib.Create("UIGradient", {
+					Rotation = 90, Color = ColorSequence.new(top, top:Lerp(Violet, 0.45)),
+					Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.28, 0.8),
+						NumberSequenceKeypoint.new(0.62, 0.9), NumberSequenceKeypoint.new(1, 1)
+					})
+				})
+			})
+			S.Loop(strip, 3.2 + rng:NextNumber() * 3.5, {
+				Position = UDim2.new(x, rng:NextInteger(-26, 26), 0, rng:NextInteger(-14, 4)),
+				Size = UDim2.new(0, rng:NextInteger(60, 120), height + rng:NextNumber(-0.06, 0.08), 0),
+				BackgroundTransparency = rng:NextNumber(0.35, 0.7)
+			})
+		end
+
+		for _ = 1, 34 do
+			local star = S.Dot({
+				size = rng:NextInteger(2, 3), x = rng:NextNumber(), y = rng:NextNumber(0, 0.6),
+				color = rng:NextInteger(1, 3) == 1 and Ice or White, alpha = rng:NextNumber(0.15, 0.55)
+			})
+			S.Loop(star, rng:NextNumber(1.2, 3), { BackgroundTransparency = 0.94 })
+		end
+
+		for _, spec in ipairs({ { 0.14, 0.12, 7 }, { 0.36, 0.07, 5 }, { 0.58, 0.2, 6 }, { 0.72, 0.09, 4 }, { 0.26, 0.3, 4 } }) do
+			local sx, sy, r = spec[1], spec[2], spec[3]
+			Piece(root, { name = "Glint", sx = sx, sy = sy, w = r * 5, h = r * 5, r = true, color = Ice, alpha = 0.95 })
+			local spark = Piece(root, { name = "Sparkle", sx = sx, sy = sy, w = r * 2, h = r * 2, alpha = 1 })
+			Piece(spark, { x = r, y = r, w = r * 2, h = 2, r = true, color = Pale })
+			Piece(spark, { x = r, y = r, w = 2, h = r * 2, r = true, color = Pale })
+			Piece(spark, { x = r, y = r, w = r * 1.2, h = 1, r = true, color = Pale, alpha = 0.5, rot = 45 })
+			Piece(spark, { x = r, y = r, w = r * 1.2, h = 1, r = true, color = Pale, alpha = 0.5, rot = -45 })
+			S.Loop(spark, rng:NextNumber(1.6, 3.2), { Rotation = 45 })
+		end
+
+		local halo = S.Dot({ size = 120, x = 0.9, y = 0.2, color = Ice, alpha = 0.96 })
+		S.Loop(halo, 3.4, { Size = UDim2.fromOffset(142, 142), BackgroundTransparency = 0.985 })
+		S.Dot({ size = 84, x = 0.9, y = 0.2, color = Ice, alpha = 0.92 })
+		S.Dot({ size = 52, x = 0.9, y = 0.2, color = Pale, alpha = 0.86 })
+		local moon = S.Dot({ size = 38, x = 0.9, y = 0.2, color = Pale })
+		for _, c in ipairs({ { -8, -6, 9 }, { 7, 3, 12 }, { -2, 10, 6 }, { 9, -9, 5 } }) do
+			Piece(moon, { x = 19 + c[1], y = 19 + c[2], w = c[3], h = c[3], r = true, color = C3(190, 206, 236), alpha = 0.5 })
+		end
+
+		for _, spec in ipairs({ { 0.06, 104 }, { 0.2, 80 }, { 0.36, 116 }, { 0.54, 88 }, { 0.7, 120 }, { 0.86, 84 }, { 0.98, 100 } }) do
+			Fir(S, { sx = spec[1], tiers = 1, top = spec[2], bottom = spec[2], rise = 0, y = 22, colors = { C3(22, 42, 88), C3(26, 50, 100) }, alpha = 0.5, snow = true, snowAlpha = 0.45 })
+		end
+
+		for i = 0, 6 do
+			local d = rng:NextInteger(190, 280)
+			local hill = S.Dot({ size = d, x = i / 6, y = 1, oy = d / 2 - rng:NextInteger(26, 40), color = White, alpha = 0.8 })
+			Lib.Create("UIGradient", { Rotation = 90, Color = ColorSequence.new(C3(170, 196, 238), C3(70, 100, 165)), Parent = hill })
+		end
+
+		for i = 0, 11 do
+			local tall = i % 3 ~= 1
+			Fir(S, { sx = (i + 0.5) / 12, tiers = tall and 4 or 3, top = 10, bottom = tall and 22 or 18, rise = 8, y = -2, colors = { C3(14, 30, 62), C3(18, 38, 74) }, alpha = 0.3, snow = true, snowAlpha = 0.5 })
+		end
+
+		local function Tree(sx, cx, tiers, top, bottom, rise)
+			local list = Fir(S, { sx = sx, x = cx, tiers = tiers, top = top, bottom = bottom, rise = rise, y = 6, grads = Spruce, alpha = 0.04, snow = true, snowAlpha = 0.1 })
+			for i = 2, #list do
+				local tier = list[i]
+				for _, mirror in ipairs({ -1, 1 }) do
+					local light = Piece(root, {
+						name = "Light", sx = sx, x = cx + mirror * math.floor(tier.side * 0.54), sy = 1, y = tier.y, w = 4, h = 4, r = true,
+						color = bulbs[(i + (mirror + 1) // 2) % 4 + 1]
+					})
+					S.Loop(light, 0.8 + rng:NextNumber() * 1.2, { BackgroundTransparency = 0.7 })
+				end
+			end
+			local peak = list[1]
+			local starY = math.floor(peak.y - 0.7071 * peak.side - 3)
+			local glow = Piece(root, { name = "Glow", sx = sx, x = cx, sy = 1, y = starY, w = 26, h = 26, r = true, color = Warm, alpha = 0.86 })
+			S.Loop(glow, 1.4, { BackgroundTransparency = 0.96, Size = UDim2.fromOffset(34, 34) })
+			Star(root, { sx = sx, x = cx, sy = 1, y = starY, size = 12, color = Warm, center = C3(255, 244, 210) })
+		end
+
+		Tree(0, 48, 8, 18, 54, 13)
+		Tree(0, 112, 6, 14, 38, 11)
+		Tree(1, -30, 5, 12, 32, 10)
+
+		local cx = -96
+		local pane = C3(74, 52, 40)
+		Piece(root, { name = "Chimney", sx = 1, x = cx + 16, sy = 1, y = -72, w = 9, h = 20, color = C3(74, 56, 66) })
+		Piece(root, { name = "ChimneySnow", sx = 1, x = cx + 16, sy = 1, y = -83, w = 13, h = 4, r = 2, color = Snow })
+		Piece(root, { name = "Roof", sx = 1, x = cx, sy = 1, y = -47, w = 48, h = 48, rot = 45, r = 3, color = C3(228, 238, 255) })
+		Piece(root, { name = "Cabin", sx = 1, x = cx, sy = 1, y = -30, w = 60, h = 34, r = 2, color = C3(62, 42, 34) })
+		for k = -1, 1 do
+			Piece(root, { name = "Plank", sx = 1, x = cx, sy = 1, y = -30 + k * 10, w = 60, h = 1, color = C3(40, 26, 22), alpha = 0.4 })
+		end
+		for _, dx in ipairs({ -17, 17 }) do
+			Piece(root, { name = "WindowGlow", sx = 1, x = cx + dx, sy = 1, y = -32, w = 26, h = 26, r = true, color = Warm, alpha = 0.9 })
+			local glass = Piece(root, { name = "Window", sx = 1, x = cx + dx, sy = 1, y = -32, w = 11, h = 11, r = 1, color = Warm })
+			Piece(glass, { x = 5.5, y = 5.5, w = 11, h = 1, color = pane, alpha = 0.3 })
+			Piece(glass, { x = 5.5, y = 5.5, w = 1, h = 11, color = pane, alpha = 0.3 })
+			S.Loop(glass, 1.2 + rng:NextNumber() * 1.6, { BackgroundTransparency = 0.25 })
+		end
+		Piece(root, { name = "Door", sx = 1, x = cx, sy = 1, y = -22, w = 10, h = 18, r = 2, color = C3(92, 56, 34) })
+		Piece(root, { name = "Knob", sx = 1, x = cx + 2, sy = 1, y = -21, w = 2, h = 2, r = true, color = Warm })
+		Piece(root, { name = "Spill", sx = 1, x = cx, sy = 1, y = -7, w = 76, h = 12, r = true, color = Warm, alpha = 0.9 })
+
+		for i = 1, 3 do
+			local puff = S.Dot({ size = 7, x = 1, ox = cx + 16, y = 1, oy = -90, color = Pale, alpha = 0.55 })
+			S.Cycle(puff, 3.4 + i * 0.9, { Position = UDim2.new(1, cx + 30 + i * 4, 1, -150), Size = UDim2.fromOffset(20, 20), BackgroundTransparency = 1 })
+		end
+
+		for i = 0, 9 do
+			local d = rng:NextInteger(84, 130)
+			local mound = S.Dot({ size = d, x = i / 9, y = 1, oy = d / 2 - rng:NextInteger(10, 18), color = White, alpha = 0.12 })
+			Lib.Create("UIGradient", { Rotation = 90, Color = ColorSequence.new(C3(252, 254, 255), C3(170, 196, 236)), Parent = mound })
+		end
+
+		for i = 1, 24 do
+			local near = i <= 6
+			local flake = S.Dot({
+				size = near and rng:NextInteger(6, 8) or rng:NextInteger(2, 4), color = White,
+				alpha = near and rng:NextNumber(0.55, 0.75) or rng:NextNumber(0.2, 0.6)
+			})
+			S.Fall(flake, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(-0.07, 0.07), (near and 8 or 13) + rng:NextNumber() * 9)
+		end
 	end
 
 	Kinds.evergreen = function(S)
@@ -7619,7 +7746,14 @@ end
 function Lib.BuildUpdateLog(view)
 	local releases = {
 		{
-			version = "V4.0", date = "Dec 1", latest = true,
+			version = "V4.0.1", date = "Dec 1", latest = true,
+			notes = {
+				"Reworked the Silent Night theme: a layered aurora, twinkling stars and sparkles, a glowing moon, snowy mountains and hills, spruces with lights and a star, a cosy cabin with warm windows and chimney smoke, and snowfall in several depths.",
+				"Fixed the menu becoming blurry and pixelated on large and wide monitors such as 2560x1440: the menu is no longer upscaled by Auto Resolution Detection, so text and cards stay sharp."
+			}
+		},
+		{
+			version = "V4.0", date = "Dec 1",
 			notes = {
 				"Adding Players Hub: a new Players tab in Features that gathers everything about other players in one place, including everything that used to be spread across Stalk, Fling and Bring.",
 				"The player list shows everyone in the server with an avatar, ping, equipped tool and tags, has a search field and keeps blacklisted and watched players at the top.",
@@ -40368,7 +40502,7 @@ end
 function Lib.FitMenuScale(cap)
 	local view, size = UI.Screen.AbsoluteSize, State.OriginalSize
 	local fit = math.min((view.X - 24) / math.max(size.X.Offset, 1), (view.Y - 24) / math.max(size.Y.Offset, 1))
-	return math.clamp(math.min(fit, math.clamp(view.Y / 1080, 0.8, 1.4), cap or math.huge), 0.35, 1.4)
+	return math.clamp(math.min(fit, math.clamp(view.Y / 1080, 0.8, 1), cap or math.huge), 0.35, 1)
 end
 
 local function StartLoadingSequence(Blur)
