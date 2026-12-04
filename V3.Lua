@@ -228,8 +228,8 @@ local Refs = App.Refs
 
 Lib.Conns = {}
 Lib.Version = {
-	Current = "4.0.2",
-	Display = "V4.0.2",
+	Current = "4.1",
+	Display = "V4.1",
 	Url = "https://raw.githubusercontent.com/CherryCalCor/Septus-HubRedesign/refs/heads/main/version.json",
 	Repo = "https://github.com/CherryCalCor/Septus-HubRedesign",
 	Status = "idle",
@@ -969,6 +969,182 @@ end
 do
 	local LANG_FILE = "SeptusHub_Language.txt"
 	local Dict = {
+		["Dec 7 - 30"] = "7 - 30 дек",
+		["Pets"] = "Питомцы",
+		["Pet Settings"] = "Настройки питомцев",
+		["Show Pets"] = "Показывать питомцев",
+		["Spawns every pet you own"] = "Появляются все ваши питомцы",
+		["Global Size"] = "Общий размер",
+		["Scale multiplier for all pets"] = "Множитель размера для всех питомцев",
+		["Teleport Distance"] = "Дистанция телепорта",
+		["How far a pet can fall behind before it teleports to you"] = "Насколько питомец может отстать, прежде чем телепортируется к вам",
+		["Show Names"] = "Показывать имена",
+		["Displays pet names above them"] = "Показывает имена над питомцами",
+		["Call All Pets"] = "Позвать всех питомцев",
+		["Brings every pet to your character"] = "Приводит всех питомцев к вашему персонажу",
+		["Shows this pet in the world"] = "Показывает этого питомца в мире",
+		["Size"] = "Размер",
+		["Scale of this pet"] = "Размер этого питомца",
+		["Follow Distance"] = "Дистанция следования",
+		["How far behind you the pet walks"] = "Как далеко позади вас идёт питомец",
+		["Side Offset"] = "Сдвиг вбок",
+		["Shifts the pet left or right"] = "Сдвигает питомца влево или вправо",
+		["Top running speed"] = "Максимальная скорость бега",
+		["Animation Speed"] = "Скорость анимации",
+		["Speed of the pet animations"] = "Скорость анимаций питомца",
+		["Fly Height"] = "Высота полёта",
+		["Height above you while flying"] = "Высота над вами в полёте",
+		["Flap Power"] = "Сила взмаха",
+		["Wing flap strength when you jump"] = "Сила взмаха крыльями при вашем прыжке",
+		["Jump Height"] = "Высота прыжка",
+		["How high the pet jumps"] = "Насколько высоко прыгает питомец",
+		["Copy Jumps"] = "Повторять прыжки",
+		["Jumps whenever you jump"] = "Прыгает, когда прыгаете вы",
+		["Face You"] = "Смотреть на вас",
+		["Looks at you while standing still"] = "Смотрит на вас, пока стоит",
+		["Name Tag"] = "Имя над питомцем",
+		["Shows the name above this pet"] = "Показывает имя над этим питомцем",
+		["Particles and light"] = "Частицы и свет",
+		["Call to Me"] = "Позвать к себе",
+		["Brings this pet to you"] = "Приводит этого питомца к вам",
+		["Coat Color"] = "Цвет костюма",
+		["Fur Color"] = "Цвет меха",
+		["Sack Color"] = "Цвет мешка",
+		["Body Color"] = "Цвет тела",
+		["Belly Color"] = "Цвет брюшка",
+		["Wing Color"] = "Цвет крыльев",
+		["Horn Color"] = "Цвет рогов",
+		["Main Color"] = "Основной цвет",
+		["Paws and Muzzle Color"] = "Цвет лапок и мордочки",
+		["Stripe Color"] = "Цвет полосок",
+		["Eye Color"] = "Цвет глаз",
+		["Needle Color"] = "Цвет хвои",
+		["Trunk Color"] = "Цвет ствола",
+		["Cat"] = "Кошка",
+		["Little Tree"] = "Ёлочка",
+		["Dragon"] = "Дракон",
+		["Santa Claus"] = "Санта-Клаус",
+		["Name Your Pet"] = "Назовите питомца",
+		["The name is permanent and can never be changed."] = "Имя навсегда, изменить его потом будет нельзя.",
+		["Enter a name"] = "Введите имя",
+		["Confirm"] = "Подтвердить",
+		["Use 1 to 16 characters."] = "От 1 до 16 символов.",
+		["PET"] = "ПИТОМЕЦ",
+		["Name your pet"] = "Назвать питомца",
+		["Hang the toy and get a pet"] = "Повесить игрушку и получить питомца",
+		["Bonus reward: Cat"] = "Бонусная награда: Кошка",
+		["Bonus reward: Little Tree"] = "Бонусная награда: Ёлочка",
+		["Bonus reward: Dragon"] = "Бонусная награда: Дракон",
+		["Bonus reward: Santa Claus"] = "Бонусная награда: Санта-Клаус",
+		["Snowfall"] = "Снегопад",
+		["Bonus reward: Snowfall"] = "Бонусная награда: Снегопад",
+		["Reindeer Dust"] = "Олений блеск",
+		["Bonus reward: Reindeer Dust"] = "Бонусная награда: Олений блеск",
+		["Orbiting Stars"] = "Звёздный хоровод",
+		["Bonus reward: Orbiting Stars"] = "Бонусная награда: Звёздный хоровод",
+		["Cozy Hearth [BETA]"] = "Уютный камин [БЕТА]",
+		["Bonus reward: Cozy Hearth [BETA]"] = "Бонусная награда: Уютный камин [БЕТА]",
+		["Snow Keeper"] = "Хранитель снега",
+		["Bonus reward: Snow Keeper"] = "Бонусная награда: Хранитель снега",
+		["Garland Hang"] = "Гирлянда",
+		["Bonus reward: Garland Hang"] = "Бонусная награда: Гирлянда",
+		["Gift Shower"] = "Дождь подарков",
+		["Bonus reward: Gift Shower"] = "Бонусная награда: Дождь подарков",
+		["Snowflake Halo"] = "Ореол снежинок",
+		["Bonus reward: Snowflake Halo"] = "Бонусная награда: Ореол снежинок",
+		["Tree Master"] = "Мастер ёлки",
+		["Bonus reward: Tree Master"] = "Бонусная награда: Мастер ёлки",
+		["Ice Palace [BETA]"] = "Ледяной дворец [БЕТА]",
+		["Bonus reward: Ice Palace [BETA]"] = "Бонусная награда: Ледяной дворец [БЕТА]",
+		["Holly Corners"] = "Падуб в углах",
+		["Bonus reward: Holly Corners"] = "Бонусная награда: Падуб в углах",
+		["Santa's Helpers"] = "Помощники Санты",
+		["Bonus reward: Santa's Helpers"] = "Бонусная награда: Помощники Санты",
+		["Elf Sparks"] = "Искры эльфа",
+		["Bonus reward: Elf Sparks"] = "Бонусная награда: Искры эльфа",
+		["Star Hunter"] = "Охотник за звёздами",
+		["Bonus reward: Star Hunter"] = "Бонусная награда: Охотник за звёздами",
+		["Gift Pile"] = "Гора подарков",
+		["Bonus reward: Gift Pile"] = "Бонусная награда: Гора подарков",
+		["Toy Workshop [BETA]"] = "Мастерская игрушек [БЕТА]",
+		["Bonus reward: Toy Workshop [BETA]"] = "Бонусная награда: Мастерская игрушек [БЕТА]",
+		["Aurora Wisps"] = "Огоньки сияния",
+		["Bonus reward: Aurora Wisps"] = "Бонусная награда: Огоньки сияния",
+		["Winter Lanterns"] = "Зимние фонарики",
+		["Bonus reward: Winter Lanterns"] = "Бонусная награда: Зимние фонарики",
+		["Candy Border"] = "Конфетная кайма",
+		["Bonus reward: Candy Border"] = "Бонусная награда: Конфетная кайма",
+		["Snow Globe [BETA]"] = "Снежный шар [БЕТА]",
+		["Bonus reward: Snow Globe [BETA]"] = "Бонусная награда: Снежный шар [БЕТА]",
+		["Card Charms"] = "Подвески карточки",
+		["Avatar Orbit"] = "Орбита аватарки",
+		["Adding rewards for the other Christmas Tree days: every day without a pet now gives a bonus reward - 4 new BETA themes, card charms, avatar orbits, cursor effects and badges. All of them stay in Settings > Appearance > Theme and Home > Account > Profile Decorations forever."] = "Добавлены награды за остальные дни Christmas Tree: каждый день без питомца теперь даёт бонусную награду - 4 новые БЕТА-темы, подвески для карточки, орбиты для аватарки, эффекты курсора и значки. Все они навсегда остаются в Настройки > Внешний вид > Тема и Главная > Аккаунт > Украшения профиля.",
+		["New BETA themes: Cozy Hearth with a crackling fireplace and stockings, Ice Palace with icicles and crystals, Toy Workshop with turning gears and a conveyor belt of presents, and Snow Globe with a swirling blizzard over a tiny village."] = "Новые БЕТА-темы: Уютный камин с потрескивающим огнём и носками, Ледяной дворец с сосульками и кристаллами, Мастерская игрушек с вращающимися шестерёнками и конвейером подарков и Снежный шар с метелью над крошечной деревней.",
+		["Profile decorations are now built from small objects: snowflakes and garlands on the card, holly in the corners, a pile of presents, floating lanterns, candy borders, stars and bells orbiting the avatar, and cursor trails made of several different symbols."] = "Украшения профиля теперь собираются из мелких объектов: снежинки и гирлянды на карточке, падуб в углах, куча подарков, плывущие фонарики, конфетные края, звёзды и колокольчики вокруг аватарки и следы курсора из нескольких разных символов.",
+		["Quest progress and hung toys are saved to SeptusHub_Tree.json. Missed days stay empty."] = "Прогресс заданий и повешенные игрушки сохраняются в SeptusHub_Tree.json. Пропущенные дни остаются пустыми.",
+		["Adding pets as Christmas Tree rewards: a cat on day 1, a little tree on day 7, a dragon on day 14 and Santa Claus on day 20. Before you receive a pet you choose its name, which can never be changed, and the first pet unlocks the new Pets tab in Features with size, distance, speed, jump, effects and color settings."] = "Питомцы как награды Christmas Tree: кошка за 1 день, ёлочка за 7 день, дракон за 14 день и Санта-Клаус за 20 день. Перед получением питомца вы выбираете ему имя, которое нельзя изменить, а первый питомец открывает новую вкладку Pets в Features с настройками размера, дистанции, скорости, прыжков, эффектов и цветов.",
+		["Decorating the room..."] = "Украшаем комнату...",
+		["A new toy every day at 12:00 MSK"] = "Новая игрушка каждый день в 12:00 МСК",
+		["Next toy in"] = "Следующая игрушка через",
+		["Starts Dec 7"] = "Старт 7 дек",
+		["Bonus reward: coming soon"] = "Бонусная награда: скоро",
+		["HARD QUESTS"] = "СЛОЖНЫЕ ЗАДАНИЯ",
+		["Mystery toy"] = "Загадочная игрушка",
+		["On the tree"] = "На ёлке",
+		["Ready to hang"] = "Можно повесить",
+		["In progress"] = "В процессе",
+		["Quests open on this date at 12:00 MSK"] = "Задания откроются в эту дату в 12:00 МСК",
+		["Hang the toy on the tree"] = "Повесить игрушку на ёлку",
+		["Show on the tree"] = "Показать на ёлке",
+		["Complete all quests to hang the toy"] = "Выполните все задания, чтобы повесить игрушку",
+		["This toy was missed"] = "Эта игрушка пропущена",
+		["The star is on top! Merry Christmas!"] = "Звезда на макушке! С Рождеством!",
+		["Stay in the hub"] = "Побудьте в хабе",
+		["Keep the hub running"] = "Держите хаб запущенным",
+		["Power up a function"] = "Включите функцию",
+		["Keep any function enabled"] = "Держите любую функцию включённой",
+		["Try different functions"] = "Попробуйте разные функции",
+		["Turn on different functions"] = "Включите разные функции",
+		["Explore the hub"] = "Исследуйте хаб",
+		["Open different tabs"] = "Откройте разные вкладки",
+		["Dance by the tree"] = "Танцы у ёлки",
+		["Play emotes from Marketplace"] = "Проигрывайте эмоции из Marketplace",
+		["Take a winter walk"] = "Зимняя прогулка",
+		["Walk, run or fly around"] = "Ходите, бегайте или летайте",
+		["Fly like Santa"] = "Летайте как Санта",
+		["Use the Fly function"] = "Используйте функцию Fly",
+		["Warm up by the fireplace"] = "Погрейтесь у камина",
+		["Keep this tab open"] = "Держите эту вкладку открытой",
+		["Decorate the whole tree"] = "Украсьте всю ёлку",
+		["Hang toys on the tree"] = "Повесьте игрушки на ёлку",
+		["Ruby Bauble"] = "Рубиновый шар",
+		["Golden Bell"] = "Золотой колокольчик",
+		["Frosty Icicle"] = "Морозная сосулька",
+		["Sapphire Ball"] = "Сапфировый шар",
+		["Little Present"] = "Маленький подарок",
+		["Starlight Heart"] = "Звёздное сердце",
+		["Emerald Gem"] = "Изумрудный самоцвет",
+		["Gingerbread Man"] = "Пряничный человечек",
+		["Silver Teardrop"] = "Серебряная капля",
+		["Jolly Snowman"] = "Весёлый снеговик",
+		["Golden Lantern"] = "Золотой фонарик",
+		["Lollipop Swirl"] = "Леденец-спираль",
+		["Festive Stocking"] = "Праздничный носок",
+		["Amethyst Ball"] = "Аметистовый шар",
+		["Glowing Bulb"] = "Светящаяся лампочка",
+		["Little Reindeer"] = "Оленёнок",
+		["Mini Wreath"] = "Мини-венок",
+		["Crystal Drop"] = "Хрустальная капля",
+		["Rose Gold Bell"] = "Колокольчик из розового золота",
+		["Candy Gift"] = "Сладкий подарок",
+		["Royal Jewel"] = "Королевский самоцвет",
+		["Tree Star"] = "Звезда ёлки",
+		["Adding the Christmas Tree event, the second part of the New Year event, as a new Home tab: from December 7 to December 30 you decorate a tree every day with one new toy per day."] = "Добавлена новогодняя ёлка, вторая часть новогоднего ивента, в новой вкладке Home: с 7 по 30 декабря вы каждый день украшаете ёлку новой игрушкой.",
+				"Adding pets as Christmas Tree rewards: a cat on day 1, a little tree on day 7, a dragon on day 14 and Santa Claus on day 20. Before you receive a pet you choose its name, which can never be changed, and the first pet unlocks the new Pets tab in Features with size, distance, speed, jump, effects and color settings.",
+		["The tree stands in a cosy room by a fireplace: a window onto a snowy night, a crackling fire with sparks, stockings and a wreath on the mantel, fairy lights, a rug and presents under the tree. Everything is drawn from interface elements and animates only while the tab is open."] = "Ёлка стоит в уютной комнате у камина: окно в снежную ночь, потрескивающий огонь с искрами, носки и венок на каминной полке, гирлянда, ковёр и подарки под ёлкой. Всё нарисовано элементами интерфейса и анимируется только пока вкладка открыта.",
+		["Every day brings three daily quests: time in the hub, enabled functions, emotes, visited tabs, distance walked or flown and time by the fireplace. Finishing all of them lets you hang that day's toy, which drops onto the tree with a spark effect."] = "Каждый день даёт три ежедневных задания: время в хабе, включённые функции, эмоции, посещённые вкладки, пройденное или пролетенное расстояние и время у камина. Выполните все, и игрушка дня упадёт на ёлку с эффектом искр.",
+		["There are 23 unique toys, from balls and bells to a candy cane, a gingerbread man, a snowman and a reindeer. The final day, December 30, brings five hard quests and the Tree Star for the top of the tree."] = "Всего 23 уникальные игрушки: от шаров и колокольчиков до леденцовой трости, пряничного человечка, снеговика и оленёнка. Финальный день, 30 декабря, даёт пять сложных заданий и звезду для макушки ёлки.",
+		["Every toy has a tile in the collection, tapping a toy on the tree or a tile opens its quests, and the timer counts down to the next toy at 12:00 Moscow time."] = "У каждой игрушки есть плитка в коллекции, нажатие на игрушку на ёлке или на плитку открывает её задания, а таймер отсчитывает время до следующей игрушки в 12:00 по Москве.",
 		["New Year Hat"] = "Новогодняя шапка",
 		["Santa hat, tree, elf hat and antlers"] = "Шапка Деда Мороза, ёлка, колпак эльфа и рога",
 		["New Year Snow"] = "Новогодний снег",
@@ -1621,6 +1797,7 @@ do
 		["Fixed the SH button in Classic style leaving only its text at the maximum Panel Transparency."] = "Исправлено: у кнопки SH в стиле Classic на максимуме Panel Transparency оставался только текст.",
 		["Fixed the FPS drop with ESP enabled: Drawing objects are no longer rewritten with the same values, visibility checks run less often and the per-frame tables are reused."] = "Исправлена просадка FPS при включённом ESP: объекты Drawing больше не перезаписываются одинаковыми значениями, проверки видимости выполняются реже, а таблицы кадра используются повторно.",
 		["Fixed ESP slowly eating memory: target data and pool counters are reused every frame instead of being recreated."] = "Исправлено: ESP постепенно съедал память. Данные целей и счётчики пулов теперь переиспользуются каждый кадр, а не создаются заново.",
+		["Adding decorations for the SH button, in both Classic and Dynamic Island styles, for the Halloween and GTA VI themes."] = "Добавлены украшения для кнопки SH, в стилях Classic и Dynamic Island, для тем Halloween и GTA VI.",
 		["Adding snowfall and a snow cap to the SH button in the Winter theme, in both Classic and Dynamic Island styles."] = "Добавлены снегопад и снежная шапка на кнопку SH в зимней теме, в стилях Classic и Dynamic Island.",
 		["Wear"] = "Надеть",
 		["Take off"] = "Снять",
@@ -2619,6 +2796,13 @@ do
 		["Preparing interface"] = "Подготовка интерфейса",
 		["Almost ready"] = "Почти готово",
 		["Ready"] = "Готово",
+		["NEW YEAR EDITION"] = "НОВОГОДНЯЯ ВЕРСИЯ",
+		["Unpacking decorations"] = "Достаём украшения",
+		["Hanging the garlands"] = "Развешиваем гирлянды",
+		["Wrapping the gifts"] = "Упаковываем подарки",
+		["Lighting the tree"] = "Зажигаем ёлку",
+		["Happy New Year!"] = "С Новым годом!",
+		["Redesigned the loading screen and the welcome menu in a New Year style: a night sky with falling snow, garlands, Christmas trees, presents, a wreath around the logo, a Santa hat, a New Year countdown and a festive progress bar."] = "Загрузочный экран и приветственное меню переработаны в новогоднем стиле: ночное небо с падающим снегом, гирлянды, ёлки, подарки, венок вокруг логотипа, колпак Деда Мороза, новогодний отсчёт и праздничная полоса загрузки.",
 		["HUD Style"] = "Стиль HUD",
 		["Notification Position"] = "Позиция уведомлений",
 		["Top Center"] = "Сверху по центру",
@@ -3279,6 +3463,7 @@ do
 		["Blacklisted Player In Server"] = "Игрок из чёрного списка на сервере",
 	}
 	local Prefixes = {
+		{ "Pet: ", "Питомец: " },
 		{ "Testing ", "Тестирование " },
 		{ "Optional: ", "Необязательно: " },
 		{ "Update available: ", "Доступно обновление: " },
@@ -3336,6 +3521,13 @@ do
 	}
 	local Months = { Jan = "янв", Feb = "фев", Mar = "мар", Apr = "апр", May = "мая", Jun = "июн", Jul = "июл", Aug = "авг", Sep = "сен", Oct = "окт", Nov = "ноя", Dec = "дек" }
 	local Rules = {
+		{ "^Badge %- Tree day (%d+)$", "Значок - день ёлки %1" },
+		{ "^Cursor Effect %- Tree day (%d+)$", "Эффект курсора - день ёлки %1" },
+		{ "^Card Charms %- Tree day (%d+)$", "Подвески карточки - день ёлки %1" },
+		{ "^Avatar Orbit %- Tree day (%d+)$", "Орбита аватарки - день ёлки %1" },
+		{ "^Reward: (.+) added to Settings > Appearance > Theme$", "Награда: %1 добавлена в Настройки > Внешний вид > Тема" },
+		{ "^Reward: (.+) added to Home > Account > Profile Decorations$", "Награда: %1 добавлена в Главная > Аккаунт > Украшения профиля" },
+		{ "^Meet (.+)! Find them in Features > Pets$", "Знакомьтесь: %1! Питомец ждёт вас в Функции > Питомцы" },
 		{ "^Walk (%S+) | Jump (%S+) | Fly (%S+)$", "Ходьба %1 | Прыжок %2 | Полёт %3" },
 		{ "^(%d+) results$", "Результатов: %1" },
 		{ "^(.+)  \u{00B7}  (%d+)%% passed$", "%1  \u{00B7}  пройдено %2%%" },
@@ -3369,6 +3561,10 @@ do
 		{ "^Sent (%d+) argument%(s%) to (.-) through (.+)$", "Отправлено аргументов: %1 в %2 через %3" },
 		{ "^Day (%d+) / (%d+)$", "День %1 / %2" },
 		{ "^Day (%d+)$", "День %1" },
+		{ "^(%d+) / (%d+) min$", "%1 / %2 мин" },
+		{ "^(%d+) / (%d+) studs$", "%1 / %2 стадов" },
+		{ "^(%d+) / (%d+) s$", "%1 / %2 с" },
+		{ "^Day (%d+) toy hung on the tree!$", "Игрушка дня %1 на ёлке!" },
 		{ "^Collected (%d+) / (%d+)$", "Собрано: %1 / %2" },
 		{ "^Day (%d+) reward claimed!$", "Награда за день %1 получена!" },
 		{ "^(%d+)d (%d+:%d+:%d+)$", "%1д %2" },
@@ -4127,7 +4323,7 @@ function Lib.CreateTabSystem(section, sideBar, stateKey, onSwitch)
 		end)
 		btn.MouseButton1Click:Connect(function() Switch(name) end)
 
-		return view
+		return view, btn
 	end
 
 	Lib.TabSystems[#Lib.TabSystems + 1] = { Key = stateKey, Switch = Switch, Order = order }
@@ -4313,9 +4509,9 @@ end
 function API.HTTPRequest(url, accept, extra)
 	local agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 	local headerSets = {
-		{ ["User-Agent"] = agent, Accept = accept },
-		{ ["User-Agent"] = agent, Accept = accept, ["Roblox-Place-Id"] = "", ["Roblox-Game-Id"] = "", ["Roblox-Universe-Id"] = "" }
-	}
+	{ ["User-Agent"] = agent, Accept = accept, ["Roblox-Place-Id"] = "0", ["Roblox-Game-Id"] = "0", ["Roblox-Universe-Id"] = "0" },
+	{ ["User-Agent"] = agent, Accept = accept }
+}
 	if extra then
 		for _, headers in ipairs(headerSets) do
 			for name, value in pairs(extra) do headers[name] = value end
@@ -6276,13 +6472,180 @@ do
 		S.Glyph({ text = "2027", size = 44, x = 0.9, y = 0.9, color = Gold, alpha = 0.9 })
 	end
 
+	Kinds.hearth = function(S)
+		local rng = S.rng
+		local Flame, Ember, Wood, Brick = C3(255, 150, 54), C3(255, 196, 96), C3(96, 58, 34), C3(104, 66, 48)
+		local bulbs = { C3(255, 84, 70), C3(255, 204, 90), C3(120, 224, 150), C3(110, 190, 255) }
+		S.Loop(S.Dot({ size = 440, x = 0.1, y = 1, oy = 90, color = C3(255, 120, 40), alpha = 0.9 }), 1.1, { BackgroundTransparency = 0.8 })
+		S.Frame({ Name = "Cord", Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Wood, BackgroundTransparency = 0.3 })
+		for i = 1, 16 do
+			local x, y, color = (i - 0.5) / 16, 6 + math.sin(i * 0.9) * 3, bulbs[i % 4 + 1]
+			S.Loop(S.Dot({ size = 7, x = x, oy = y, color = color }), 0.7 + i % 4 * 0.25, { BackgroundTransparency = 0.6 })
+			S.Loop(S.Dot({ size = 18, x = x, oy = y, color = color, alpha = 0.86 }), 0.7 + i % 4 * 0.25, { BackgroundTransparency = 0.96 })
+		end
+		local fp = S.Frame({ Name = "Fireplace", Size = UDim2.fromOffset(136, 112), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, 0), BackgroundTransparency = 1 })
+		Piece(fp, { name = "Body", x = 68, y = 70, w = 118, h = 84, r = 4, color = C3(70, 42, 34), stroke = Brick, thick = 1.5 })
+		for row = 0, 2 do
+			Piece(fp, { name = "Brick", x = 68, y = 46 + row * 18, w = 118, h = 1, color = Brick, alpha = 0.5 })
+		end
+		Piece(fp, { name = "Mantel", x = 68, y = 20, w = 136, h = 14, r = 3, color = C3(128, 82, 54), stroke = Brick, thick = 1.5 })
+		Piece(fp, { name = "Opening", x = 68, y = 78, w = 66, h = 70, r = 18, color = C3(16, 9, 8) })
+		S.Loop(Piece(fp, { name = "Glow", x = 68, y = 96, w = 60, h = 44, r = true, color = Flame, alpha = 0.82 }), 0.8, { BackgroundTransparency = 0.6 })
+		Piece(fp, { name = "Log", x = 58, y = 108, w = 36, h = 9, r = 4, rot = 8, color = Wood })
+		Piece(fp, { name = "Log", x = 78, y = 108, w = 36, h = 9, r = 4, rot = -8, color = C3(80, 48, 28) })
+		for k, f in ipairs({ { 56, 98, 20, 40 }, { 68, 94, 24, 52 }, { 80, 98, 18, 36 } }) do
+			local flame = Piece(fp, { name = "Flame", x = f[1], y = f[2], w = f[3], h = f[4], r = true, grad = ColorSequence.new(Flame, C3(255, 236, 140)), alpha = 0.05 })
+			S.Loop(flame, 0.34 + k * 0.11, { Size = UDim2.fromOffset(f[3] * 0.72, f[4] * 1.2), BackgroundTransparency = 0.3 })
+		end
+		for k, x in ipairs({ 32, 68, 104 }) do
+			local pivot = Piece(fp, { name = "Hook", x = x, y = 26, w = 2, h = 2, alpha = 1, rot = 6 })
+			local color = k == 2 and C3(64, 174, 110) or C3(228, 58, 74)
+			Piece(pivot, { name = "Leg", x = 0, y = 14, w = 11, h = 20, r = 4, color = color })
+			Piece(pivot, { name = "Foot", x = 5, y = 24, w = 16, h = 10, r = 4, color = color })
+			Piece(pivot, { name = "Cuff", x = 0, y = 4, w = 14, h = 6, r = 2, color = White })
+			S.Loop(pivot, 1.6 + k * 0.4, { Rotation = -6 })
+		end
+		for _ = 1, 14 do
+			local spark = S.Dot({ size = rng:NextInteger(2, 4), color = Ember, alpha = rng:NextNumber(0.1, 0.5) })
+			S.Fall(spark, rng:NextNumber(0.03, 0.2), rng:NextNumber(), rng:NextNumber(-0.04, 0.08), 6 + rng:NextNumber() * 6, true)
+		end
+	end
+
+	Kinds.palace = function(S)
+		local rng = S.rng
+		local Ice, Frost, Deep = C3(170, 232, 255), C3(236, 250, 255), C3(88, 176, 232)
+		S.Frame({
+			Name = "Mist", Size = UDim2.fromScale(1, 0.5), BackgroundColor3 = White,
+			Lib.Create("UIGradient", { Rotation = 90, Color = ColorSequence.new(Deep, Ice), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.86), NumberSequenceKeypoint.new(1, 1) }) })
+		})
+		local band = S.Frame({ Name = "Band", Size = UDim2.fromScale(1.4, 0.3), AnchorPoint = Anchor, Position = UDim2.fromScale(0.5, 0.2), Rotation = -12, BackgroundColor3 = Frost, BackgroundTransparency = 0.94 })
+		S.Loop(band, 4, { BackgroundTransparency = 0.985, Position = UDim2.fromScale(0.5, 0.26) })
+		for i = 1, 22 do
+			local size = 9 + i * 7 % 11 * 2
+			local pane = Piece(S.root, { name = "Icicle", sx = (i - 0.5) / 22, y = -size * 0.2, w = size, h = size, rot = 45, r = 1, grad = ColorSequence.new(Frost, Deep), grot = 45, alpha = 0.12 })
+			if i % 3 == 0 then S.Loop(pane, 1.2 + i % 5 * 0.4, { BackgroundTransparency = 0.4 }) end
+		end
+		for i, c in ipairs({ { 0.06, 46 }, { 0.14, 28 }, { 0.3, 36 }, { 0.5, 54 }, { 0.58, 30 }, { 0.74, 40 }, { 0.88, 52 }, { 0.95, 30 } }) do
+			local gem = Piece(S.root, { name = "Crystal", sx = c[1], sy = 1, y = -c[2] * 0.3, w = c[2], h = c[2], rot = 45, r = 2, grad = ColorSequence.new(Frost, Deep), alpha = 0.18, stroke = Frost, thick = 1 })
+			Piece(gem, { x = c[2] * 0.4, y = c[2] * 0.4, w = c[2] * 0.34, h = c[2] * 0.34, r = 1, color = White, alpha = 0.7 })
+			S.Loop(gem, 1.4 + i * 0.3, { BackgroundTransparency = 0.5 })
+		end
+		for _, f in ipairs({ { 0.12, 0.3, 54 }, { 0.84, 0.18, 70 }, { 0.62, 0.72, 46 } }) do
+			S.Spin(S.Glyph({ text = "\u{2744}", size = f[3], x = f[1], y = f[2], color = Frost, alpha = 0.93 }), 26 + f[3] * 0.3)
+		end
+		for i = 1, 18 do
+			local mote = S.Glyph({ text = i % 3 == 0 and "\u{2726}" or "\u{2744}", size = rng:NextInteger(7, 13), color = i % 2 == 0 and Frost or Ice, alpha = rng:NextNumber(0.3, 0.6) })
+			S.Fall(mote, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(-0.05, 0.05), 10 + rng:NextNumber() * 9)
+			S.Spin(mote, 6 + rng:NextNumber() * 6)
+		end
+	end
+
+	Kinds.workshop = function(S)
+		local rng = S.rng
+		local Brass, Dark, Red, Green, Gold = C3(214, 160, 70), C3(34, 70, 62), C3(236, 70, 76), C3(70, 190, 120), C3(255, 214, 96)
+		local toys = { Red, Green, Gold, C3(96, 170, 255), C3(255, 130, 200), Red }
+		local function Gear(sx, x, sy, y, r, teeth, dir, seconds, color)
+			local holder = Piece(S.root, { name = "Gear", sx = sx, x = x, sy = sy, y = y, w = r * 2, h = r * 2, alpha = 1 })
+			for i = 0, teeth - 1 do
+				local angle = i / teeth * math.pi * 2
+				Piece(holder, { x = r + math.cos(angle) * r * 0.86, y = r + math.sin(angle) * r * 0.86, w = r * 0.3, h = r * 0.42, r = 1, rot = math.deg(angle) + 90, color = color, alpha = 0.16 })
+			end
+			Piece(holder, { x = r, y = r, w = r * 1.7, h = r * 1.7, r = true, color = color, alpha = 0.16 })
+			Piece(holder, { x = r, y = r, w = r * 0.6, h = r * 0.6, r = true, color = Dark, alpha = 0.1 })
+			S.Cycle(holder, seconds, { Rotation = dir * 360 })
+		end
+		Gear(0, 40, 1, -30, 44, 10, 1, 18, Brass)
+		Gear(0, 108, 1, -8, 30, 8, -1, 12, Gold)
+		Gear(1, -34, 0, 40, 36, 9, 1, 15, Brass)
+		local belt = S.Frame({ Name = "Belt", Size = UDim2.new(2, 0, 0, 26), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), BackgroundTransparency = 1 })
+		Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 6), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), BackgroundColor3 = C3(20, 40, 36), BackgroundTransparency = 0.1, BorderSizePixel = 0, Parent = belt })
+		for i = 1, 24 do
+			Piece(belt, { name = "Dash", sx = (i - 0.5) / 24, sy = 1, y = -3, w = 10, h = 2, color = Brass, alpha = 0.4 })
+		end
+		for half = 0, 1 do
+			for k = 1, 6 do
+				local sx, color = (half + (k - 0.5) / 6) / 2, toys[k]
+				if k % 3 == 0 then
+					local box = Piece(belt, { name = "Gift", sx = sx, sy = 1, y = -16, w = 18, h = 16, r = 2, color = color })
+					Piece(box, { x = 9, y = 8, w = 4, h = 16, color = White, alpha = 0.3 })
+					Piece(box, { x = 9, y = 8, w = 18, h = 4, color = White, alpha = 0.3 })
+				elseif k % 3 == 1 then
+					Gum(belt, { sx = sx, sy = 1, y = -16, size = 15, color = color })
+				else
+					Piece(belt, { name = "Block", sx = sx, sy = 1, y = -16, w = 14, h = 14, r = 2, rot = 8, color = color, stroke = White, thick = 1 })
+				end
+			end
+		end
+		S.Cycle(belt, 14, { Position = UDim2.new(-1, 0, 1, 0) })
+		for i, x in ipairs({ 0.2, 0.5, 0.78 }) do
+			local pivot = S.Frame({ Name = "Hang", Size = UDim2.fromOffset(2, 2), Position = UDim2.fromScale(x, 0), BackgroundTransparency = 1, Rotation = 5 })
+			S.Frame({ Name = "Thread", Size = UDim2.fromOffset(1, 26 + i * 6), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(1, 0), BackgroundColor3 = Gold, BackgroundTransparency = 0.4, Parent = pivot })
+			Piece(pivot, { x = 1, y = 34 + i * 6, w = 16, h = 16, r = i == 2 and true or 3, rot = i == 2 and 0 or 45, color = toys[i], stroke = Gold, thick = 1 })
+			S.Loop(pivot, 1.7 + i * 0.3, { Rotation = -5 })
+		end
+		for i = 1, 14 do
+			local x = (i - 0.5) / 14
+			S.Loop(S.Dot({ size = 6, x = x, oy = 5 + math.sin(i * 1.1) * 3, color = toys[i % 5 + 1] }), 0.6 + i % 4 * 0.25, { BackgroundTransparency = 0.65 })
+		end
+		for _ = 1, 10 do
+			local spark = S.Glyph({ text = "\u{2726}", size = rng:NextInteger(8, 13), color = Gold, alpha = rng:NextNumber(0.3, 0.6) })
+			S.Fall(spark, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(-0.04, 0.04), 9 + rng:NextNumber() * 8)
+			S.Spin(spark, 5 + rng:NextNumber() * 5)
+		end
+	end
+
+	Kinds.globe = function(S)
+		local rng = S.rng
+		local Glass, Gold, Roof, Pine = C3(190, 170, 255), C3(255, 214, 120), C3(214, 70, 90), C3(30, 120, 90)
+		S.Loop(S.Dot({ size = 470, x = 0.5, y = 1, oy = 110, color = Glass, alpha = 0.93 }), 3, { BackgroundTransparency = 0.97 })
+		local dome = S.Dot({ size = 400, x = 0.5, y = 1, oy = 90, color = White, alpha = 0.95 })
+		Lib.Create("UIStroke", { Color = Glass, Thickness = 2, Transparency = 0.55, Parent = dome })
+		local function Roofline(x, y, w, color)
+			local holder = Piece(dome, { name = "Roof", x = x, y = y, w = w, h = w / 2, alpha = 1 })
+			holder.ClipsDescendants = true
+			Piece(holder, { x = w / 2, y = w / 2, w = w * 0.7071, h = w * 0.7071, rot = 45, color = color })
+		end
+		Piece(dome, { name = "Ground", x = 200, y = 118, w = 340, h = 56, r = true, color = White, alpha = 0.1 })
+		for i, x in ipairs({ 124, 200, 278 }) do
+			Piece(dome, { name = "House", x = x, y = 96, w = 28, h = 20, r = 2, color = C3(120, 66, 60) })
+			Roofline(x, 77.5, 34, Roof)
+			S.Loop(Piece(dome, { name = "Window", x = x - 5, y = 95, w = 7, h = 7, r = 1, color = Gold }), 1.2 + i * 0.4, { BackgroundTransparency = 0.5 })
+			Piece(dome, { name = "Door", x = x + 6, y = 100, w = 6, h = 10, r = 2, color = C3(70, 40, 36) })
+		end
+		for _, t in ipairs({ { 66, 96, 1 }, { 160, 100, 0.8 }, { 240, 100, 0.8 }, { 336, 96, 1 } }) do
+			local x, y, k = t[1], t[2], t[3]
+			Piece(dome, { name = "Trunk", x = x, y = y + 10 * k, w = 4, h = 8 * k, color = C3(96, 58, 34) })
+			for tier = 0, 2 do
+				Roofline(x, y - tier * 10 * k - 4 * k, (26 - tier * 5) * k, tier % 2 == 0 and Pine or C3(24, 100, 76))
+			end
+		end
+		for i, spec in ipairs({ { 190, 46, 24, 1 }, { 330, 34, 36, -1 } }) do
+			local swirl = Piece(dome, { name = "Swirl", x = 200, y = 200, w = 380, h = 380, alpha = 1 })
+			for _ = 1, spec[2] do
+				local radius, angle = math.sqrt(rng:NextNumber()) * spec[1], rng:NextNumber(0, math.pi * 2)
+				local size = rng:NextNumber(2, 4)
+				Piece(swirl, { x = 190 + math.cos(angle) * radius, y = 190 + math.sin(angle) * radius, w = size, h = size, r = true, color = White, alpha = rng:NextNumber(0.15, 0.6) })
+			end
+			S.Cycle(swirl, spec[3], { Rotation = spec[4] * 360 })
+		end
+		Piece(dome, { name = "Shine", x = 76, y = 40, w = 76, h = 14, r = true, rot = -38, color = White, alpha = 0.8 })
+		Piece(dome, { name = "Shine", x = 104, y = 22, w = 10, h = 10, r = true, color = White, alpha = 0.7 })
+		for i = 1, 10 do
+			local star = S.Glyph({ text = "\u{2726}", size = rng:NextInteger(8, 14), x = rng:NextNumber(0.03, 0.97), y = rng:NextNumber(0.04, 0.55), color = i % 2 == 0 and Gold or Glass, alpha = 0.3 })
+			S.Loop(star, 0.8 + rng:NextNumber() * 1.6, { TextTransparency = 0.9, Rotation = 45 })
+		end
+		for _ = 1, 10 do
+			local glint = S.Dot({ size = rng:NextInteger(2, 4), color = White, alpha = rng:NextNumber(0.4, 0.7) })
+			S.Fall(glint, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(-0.04, 0.04), 10 + rng:NextNumber() * 8)
+		end
+	end
+
 	local scenes, current = {}, nil
 
 	function Lib.SetAdventDecor(kind)
 		if kind ~= nil and not Kinds[kind] then kind = nil end
-		if Lib.SetSHSnow then
-			local theme = State.CustomTheme
-			Lib.SetSHSnow(kind == "silent" or kind == "christmas" or (theme ~= nil and theme.Winter == true))
+		if Lib.SetSHDecor then
+			Lib.SetSHDecor(kind or (Lib.SHDecorKind and Lib.SHDecorKind(State.CustomTheme)) or nil)
 		end
 		if kind == current or (kind and not UI.Main) then return end
 		local old = current and scenes[current]
@@ -7816,7 +8179,23 @@ end
 function Lib.BuildUpdateLog(view)
 	local releases = {
 		{
-			version = "V4.0.2", date = "Dec 1", latest = true,
+			version = "V4.1", date = "Dec 4", latest = true,
+			notes = {
+				"Adding the Christmas Tree event, the second part of the New Year event, as a new Home tab: from December 7 to December 30 you decorate a tree every day with one new toy per day.",
+				"The tree stands in a cosy room by a fireplace: a window onto a snowy night, a crackling fire with sparks, stockings and a wreath on the mantel, fairy lights, a rug and presents under the tree. Everything is drawn from interface elements and animates only while the tab is open.",
+				"Every day brings three daily quests: time in the hub, enabled functions, emotes, visited tabs, distance walked or flown and time by the fireplace. Finishing all of them lets you hang that day's toy, which drops onto the tree with a spark effect.",
+				"There are 23 unique toys, from balls and bells to a candy cane, a gingerbread man, a snowman and a reindeer. The final day, December 30, brings five hard quests and the Tree Star for the top of the tree.",
+				"Every toy has a tile in the collection, tapping a toy on the tree or a tile opens its quests, and the timer counts down to the next toy at 12:00 Moscow time.",
+				"Quest progress and hung toys are saved to SeptusHub_Tree.json. Missed days stay empty.",
+				"Adding rewards for the other Christmas Tree days: every day without a pet now gives a bonus reward - 4 new BETA themes, card charms, avatar orbits, cursor effects and badges. All of them stay in Settings > Appearance > Theme and Home > Account > Profile Decorations forever.",
+				"New BETA themes: Cozy Hearth with a crackling fireplace and stockings, Ice Palace with icicles and crystals, Toy Workshop with turning gears and a conveyor belt of presents, and Snow Globe with a swirling blizzard over a tiny village.",
+				"Profile decorations are now built from small objects: snowflakes and garlands on the card, holly in the corners, a pile of presents, floating lanterns, candy borders, stars and bells orbiting the avatar, and cursor trails made of several different symbols.",
+				"Redesigned the loading screen and the welcome menu in a New Year style: a night sky with falling snow, garlands, Christmas trees, presents, a wreath around the logo, a Santa hat, a New Year countdown and a festive progress bar.",
+				"Adding decorations for the SH button, in both Classic and Dynamic Island styles, for the Halloween and GTA VI themes."
+			}
+		},
+		{
+			version = "V4.0.2", date = "Dec 1",
 			notes = {
 				"Adding New Year models to Features > Visuals > Models: New Year Hat with four styles (Santa Hat, Christmas Tree, Elf Hat and Reindeer Antlers), a blinking garland, sparkles and glow, a pompom, bells and tips that swing when you move, rainbow and custom colors, and settings for size, height, depth, tilt and rotation.",
 				"Adding New Year Snow, New Year Timer and New Year Fireworks next to the hat, plus a New Year Salute button that launches fireworks with a greeting; the snowfall now stays upright while you move and the timer follows the language of the hub.",
@@ -10735,14 +11114,15 @@ function Lib.SetupAdvent()
 	local TEST_USERS = { cherrycalcor = true }
 	local GOLD, GREEN, WHITE, BLACK = C3(255, 214, 120), C3(120, 232, 160), Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 	local SWATCH = { "Background", "Surface", "Item", "Accent" }
-	local EQUIPPABLE = { badge = true, cursor = true, frame = true, avatar = true }
+	local EQUIPPABLE = { badge = true, cursor = true, frame = true, avatar = true, charm = true, orbit = true }
 
 	local Adv = { Owned = {}, Equip = {}, TestAll = TEST_USERS[App.Player.Name:lower()] == true }
 	Lib.Advent = Adv
 
 	local Kinds = { "theme", "color", "badge", "cursor", "frame", "avatar" }
 	local KindName = {
-		theme = "Theme", color = "Color", badge = "Badge", cursor = "Cursor Effect", frame = "Profile Frame", avatar = "Avatar Frame"
+		theme = "Theme", color = "Color", badge = "Badge", cursor = "Cursor Effect", frame = "Profile Frame", avatar = "Avatar Frame",
+		charm = "Card Charms", orbit = "Avatar Orbit"
 	}
 	local KindInfo = {
 		theme = "A full festive theme with its own decorations. Once claimed it stays in Settings > Appearance > Theme forever.",
@@ -10750,7 +11130,9 @@ function Lib.SetupAdvent()
 		badge = "A badge for your profile card. Once claimed it stays in Home > Account > Profile Decorations forever.",
 		cursor = "A particle trail that follows your cursor. Stays in Home > Account > Profile Decorations forever. Needs a mouse.",
 		frame = "An animated frame around your profile card. Once claimed it stays in Home > Account > Profile Decorations forever.",
-		avatar = "An animated ring around your avatar. Once claimed it stays in Home > Account > Profile Decorations forever."
+		avatar = "An animated ring around your avatar. Once claimed it stays in Home > Account > Profile Decorations forever.",
+		charm = "Small objects that decorate your profile card. Stays in Home > Account > Profile Decorations forever.",
+		orbit = "Small objects that circle around your avatar. Stays in Home > Account > Profile Decorations forever."
 	}
 
 	local function Spec(name, background, surface, item, text, muted, accent, off, decor)
@@ -10821,12 +11203,65 @@ function Lib.SetupAdvent()
 		Pool.avatar[i] = { name = d[1], colors = d[2], hard = d[3], speed = d[4], thick = d[5], pulse = d[6] }
 	end
 
-	local Rewards = {}
+	local Rewards, Ids = {}, {}
 	for day = 1, DAYS do
 		local kind = Kinds[(day - 1) % 6 + 1]
 		local item = Pool[kind][(day - 1) // 6 + 1]
 		item.kind, item.day = kind, day
 		Rewards[day] = item
+		Ids[day] = day
+	end
+
+	local function TreeItem(day, kind, item)
+		item.kind, item.day, item.tag = kind, 100 + day, "Tree day " .. day
+		Rewards[100 + day] = item
+		Ids[#Ids + 1] = 100 + day
+	end
+
+	for _, d in ipairs({
+		{ 5, "Cozy Hearth", C3(22, 12, 9), C3(38, 22, 15), C3(58, 34, 22), C3(255, 240, 225), C3(204, 160, 128), C3(255, 138, 56), C3(80, 48, 32), "hearth" },
+		{ 12, "Ice Palace", C3(8, 20, 32), C3(14, 34, 52), C3(22, 52, 76), C3(238, 250, 255), C3(140, 184, 208), C3(120, 226, 255), C3(36, 72, 98), "palace" },
+		{ 19, "Toy Workshop", C3(9, 22, 20), C3(14, 38, 34), C3(22, 58, 50), C3(255, 246, 230), C3(150, 196, 178), C3(255, 98, 90), C3(34, 72, 64), "workshop" },
+		{ 24, "Snow Globe", C3(14, 12, 34), C3(24, 20, 56), C3(36, 30, 82), C3(244, 240, 255), C3(168, 160, 214), C3(176, 150, 255), C3(52, 44, 106), "globe" }
+	}) do
+		local name = d[2] .. " [BETA]"
+		TreeItem(d[1], "theme", { name = name, spec = Spec(name, table.unpack(d, 3)) })
+	end
+
+	for _, d in ipairs({
+		{ 6, "Snow Keeper", "\u{2603}", C3(235, 245, 255) },
+		{ 11, "Tree Master", "\u{1F384}", C3(96, 214, 128) },
+		{ 17, "Star Hunter", "\u{272A}", C3(255, 214, 90) }
+	}) do
+		TreeItem(d[1], "badge", { name = d[2], glyph = d[3], color = d[4] })
+	end
+
+	for _, d in ipairs({
+		{ 3, "Reindeer Dust", { "\u{2726}", "\u{2744}", "\u{2727}", "\u{2605}" }, { C3(255, 226, 150), C3(190, 230, 255), C3(255, 255, 255) }, 1.1, 30, 24, 8, 14, 60, 9, 0.08 },
+		{ 9, "Gift Shower", { "\u{1F381}", "\u{1F36C}", "\u{2605}", "\u{2744}" }, { C3(255, 84, 96), C3(80, 200, 255), C3(255, 212, 84), C3(112, 232, 146) }, 1.2, 70, 40, 10, 15, 120, 11, 0.05 },
+		{ 16, "Elf Sparks", { "\u{273F}", "\u{2666}", "\u{2665}", "\u{2726}" }, { C3(120, 232, 146), C3(255, 84, 96), C3(255, 214, 90) }, 0.9, -18, 30, 8, 13, 90, 8, 0.05 }
+	}) do
+		TreeItem(d[1], "cursor", {
+			name = d[2], glyph = d[3][1], glyphs = d[3], colors = d[4], life = d[5], vy = d[6], spread = d[7], sizeMin = d[8], sizeMax = d[9],
+			spin = d[10], gap = d[11], alpha = d[12]
+		})
+	end
+
+	for _, d in ipairs({
+		{ 2, "charm", "Snowfall", "fall", { "\u{2744}", "\u{2745}", "\u{2746}", "\u{2726}" }, { C3(255, 255, 255), C3(190, 225, 255), C3(150, 205, 255) }, 16, 9, 14, 7 },
+		{ 8, "charm", "Garland Hang", "hang", { "\u{25CF}", "\u{2605}", "\u{25C6}", "\u{2726}" }, { C3(255, 84, 96), C3(255, 214, 90), C3(112, 232, 146), C3(96, 190, 255), C3(255, 130, 210) }, 8, 10, 15, 0 },
+		{ 13, "charm", "Holly Corners", "holly", { "\u{2618}" }, { C3(52, 190, 104), C3(235, 60, 74) }, 4, 0, 0, 0 },
+		{ 18, "charm", "Gift Pile", "gifts", { "\u{1F381}" }, { C3(235, 60, 74), C3(255, 214, 90), C3(80, 150, 255) }, 3, 0, 0, 0 },
+		{ 22, "charm", "Winter Lanterns", "lantern", { "\u{25CF}" }, { C3(255, 190, 90), C3(255, 150, 70), C3(255, 220, 130) }, 6, 0, 0, 11 },
+		{ 23, "charm", "Candy Border", "edge", { "\u{1F36C}", "\u{1F381}", "\u{2605}", "\u{2744}" }, { C3(255, 84, 96), C3(255, 255, 255), C3(112, 232, 146), C3(255, 214, 90) }, 16, 9, 13, 0 },
+		{ 4, "orbit", "Orbiting Stars", nil, { "\u{2605}", "\u{2726}", "\u{2727}", "\u{2736}" }, { C3(255, 214, 90), C3(255, 255, 255), C3(255, 236, 170) }, 4, 8, 10, 6 },
+		{ 10, "orbit", "Snowflake Halo", nil, { "\u{2744}", "\u{2745}", "\u{2746}" }, { C3(255, 255, 255), C3(170, 220, 255), C3(130, 200, 255) }, 6, 8, 10, 9 },
+		{ 15, "orbit", "Santa's Helpers", nil, { "\u{1F381}", "\u{1F514}", "\u{1F36C}", "\u{1F384}" }, { C3(255, 84, 96), C3(255, 214, 90), C3(112, 232, 146) }, 4, 9, 11, 8 },
+		{ 21, "orbit", "Aurora Wisps", nil, { "\u{25CF}", "\u{2726}", "\u{25CF}" }, { C3(90, 255, 205), C3(150, 125, 255), C3(255, 125, 225) }, 5, 7, 10, 5 }
+	}) do
+		TreeItem(d[1], d[2], {
+			name = d[3], mode = d[4], glyph = d[5][1], glyphs = d[5], colors = d[6], count = d[7], sizeMin = d[8], sizeMax = d[9], speed = d[10]
+		})
 	end
 
 	local function Now()
@@ -10852,8 +11287,14 @@ function Lib.SetupAdvent()
 		return string.format("%08x", hash)
 	end
 
-	local function IsOwned(day)
-		return Adv.Owned[day] == true or Adv.TestAll
+	local function IsOwned(id)
+		if Adv.TestAll then return true end
+		if id > 100 then
+			if not Lib.Xmas and Lib.SetupXmas then Lib.SetupXmas() end
+			local X = Lib.Xmas
+			return X ~= nil and X.Owned[id - 100] == true
+		end
+		return Adv.Owned[id] == true
 	end
 
 	function Adv.Save()
@@ -10934,7 +11375,142 @@ function Lib.SetupAdvent()
 		Applied[slot] = nil
 		if item.spin then item.spin:Cancel() end
 		if item.pulse then item.pulse:Cancel() end
+		if item.tw then
+			for i = 1, #item.tw do item.tw[i]:Cancel() end
+		end
 		item.inst:Destroy()
+	end
+
+	local function Obj(parent, w, h, pos, color, radius, rot, alpha)
+		return Lib.Create("Frame", {
+			Size = UDim2.fromOffset(w, h), AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, BackgroundColor3 = color, BackgroundTransparency = alpha or 0,
+			BorderSizePixel = 0, Rotation = rot or 0, Parent = parent,
+			Lib.Create("UICorner", { CornerRadius = radius == true and UDim.new(1, 0) or UDim.new(0, radius or 0) })
+		})
+	end
+
+	local function Sym(parent, text, size, color, pos)
+		return Lib.Create("TextLabel", {
+			Size = UDim2.fromOffset(size * 2, size * 2), AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, BackgroundTransparency = 1,
+			Text = text, TextSize = size, TextColor3 = color, Font = Enum.Font.GothamBold, Parent = parent
+		})
+	end
+
+	local function Play(list, inst, info, goal)
+		local tween = Tweens:Create(inst, info, goal)
+		tween:Play()
+		list[#list + 1] = tween
+	end
+
+	local function Swing(list, inst, seconds, goal, delay)
+		Play(list, inst, TweenInfo.new(seconds, Sine, InOut, -1, true, delay or 0), goal)
+	end
+
+	local function Perimeter(p)
+		if p < 0.35 then return p / 0.35, 0.03 end
+		if p < 0.5 then return 0.97, (p - 0.35) / 0.15 end
+		if p < 0.85 then return 1 - (p - 0.5) / 0.35, 0.97 end
+		return 0.03, 1 - (p - 0.85) / 0.15
+	end
+
+	local Charms = {}
+
+	function Charms.fall(root, spec, tw)
+		local glyphs, colors = spec.glyphs, spec.colors
+		for i = 1, spec.count do
+			local x = (i * 0.618034) % 1
+			local size = spec.sizeMin + (spec.sizeMax - spec.sizeMin) * (i * 7 % 10) / 9
+			local label = Sym(root, glyphs[i % #glyphs + 1], size, colors[i % #colors + 1], UDim2.fromScale(x, -0.15))
+			label.TextTransparency = 0.2 + i % 4 * 0.12
+			Play(tw, label, TweenInfo.new(spec.speed + i % 5 * 0.9, Linear, Out, -1, false, i % 7 * 0.6), {
+				Position = UDim2.fromScale(math.clamp(x + (i % 2 == 0 and 0.07 or -0.07), 0, 1), 1.15), Rotation = 120 + i * 25
+			})
+		end
+	end
+
+	function Charms.hang(root, spec, tw)
+		local n, glyphs, colors = spec.count, spec.glyphs, spec.colors
+		local cord = Obj(root, 1, 1, UDim2.fromScale(0.5, 0), GOLD, 0, 0, 0.55)
+		cord.Size = UDim2.new(1, 0, 0, 1)
+		for i = 1, n do
+			local color = colors[i % #colors + 1]
+			local pivot = Obj(root, 2, 2, UDim2.fromScale((i - 0.5) / n, 0), WHITE, 0, i % 2 == 0 and -7 or 7, 1)
+			local len = 8 + i * 5 % 12
+			Obj(pivot, 1, len, UDim2.fromOffset(1, len / 2), color, 0, 0, 0.4)
+			local bulb = Sym(pivot, glyphs[i % #glyphs + 1], spec.sizeMin + i % 3 * 2, color, UDim2.fromOffset(1, len + 6))
+			Swing(tw, pivot, 1.5 + i * 0.21, { Rotation = -pivot.Rotation })
+			Swing(tw, bulb, 0.9 + i % 4 * 0.3, { TextTransparency = 0.55 })
+		end
+	end
+
+	function Charms.edge(root, spec, tw)
+		local glyphs, colors = spec.glyphs, spec.colors
+		for i = 1, spec.count do
+			local x, y = Perimeter((i - 0.5) / spec.count)
+			local label = Sym(root, glyphs[i % #glyphs + 1], spec.sizeMin + i % 3 * 2, colors[i % #colors + 1], UDim2.fromScale(x, y))
+			label.Rotation = i * 37 % 60 - 30
+			Swing(tw, label, 0.8 + i % 5 * 0.25, { TextTransparency = 0.6, Rotation = label.Rotation + 20 }, i % 4 * 0.2)
+		end
+	end
+
+	function Charms.holly(root, spec, tw)
+		local leaf, deep, berry = C3(52, 190, 104), C3(26, 120, 70), C3(235, 60, 74)
+		for k, corner in ipairs({ { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } }) do
+			local holder = Obj(root, 2, 2, UDim2.fromScale(corner[1], corner[2]), WHITE, 0, 45 + (k - 1) * 90, 1)
+			for j, angle in ipairs({ -32, 0, 32 }) do
+				local pivot = Obj(holder, 2, 2, UDim2.fromOffset(0, 0), WHITE, 0, angle, 1)
+				Obj(pivot, 24, 9, UDim2.fromOffset(13, 0), j == 2 and deep or leaf, true, 0, 0.04)
+				Obj(pivot, 18, 1, UDim2.fromOffset(13, 0), WHITE, 0, 0, 0.7)
+			end
+			for _, spot in ipairs({ { 6, -3 }, { 9, 3 }, { 4, 4 } }) do
+				local b = Obj(holder, 6, 6, UDim2.fromOffset(spot[1], spot[2]), berry, true)
+				Obj(b, 2, 2, UDim2.fromScale(0.35, 0.35), WHITE, true, 0, 0.35)
+			end
+			Swing(tw, holder, 2 + k * 0.35, { Rotation = holder.Rotation + 6 })
+		end
+	end
+
+	function Charms.gifts(root, spec, tw)
+		local colors = spec.colors
+		for i, g in ipairs({ { 26, 22, -22, -12, 1, 2 }, { 20, 17, -50, -9, 2, 1 }, { 18, 15, -35, -31, 3, 2 } }) do
+			local box = Obj(root, g[1], g[2], UDim2.new(1, g[3], 1, g[4]), colors[g[5]], 3)
+			local ribbon = colors[g[6]]
+			Obj(box, 4, g[2], UDim2.fromScale(0.5, 0.5), ribbon, 0)
+			Obj(box, g[1], 4, UDim2.fromScale(0.5, 0.5), ribbon, 0)
+			Obj(box, 6, 6, UDim2.fromScale(0.4, 0), ribbon, true)
+			Obj(box, 6, 6, UDim2.fromScale(0.6, 0), ribbon, true)
+			if i == 3 then Swing(tw, box, 1.6, { Position = UDim2.new(1, g[3], 1, g[4] - 3) }) end
+		end
+		local star = Sym(root, "\u{2726}", 12, C3(255, 226, 140), UDim2.new(1, -35, 1, -50))
+		Swing(tw, star, 1, { TextTransparency = 0.7, Rotation = 45 })
+	end
+
+	function Charms.lantern(root, spec, tw)
+		local colors, n, cap = spec.colors, spec.count, C3(110, 70, 40)
+		for i = 1, n do
+			local x, color = (i - 0.5) / n, colors[i % #colors + 1]
+			local holder = Obj(root, 2, 2, UDim2.fromScale(x, 1.15), WHITE, 0, 0, 1)
+			local glow = Obj(holder, 28, 28, UDim2.fromOffset(0, 0), color, true, 0, 0.88)
+			Obj(holder, 8, 11, UDim2.fromOffset(0, 0), color, 3, 0, 0.08)
+			Obj(holder, 10, 3, UDim2.fromOffset(0, -7), cap, 1)
+			Obj(holder, 10, 3, UDim2.fromOffset(0, 7), cap, 1)
+			Obj(holder, 3, 5, UDim2.fromOffset(0, 0), WHITE, true, 0, 0.15)
+			Swing(tw, glow, 0.9 + i % 3 * 0.3, { BackgroundTransparency = 0.95 })
+			Play(tw, holder, TweenInfo.new(spec.speed + i % 3 * 1.8, Linear, Out, -1, false, i * 0.9), {
+				Position = UDim2.fromScale(x + (i % 2 == 0 and 0.03 or -0.03), -0.2)
+			})
+		end
+	end
+
+	local function Orbit(root, spec, tw)
+		local glyphs, colors, n = spec.glyphs, spec.colors, spec.count
+		local pivot = Lib.Create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = root })
+		for i = 1, n do
+			local angle = (i - 1) / n * math.pi * 2
+			local label = Sym(pivot, glyphs[i % #glyphs + 1], spec.sizeMin + i % 2 * 2, colors[i % #colors + 1], UDim2.fromScale(0.5 + math.cos(angle) * 0.5, 0.5 + math.sin(angle) * 0.5))
+			Play(tw, label, TweenInfo.new(spec.speed, Linear, Out, -1), { Rotation = -360 })
+		end
+		Play(tw, pivot, TweenInfo.new(spec.speed, Linear, Out, -1), { Rotation = 360 })
 	end
 
 	function Adv.RefreshProfile()
@@ -10971,6 +11547,28 @@ function Lib.SetupAdvent()
 			})
 			local _, spin, pulse = Ring(holder, avatar)
 			Applied.avatar = { inst = holder, spin = spin, pulse = pulse }
+		end
+
+		Clear("charm")
+		local charm = Equipped("charm")
+		local build = charm and Charms[charm.mode]
+		if build then
+			local root = Lib.Create("Frame", { Name = "AdventCharm", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 3, Parent = account.Cell })
+			local tw = {}
+			build(root, charm, tw)
+			Applied.charm = { inst = root, tw = tw }
+		end
+
+		Clear("orbit")
+		local orbit = Equipped("orbit")
+		if orbit and account.Avatar and account.Avatar.Parent then
+			local holder = Lib.Create("Frame", {
+				Name = "AdventOrbit", Size = UDim2.new(1, 22, 1, 22), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+				BackgroundTransparency = 1, ZIndex = 3, Parent = account.Avatar
+			})
+			local tw = {}
+			Orbit(holder, orbit, tw)
+			Applied.orbit = { inst = holder, tw = tw }
 		end
 	end
 
@@ -11044,7 +11642,7 @@ function Lib.SetupAdvent()
 		Fx.layer, Fx.spec, Fx.last, Fx.carry = layer, spec, Input:GetMouseLocation(), 0
 		for i = 1, 40 do
 			Fx.free[i] = { label = Lib.Create("TextLabel", {
-				Size = UDim2.fromOffset(24, 24), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Text = spec.glyph, TextSize = 14,
+				Size = UDim2.fromOffset(24, 24), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Text = spec.glyphs and spec.glyphs[i % #spec.glyphs + 1] or spec.glyph, TextSize = 14,
 				Font = Enum.Font.GothamBold, TextTransparency = 1, Visible = false, Parent = layer
 			}) }
 		end
@@ -11056,11 +11654,16 @@ function Lib.SetupAdvent()
 
 	function Adv.Unlocked(filter)
 		local list = {}
-		for day = 1, DAYS do
-			local reward = Rewards[day]
-			if filter[reward.kind] and IsOwned(day) then list[#list + 1] = reward end
+		for i = 1, #Ids do
+			local id = Ids[i]
+			local reward = Rewards[id]
+			if filter[reward.kind] and IsOwned(id) then list[#list + 1] = reward end
 		end
 		return list
+	end
+
+	function Adv.TreeReward(day)
+		return Rewards[100 + day]
 	end
 
 	function Adv.ThemeSpec(day)
@@ -11091,6 +11694,12 @@ function Lib.SetupAdvent()
 
 	Load()
 	FxStart(Equipped("cursor"))
+
+	function Adv.Sync()
+		FxStart(Equipped("cursor"))
+		Adv.RefreshProfile()
+		Adv.Notify()
+	end
 
 	function Lib.BuildAdvent(view)
 		local deco = Lib.Create("Frame", { Name = "AdventDecor", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, Parent = view })
@@ -11457,6 +12066,2698 @@ function Lib.SetupAdvent()
 	end
 end
 
+function Lib.XmasToys()
+	if Lib.XmasToy then return end
+	local C3, W = Color3.fromRGB, Color3.new(1, 1, 1)
+	local GOLD = C3(236, 190, 84)
+
+	local function Box(parent, x, y, w, h, color, round, rot, alpha)
+		local f = Instance.new("Frame")
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = color
+		f.Size = UDim2.fromScale(w, h)
+		f.Position = UDim2.fromScale(x, y)
+		if alpha then f.BackgroundTransparency = alpha end
+		if rot then f.Rotation = rot end
+		if round then
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(round, 0)
+			corner.Parent = f
+		end
+		f.Parent = parent
+		return f
+	end
+
+	local function Grad(inst, c1, c2, rot)
+		local g = Instance.new("UIGradient")
+		g.Color = ColorSequence.new(c1, c2)
+		g.Rotation = rot
+		g.Parent = inst
+		return g
+	end
+
+	local function Stroke(inst, color, thick, alpha)
+		local s = Instance.new("UIStroke")
+		s.Color, s.Thickness, s.Transparency = color, thick, alpha or 0
+		s.Parent = inst
+		return s
+	end
+
+	local function Stripes(inst, a, b, n, rot)
+		local points = {}
+		for i = 1, n do
+			local c = i % 2 == 1 and a or b
+			points[#points + 1] = ColorSequenceKeypoint.new((i - 1) / n, c)
+			points[#points + 1] = ColorSequenceKeypoint.new(i == n and 1 or i / n - 0.0001, c)
+		end
+		local g = Instance.new("UIGradient")
+		g.Color, g.Rotation = ColorSequence.new(points), rot
+		g.Parent = inst
+	end
+
+	local function Dark(c, t) return c:Lerp(Color3.new(0, 0, 0), t) end
+	local function Light(c, t) return c:Lerp(W, t) end
+	local function Gloss(r, x, y, w, h, rot) return Box(r, x, y, w, h, W, 1, rot or -35, 0.5) end
+	local function Cap(r, c) return Box(r, 0.42, 0, 0.16, 0.13, c or GOLD, 0.35) end
+
+	local function Glyph(parent, text, color)
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Size = UDim2.fromScale(1, 1)
+		t.Text, t.TextScaled, t.TextColor3, t.Font = text, true, color, Enum.Font.GothamBold
+		t.Parent = parent
+		return t
+	end
+
+	Lib.XmasBox, Lib.XmasGrad, Lib.XmasStroke, Lib.XmasStripes = Box, Grad, Stroke, Stripes
+
+	local Shapes = {}
+
+	function Shapes.ball(r, S, a, b, p)
+		Cap(r)
+		Grad(Box(r, 0.08, 0.1, 0.84, 0.84, a, 1), Light(a, 0.35), Dark(a, 0.4), 60)
+		if p == "stripe" then
+			Box(r, 0.1, 0.42, 0.8, 0.13, b)
+		elseif p == "dots" then
+			Box(r, 0.3, 0.36, 0.11, 0.11, b, 1)
+			Box(r, 0.56, 0.46, 0.11, 0.11, b, 1)
+			Box(r, 0.36, 0.64, 0.11, 0.11, b, 1)
+		elseif p == "zig" then
+			Box(r, 0.16, 0.3, 0.68, 0.08, b)
+			Box(r, 0.1, 0.55, 0.8, 0.08, b)
+		end
+		Gloss(r, 0.22, 0.22, 0.2, 0.11)
+	end
+
+	function Shapes.bell(r, S, a, b)
+		Box(r, 0.41, 0, 0.18, 0.14, b, 1)
+		Grad(Box(r, 0.2, 0.1, 0.6, 0.6, a, 1), Light(a, 0.3), Dark(a, 0.25), 70)
+		Grad(Box(r, 0.2, 0.42, 0.6, 0.3, a, 0.15), Light(a, 0.1), Dark(a, 0.3), 90)
+		Box(r, 0.08, 0.68, 0.84, 0.13, b, 0.5)
+		Box(r, 0.41, 0.8, 0.18, 0.18, b, 1)
+		Gloss(r, 0.3, 0.2, 0.12, 0.2, -10)
+	end
+
+	function Shapes.gem(r, S, a, b)
+		Cap(r)
+		Grad(Box(r, 0.2, 0.16, 0.6, 0.6, a, 0.1, 45), Light(a, 0.4), Dark(a, 0.4), 90)
+		Box(r, 0.36, 0.32, 0.28, 0.28, b, 0.1, 45, 0.45)
+		Gloss(r, 0.3, 0.28, 0.14, 0.08)
+	end
+
+	function Shapes.drop(r, S, a, b)
+		Cap(r)
+		Grad(Box(r, 0.33, 0.2, 0.34, 0.34, a, 0.08, 45), Light(a, 0.3), a, 90)
+		Grad(Box(r, 0.17, 0.32, 0.66, 0.66, a, 1), Light(a, 0.35), Dark(a, 0.35), 60)
+		Gloss(r, 0.3, 0.46, 0.12, 0.2, -15)
+	end
+
+	function Shapes.icicle(r, S, a, b)
+		Cap(r)
+		Box(r, 0.12, 0.2, 0.16, 0.5, a, 1, nil, 0.3)
+		Box(r, 0.72, 0.26, 0.16, 0.42, a, 1, nil, 0.3)
+		Grad(Box(r, 0.32, 0.08, 0.36, 0.9, W, 1), W, a, 90)
+		Box(r, 0.42, 0.2, 0.06, 0.42, W, 1, nil, 0.45)
+	end
+
+	function Shapes.star(r, S, a, b)
+		Box(r, 0.1, 0.1, 0.8, 0.8, a, 1, nil, 0.82)
+		Stroke(Glyph(r, "\u{2605}", a), b, math.max(1, S * 0.04), 0)
+	end
+
+	function Shapes.heart(r, S, a, b)
+		Box(r, 0.1, 0.1, 0.8, 0.8, a, 1, nil, 0.85)
+		Stroke(Glyph(r, "\u{2665}", a), Dark(a, 0.5), math.max(1, S * 0.04), 0)
+	end
+
+	function Shapes.snow(r, S, a, b)
+		Box(r, 0.1, 0.1, 0.8, 0.8, a, 1, nil, 0.8)
+		Glyph(r, "\u{2744}", a)
+	end
+
+	function Shapes.gift(r, S, a, b)
+		Grad(Box(r, 0.1, 0.34, 0.8, 0.6, a, 0.08), Light(a, 0.2), Dark(a, 0.3), 90)
+		Grad(Box(r, 0.06, 0.22, 0.88, 0.2, a, 0.12), Light(a, 0.3), Dark(a, 0.15), 90)
+		Box(r, 0.45, 0.22, 0.1, 0.72, b)
+		Box(r, 0.1, 0.6, 0.8, 0.08, b)
+		Box(r, 0.28, 0.06, 0.24, 0.2, b, 1, -20)
+		Box(r, 0.48, 0.06, 0.24, 0.2, b, 1, 20)
+		Box(r, 0.43, 0.12, 0.14, 0.12, Dark(b, 0.2), 1)
+	end
+
+	function Shapes.cane(r, S, a, b)
+		local th = math.max(2, S * 0.13)
+		Stripes(Box(r, 0.56, 0.26, 0.13, 0.72, a, 0.4), a, b, 5, 50)
+		local clip = Box(r, 0.2, 0.06, 0.5, 0.22, W)
+		clip.BackgroundTransparency, clip.ClipsDescendants = 1, true
+		local ring = Instance.new("Frame")
+		ring.BackgroundTransparency = 1
+		ring.Size, ring.Position = UDim2.new(0.8, 0, 2, 0), UDim2.new(0.1, 0, 0, th)
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(1, 0)
+		corner.Parent = ring
+		ring.Parent = clip
+		Stripes(Stroke(ring, W, th, 0), a, b, 5, 50)
+	end
+
+	function Shapes.lolly(r, S, a, b)
+		Box(r, 0.46, 0.5, 0.08, 0.48, W, 0.5)
+		Stripes(Box(r, 0.1, 0.02, 0.8, 0.8, a, 1), a, b, 4, 45)
+		Gloss(r, 0.2, 0.14, 0.2, 0.1)
+	end
+
+	function Shapes.snowman(r, S, a, b)
+		local ink = C3(26, 26, 34)
+		Grad(Box(r, 0.16, 0.44, 0.68, 0.54, W, 1), W, C3(190, 210, 235), 70)
+		Grad(Box(r, 0.26, 0.14, 0.48, 0.44, W, 1), W, C3(200, 218, 240), 70)
+		Box(r, 0.32, 0.04, 0.36, 0.12, ink, 0.2)
+		Box(r, 0.24, 0.13, 0.52, 0.05, ink, 0.5)
+		Box(r, 0.37, 0.28, 0.06, 0.06, ink, 1)
+		Box(r, 0.57, 0.28, 0.06, 0.06, ink, 1)
+		Box(r, 0.46, 0.35, 0.22, 0.06, C3(255, 140, 40), 1)
+		Box(r, 0.28, 0.5, 0.44, 0.08, a, 0.3)
+		Box(r, 0.46, 0.66, 0.08, 0.08, ink, 1)
+		Box(r, 0.46, 0.8, 0.08, 0.08, ink, 1)
+	end
+
+	function Shapes.ginger(r, S, a, b)
+		local ink = Dark(a, 0.6)
+		Box(r, 0.34, 0.04, 0.32, 0.3, a, 1)
+		Box(r, 0.3, 0.3, 0.4, 0.42, a, 0.25)
+		Box(r, 0.06, 0.32, 0.3, 0.13, a, 0.5, -18)
+		Box(r, 0.64, 0.32, 0.3, 0.13, a, 0.5, 18)
+		Box(r, 0.3, 0.66, 0.17, 0.3, a, 0.4, 8)
+		Box(r, 0.53, 0.66, 0.17, 0.3, a, 0.4, -8)
+		Box(r, 0.42, 0.14, 0.05, 0.05, ink, 1)
+		Box(r, 0.53, 0.14, 0.05, 0.05, ink, 1)
+		Box(r, 0.4, 0.23, 0.2, 0.04, b, 1)
+		Box(r, 0.46, 0.4, 0.08, 0.08, b, 1)
+		Box(r, 0.46, 0.54, 0.08, 0.08, b, 1)
+	end
+
+	function Shapes.stocking(r, S, a, b)
+		Box(r, 0.22, 0.04, 0.44, 0.17, W, 0.3)
+		Grad(Box(r, 0.24, 0.2, 0.4, 0.5, a, 0.18), Light(a, 0.2), Dark(a, 0.25), 90)
+		Grad(Box(r, 0.24, 0.56, 0.64, 0.34, a, 0.5), Light(a, 0.2), Dark(a, 0.25), 90)
+		Box(r, 0.7, 0.62, 0.2, 0.22, b, 0.5)
+		Box(r, 0.24, 0.66, 0.2, 0.2, b, 0.4)
+	end
+
+	function Shapes.lantern(r, S, a, b)
+		local dark = Dark(a, 0.5)
+		Box(r, 0.4, 0, 0.2, 0.2, GOLD, 1)
+		Box(r, 0.22, 0.14, 0.56, 0.1, dark, 0.4)
+		Grad(Box(r, 0.2, 0.22, 0.6, 0.62, a, 0.2), Light(a, 0.2), Dark(a, 0.3), 90)
+		Box(r, 0.3, 0.32, 0.4, 0.42, b, 0.35, nil, 0.1)
+		Box(r, 0.22, 0.82, 0.56, 0.12, dark, 0.4)
+	end
+
+	function Shapes.bulb(r, S, a, b)
+		Box(r, 0.36, 0.02, 0.28, 0.2, C3(150, 150, 160), 0.2)
+		Grad(Box(r, 0.16, 0.16, 0.68, 0.7, a, 1), Light(a, 0.4), Dark(a, 0.25), 70)
+		Box(r, 0.33, 0.33, 0.34, 0.34, Light(a, 0.7), 1, nil, 0.2)
+		Gloss(r, 0.26, 0.26, 0.14, 0.1)
+	end
+
+	function Shapes.reindeer(r, S, a, b)
+		local horn = Light(a, 0.2)
+		Box(r, 0.18, 0.02, 0.1, 0.4, horn, 0.5, -25)
+		Box(r, 0.72, 0.02, 0.1, 0.4, horn, 0.5, 25)
+		Box(r, 0.08, 0.08, 0.1, 0.2, horn, 0.5, -45)
+		Box(r, 0.82, 0.08, 0.1, 0.2, horn, 0.5, 45)
+		Box(r, 0.12, 0.32, 0.18, 0.14, a, 0.5, -30)
+		Box(r, 0.7, 0.32, 0.18, 0.14, a, 0.5, 30)
+		Grad(Box(r, 0.2, 0.28, 0.6, 0.62, a, 1), Light(a, 0.25), Dark(a, 0.3), 70)
+		Box(r, 0.34, 0.46, 0.08, 0.08, C3(20, 14, 12), 1)
+		Box(r, 0.58, 0.46, 0.08, 0.08, C3(20, 14, 12), 1)
+		Box(r, 0.4, 0.62, 0.2, 0.2, C3(230, 40, 50), 1)
+		Gloss(r, 0.44, 0.64, 0.06, 0.04)
+	end
+
+	function Shapes.wreath(r, S, a, b)
+		local ring = Box(r, 0.1, 0.1, 0.8, 0.8, W, 1)
+		ring.BackgroundTransparency = 1
+		Stroke(ring, a, math.max(2, S * 0.17), 0)
+		Box(r, 0.2, 0.22, 0.1, 0.1, b, 1)
+		Box(r, 0.68, 0.24, 0.1, 0.1, b, 1)
+		Box(r, 0.12, 0.6, 0.1, 0.1, b, 1)
+		Box(r, 0.74, 0.62, 0.1, 0.1, b, 1)
+		Box(r, 0.3, 0.8, 0.2, 0.15, b, 0.5, -20)
+		Box(r, 0.5, 0.8, 0.2, 0.15, b, 0.5, 20)
+		Box(r, 0.45, 0.82, 0.1, 0.1, Dark(b, 0.25), 1)
+	end
+
+	function Lib.XmasToy(parent, kind, size, a, b, p)
+		local root = Instance.new("Frame")
+		root.Name = "Toy"
+		root.BackgroundTransparency = 1
+		root.AnchorPoint = Vector2.new(0.5, 0.5)
+		root.Size = UDim2.fromOffset(size, size)
+		Shapes[kind](root, size, a, b, p)
+		root.Parent = parent
+		return root
+	end
+end
+
+function Lib.XmasTree(holder, room)
+	local Box = Lib.XmasBox
+	local C3, W, Black = Color3.fromRGB, Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+	local TIERS = { { 30, 112, 44 }, { 82, 178, 66 }, { 140, 244, 88 }, { 196, 292, 108 } }
+	local GREENS = { C3(32, 130, 82), C3(26, 118, 74), C3(22, 104, 66), C3(18, 92, 58) }
+	local STEP = 5
+
+	local function Half(y)
+		local best = -1
+		for i = 1, #TIERS do
+			local t = TIERS[i]
+			if y >= t[1] and y <= t[2] then best = math.max(best, 5 + (t[3] - 5) * (y - t[1]) / (t[2] - t[1])) end
+		end
+		return best
+	end
+
+	local function Circle(parent, x, y, size, color)
+		local f = Instance.new("Frame")
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = color
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Size, f.Position = UDim2.fromOffset(size, size), UDim2.fromOffset(x, y)
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(1, 0)
+		corner.Parent = f
+		f.Parent = parent
+		return f
+	end
+
+	local trunk = Instance.new("Frame")
+	trunk.BorderSizePixel, trunk.BackgroundColor3 = 0, W
+	trunk.Size, trunk.Position = UDim2.fromOffset(26, 40), UDim2.fromOffset(107, 284)
+	local trunkGrad = Instance.new("UIGradient")
+	trunkGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, C3(60, 36, 22)), ColorSequenceKeypoint.new(0.4, C3(130, 84, 50)), ColorSequenceKeypoint.new(1, C3(56, 34, 20))
+	})
+	trunkGrad.Parent = trunk
+	trunk.Parent = holder
+
+	for t = 1, #TIERS do
+		local top, bottom, w = TIERS[t][1], TIERS[t][2], TIERS[t][3]
+		local base = GREENS[t]
+		local seq = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, base:Lerp(Black, 0.4)), ColorSequenceKeypoint.new(0.3, base:Lerp(W, 0.3)),
+			ColorSequenceKeypoint.new(0.68, base), ColorSequenceKeypoint.new(1, base:Lerp(Black, 0.42))
+		})
+		local y = top
+		while y < bottom do
+			local hw = 5 + (w - 5) * (y + STEP * 0.5 - top) / (bottom - top)
+			local row = Instance.new("Frame")
+			row.BorderSizePixel, row.BackgroundColor3 = 0, W
+			row.Size = UDim2.fromOffset(math.floor(hw * 2 + 0.5), STEP + 1)
+			row.Position = UDim2.fromOffset(math.floor(120 - hw + 0.5), y)
+			local g = Instance.new("UIGradient")
+			g.Color = seq
+			g.Parent = row
+			row.Parent = holder
+			y = y + STEP
+		end
+		local n = math.floor(w * 2 / 22)
+		local edge = base:Lerp(Black, 0.16)
+		for i = 0, n do
+			Circle(holder, 120 - w + i * (w * 2 / n), bottom - 3, 26, i % 2 == 0 and edge or base:Lerp(Black, 0.08))
+		end
+		local by = top + 12
+		while by < bottom - 8 do
+			local hw = 5 + (w - 5) * (by - top) / (bottom - top)
+			Circle(holder, 120 - hw, by, 13, edge)
+			Circle(holder, 120 + hw, by, 13, edge)
+			by = by + 12
+		end
+	end
+
+	local palette = { C3(255, 90, 90), C3(255, 214, 100), C3(110, 220, 255), C3(160, 255, 150), C3(255, 150, 230) }
+	for i = 1, 30 do
+		local y = 48 + (i - 1) * 8
+		local hw = Half(y)
+		if hw > 0 then
+			local x = 120 + math.sin(i * 1.9) * hw * 0.86
+			local color = palette[i % 5 + 1]
+			Circle(holder, x, y, 12, color).BackgroundTransparency = 0.82
+			local bulb = Circle(holder, x, y, 5, color)
+			room.Pulse(bulb, 0.5 + (i % 5) * 0.17, { BackgroundTransparency = 0.75 })
+		end
+	end
+end
+
+function Lib.XmasRoom(scene)
+	local Box, Grad, Stroke = Lib.XmasBox, Lib.XmasGrad, Lib.XmasStroke
+	local C3, W, Black = Color3.fromRGB, Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+	local U, V2 = UDim2.new, Vector2.new
+	local Tweens = Services.Tween
+	local Sine, Linear, InOut, Out = Enum.EasingStyle.Sine, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, Enum.EasingDirection.Out
+	local list = {}
+	local room = { tw = list }
+
+	function room.Pulse(inst, time, goal)
+		local t = Tweens:Create(inst, TweenInfo.new(time, Sine, InOut, -1, true), goal)
+		list[#list + 1] = t
+		return t
+	end
+
+	local function Loop(inst, time, goal)
+		local t = Tweens:Create(inst, TweenInfo.new(time, Linear, Out, -1, false), goal)
+		list[#list + 1] = t
+		return t
+	end
+
+	function room.Play()
+		for i = 1, #list do list[i]:Play() end
+	end
+
+	function room.Stop()
+		for i = 1, #list do list[i]:Pause() end
+	end
+
+	local function F(parent, size, pos, color, alpha, round)
+		local f = Instance.new("Frame")
+		f.BorderSizePixel = 0
+		f.Size, f.Position = size, pos
+		f.BackgroundColor3 = color or W
+		f.BackgroundTransparency = alpha or 0
+		if round then
+			local c = Instance.new("UICorner")
+			c.CornerRadius = round <= 1 and UDim.new(round, 0) or UDim.new(0, round)
+			c.Parent = f
+		end
+		f.Parent = parent
+		return f
+	end
+
+	local function Fade(inst, rot, a0, a1)
+		local g = Instance.new("UIGradient")
+		g.Rotation = rot
+		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, a0), NumberSequenceKeypoint.new(1, a1) })
+		g.Parent = inst
+	end
+
+	local wall = F(scene, U(1, 0, 0, 300), U(0, 0, 0, 0))
+	Grad(wall, C3(46, 24, 30), C3(90, 48, 42), 90)
+	for i = 0, 13 do F(wall, U(0.03, 0, 1, 0), U(i / 14 + 0.012, 0, 0, 0), C3(255, 200, 150), 0.95) end
+
+	local wain = F(scene, U(1, 0, 0, 86), U(0, 0, 0, 214))
+	Grad(wain, C3(72, 42, 34), C3(44, 26, 22), 90)
+	for i = 0, 6 do
+		Stroke(F(wain, U(1 / 7, -14, 0, 60), U(i / 7, 7, 0, 14), W, 1), C3(130, 84, 58), 1, 0.35)
+	end
+	F(scene, U(1, 0, 0, 7), U(0, 0, 0, 210), C3(124, 78, 54))
+	F(scene, U(1, 0, 0, 10), U(0, 0, 0, 292), C3(40, 22, 18))
+
+	local floor = F(scene, U(1, 0, 0, 80), U(0, 0, 0, 300))
+	Grad(floor, C3(106, 66, 40), C3(46, 26, 18), 90)
+	for k = 0, 3 do
+		if k > 0 then F(floor, U(1, 0, 0, 1), U(0, 0, 0, k * 20), C3(20, 10, 6), 0.55) end
+		for j = 0, 3 do F(floor, U(0, 1, 0, 20), U((j * 0.27 + k * 0.13) % 1, 0, 0, k * 20), C3(20, 10, 6), 0.55) end
+	end
+
+	local glowX = 0.825
+	for i, s in ipairs({ { 330, 170, 0.94 }, { 240, 124, 0.9 }, { 160, 84, 0.86 } }) do
+		local g = F(scene, U(0, s[1], 0, s[2]), U(glowX, 0, 0, 296), C3(255, 140, 50), s[3], 1)
+		g.AnchorPoint = V2(0.5, 0.5)
+		room.Pulse(g, 0.9 + i * 0.35, { BackgroundTransparency = s[3] - 0.05 })
+	end
+
+	local win = F(scene, U(0.2, 0, 0, 150), U(0.05, 0, 0, 38), C3(116, 72, 44), 0, 6)
+	Stroke(win, C3(60, 34, 22), 2, 0)
+	local glass = F(win, U(1, -12, 1, -12), U(0, 6, 0, 6), W, 0, 3)
+	glass.ClipsDescendants = true
+	Grad(glass, C3(10, 18, 48), C3(50, 82, 150), 90)
+	F(glass, U(0, 22, 0, 22), U(0.6, 0, 0.1, 0), C3(255, 244, 214), 0, 1)
+	F(glass, U(0, 19, 0, 19), U(0.6, 7, 0.1, -3), C3(18, 30, 74), 0, 1)
+	local sx = { 0.12, 0.3, 0.5, 0.78, 0.9, 0.2, 0.42 }
+	local sy = { 0.12, 0.3, 0.08, 0.34, 0.2, 0.52, 0.45 }
+	for i = 1, #sx do
+		local star = F(glass, U(0, 2, 0, 2), U(sx[i], 0, sy[i], 0), W, 0.1, 1)
+		room.Pulse(star, 0.9 + i * 0.25, { BackgroundTransparency = 0.8 })
+	end
+	for i = 1, 10 do
+		local x, y = (i * 0.097) % 1, (i * 0.37) % 1
+		local flake = F(glass, U(0, 4, 0, 4), U(x, 0, y, 0), W, 0.1, 1)
+		Loop(flake, 3.2 + i % 4, { Position = U(x + 0.06, 0, 1.1, 0) })
+	end
+	F(glass, U(0, 4, 1, 0), U(0.5, -2, 0, 0), C3(116, 72, 44))
+	F(glass, U(1, 0, 0, 4), U(0, 0, 0.5, -2), C3(116, 72, 44))
+	F(scene, U(0.24, 0, 0, 10), U(0.03, 0, 0, 186), C3(132, 84, 52), 0, 3)
+	F(scene, U(0.19, 0, 0, 8), U(0.055, 0, 0, 181), W, 0.04, 1)
+	local curtainL = F(scene, U(0.045, 0, 0, 176), U(0.012, 0, 0, 30), W, 0, 4)
+	local curtainR = F(scene, U(0.045, 0, 0, 176), U(0.255, 0, 0, 30), W, 0, 4)
+	Grad(curtainL, C3(190, 44, 56), C3(110, 20, 30), 0)
+	Grad(curtainR, C3(110, 20, 30), C3(190, 44, 56), 0)
+	F(scene, U(0.3, 0, 0, 5), U(0.0, 0, 0, 26), C3(170, 124, 66), 0, 3)
+
+	local fp = F(scene, U(0.27, 0, 0, 200), U(0.69, 0, 0, 100), C3(112, 60, 46), 0, 4)
+	fp.ClipsDescendants = true
+	local rnd = Random.new(7)
+	for r = 0, 9 do
+		for c = 0, 6 do
+			local s = 0.8 + rnd:NextNumber() * 0.32
+			F(fp, U(1 / 6, -2, 0.1, -2), U((c - (r % 2) * 0.5) / 6, 1, r * 0.1, 1), C3(math.floor(142 * s), math.floor(80 * s), math.floor(60 * s)), 0, 2)
+		end
+	end
+	local box = F(fp, U(0.6, 0, 0, 124), U(0.2, 0, 1, -124), C3(16, 9, 7), 0, 8)
+	Stroke(box, C3(56, 32, 24), 2, 0)
+	local back = F(box, U(1, 0, 1, 0), U(0, 0, 0, 0), C3(255, 110, 30), 0, 8)
+	Fade(back, 90, 1, 0.25)
+	local log1 = F(box, U(0.8, 0, 0, 16), U(0.1, 0, 1, -26), C3(84, 50, 30), 0, 0.5)
+	log1.Rotation = -4
+	local log2 = F(box, U(0.76, 0, 0, 14), U(0.12, 0, 1, -18), C3(60, 36, 22), 0, 0.5)
+	log2.Rotation = 3
+	local flames = {
+		{ 0.3, 22, 62, C3(210, 50, 24), 0.55 }, { 0.5, 28, 82, C3(240, 90, 24), 0.45 }, { 0.7, 22, 58, C3(210, 50, 24), 0.6 },
+		{ 0.4, 20, 48, C3(255, 160, 40), 0.5 }, { 0.6, 20, 52, C3(255, 170, 50), 0.42 }, { 0.5, 14, 34, C3(255, 236, 150), 0.38 }
+	}
+	for i, d in ipairs(flames) do
+		local pill = F(box, U(0, d[2], 0, d[3]), U(d[1], 0, 1, -14), d[4], 0, 1)
+		pill.AnchorPoint = V2(0.5, 1)
+		Fade(pill, 90, 0.85, 0)
+		room.Pulse(pill, d[5], { Size = U(0, d[2] * 0.78, 0, d[3] * 1.28) })
+		room.Pulse(pill, d[5] * 1.7, { Rotation = i % 2 == 0 and 7 or -7 })
+	end
+	for i = 1, 5 do
+		local x = 0.25 + 0.1 * i
+		local spark = F(box, U(0, 3, 0, 3), U(x, 0, 0.8, 0), C3(255, 190, 80), 0, 1)
+		Loop(spark, 1.3 + i * 0.3, { Position = U(x + (i % 2 == 0 and 0.06 or -0.06), 0, 0, 0), BackgroundTransparency = 1 })
+	end
+	F(scene, U(0.3, 0, 0, 12), U(0.675, 0, 0, 296), C3(104, 94, 92), 0, 3)
+
+	local mantel = F(scene, U(0.31, 0, 0, 16), U(0.67, 0, 0, 90), W, 0, 3)
+	Grad(mantel, C3(146, 96, 58), C3(84, 50, 30), 90)
+	for i = 0, 9 do
+		F(scene, U(0, 14, 0, 14), U(0.69 + i * 0.0285, 0, 0, 78), i % 2 == 0 and C3(30, 110, 66) or C3(40, 134, 78), 0, 1)
+		if i % 3 == 1 then
+			local lamp = F(scene, U(0, 5, 0, 5), U(0.69 + i * 0.0285, 4, 0, 82), i % 2 == 0 and C3(255, 90, 90) or C3(255, 214, 100), 0, 1)
+			room.Pulse(lamp, 0.6 + i * 0.1, { BackgroundTransparency = 0.7 })
+		end
+	end
+	for i, x in ipairs({ 0.69, 0.935 }) do
+		F(scene, U(0, 8, 0, 24), U(x, 0, 0, 56), C3(250, 240, 220), 0, 2)
+		local flame = F(scene, U(0, 6, 0, 12), U(x, 1, 0, 44), C3(255, 200, 80), 0, 1)
+		room.Pulse(flame, 0.35 + i * 0.12, { Size = U(0, 5, 0, 15), BackgroundTransparency = 0.25 })
+	end
+
+	local stockings = { { 0.72, C3(214, 40, 56) }, { 0.82, C3(40, 150, 90) }, { 0.92, C3(60, 110, 220) } }
+	for i, s in ipairs(stockings) do
+		local sock = Lib.XmasToy(scene, "stocking", 40, s[2], W)
+		sock.Position = U(s[1], 0, 0, 130)
+		sock.Rotation = -6
+		room.Pulse(sock, 2.2 + i * 0.4, { Rotation = 6 })
+	end
+	local wreath = Lib.XmasToy(scene, "wreath", 60, C3(34, 140, 84), C3(220, 50, 60))
+	wreath.Position = U(0.825, 0, 0, 48)
+
+	local lights = { C3(255, 90, 90), C3(255, 214, 100), C3(110, 220, 255), C3(160, 255, 150), C3(255, 150, 230) }
+	for i = 0, 21 do
+		local x = i / 21
+		local y = 6 + math.floor(math.sin(i * 0.9) ^ 2 * 9)
+		local color = lights[i % 5 + 1]
+		local halo = F(scene, U(0, 16, 0, 16), U(x, -8, 0, y - 4), color, 0.86, 1)
+		local bulb = F(scene, U(0, 5, 0, 8), U(x, -2, 0, y), color, 0, 1)
+		room.Pulse(bulb, 0.5 + (i % 4) * 0.22, { BackgroundTransparency = 0.7 })
+		room.Pulse(halo, 0.5 + (i % 4) * 0.22, { BackgroundTransparency = 0.96 })
+	end
+
+	local rug = F(scene, U(0, 340, 0, 60), U(0.46, 0, 0, 338), W, 0, 1)
+	rug.AnchorPoint = V2(0.5, 0.5)
+	Grad(rug, C3(176, 40, 52), C3(110, 22, 34), 90)
+	local ring1 = F(rug, U(0.86, 0, 0.7, 0), U(0.5, 0, 0.5, 0), W, 1, 1)
+	ring1.AnchorPoint = V2(0.5, 0.5)
+	Stroke(ring1, C3(255, 226, 170), 2, 0.35)
+	local ring2 = F(rug, U(0.66, 0, 0.5, 0), U(0.5, 0, 0.5, 0), W, 1, 1)
+	ring2.AnchorPoint = V2(0.5, 0.5)
+	Stroke(ring2, W, 1, 0.5)
+
+	local holder = Instance.new("Frame")
+	holder.Name = "Tree"
+	holder.BackgroundTransparency = 1
+	holder.Size = UDim2.fromOffset(240, 330)
+	holder.AnchorPoint = V2(0.5, 1)
+	holder.Position = U(0.46, 0, 0, 352)
+	holder.Parent = scene
+	room.holder = holder
+
+	function room.Finish()
+		local skirt = F(scene, U(0, 170, 0, 30), U(0.46, 0, 0, 340), C3(200, 40, 56), 0, 1)
+		skirt.AnchorPoint = V2(0.5, 0.5)
+		Stroke(skirt, C3(255, 240, 230), 2, 0.2)
+		local gifts = {
+			{ -96, 318, 46, C3(200, 40, 56), C3(255, 220, 120) }, { -62, 330, 36, C3(40, 150, 100), C3(255, 255, 255) },
+			{ 84, 322, 42, C3(60, 110, 220), C3(230, 235, 245) }, { 116, 334, 32, C3(150, 70, 200), C3(255, 200, 90) },
+			{ 50, 342, 28, C3(255, 170, 60), C3(200, 40, 56) }
+		}
+		for _, g in ipairs(gifts) do
+			local gift = Lib.XmasToy(scene, "gift", g[3], g[4], g[5])
+			gift.Position = U(0.46, g[1], 0, g[2])
+		end
+		for _, side in ipairs({ { 0, 0, 0 }, { 1, 1, 180 } }) do
+			local v = F(scene, U(0.16, 0, 1, 0), U(side[1] * 0.84, 0, 0, 0), Black, 0)
+			Fade(v, side[3], 0.35, 1)
+		end
+		Fade(F(scene, U(1, 0, 0, 70), U(0, 0, 0, 0), Black, 0), 90, 0.4, 1)
+	end
+
+	return room
+end
+
+function Lib.SetupPets()
+	if Lib.Pets then return end
+	local X = Lib.Xmas
+	local Http, Workspace, RunService = Services.HttpService, Services.Workspace, Services.Run
+	local lp = App.Player
+	local FILE = "SeptusHub_Pets.json"
+	local V3, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
+	local sin, cos, abs, clamp, rad, exp = math.sin, math.cos, math.abs, math.clamp, math.rad, math.exp
+	local PI = math.pi
+	local function RX(x) return ANG(x, 0, 0) end
+	local function RY(y) return ANG(0, y, 0) end
+	local function RZ(z) return ANG(0, 0, z) end
+	local function C(r, g, b) return Color3.fromRGB(r, g, b) end
+
+	local G = { scale = 1, tp = 60, tags = true, on = true }
+	local GRAVITY = 95
+
+	local function toCF(x)
+		if typeof(x) == "Vector3" then return CF(x) end
+		return x or CFrame.new()
+	end
+
+	local function Builder()
+		local list = {}
+		local function add(name, parent, size, joint, center, col, opt)
+			opt = opt or {}
+			opt.name, opt.p, opt.s, opt.col = name, parent, size, col
+			local j, c = toCF(joint), toCF(center)
+			opt.jp = j.Position;  opt.jr = j - j.Position
+			opt.cp = c.Position;  opt.cr = c - c.Position
+			list[#list + 1] = opt
+			return opt
+		end
+		return list, add
+	end
+
+	local WHITE, BLACK, GOLD = C(250, 250, 252), C(25, 25, 28), C(255, 205, 50)
+
+	local function SantaDef()
+		local L, add = Builder()
+
+		add("Body", nil, V3(1.3, 0.5, 0.95), V3(0, 0.95, 0), V3(0, 0.25, 0), "coat", {
+			anim = function(a)
+				local bob = abs(sin(a.ph)) * 0.12 * a.mv + sin(a.t * 2) * 0.015 - a.land * 0.22
+				return CF(0, bob, 0) * ANG(-0.12 * a.mv - a.air * 0.2, 0, sin(a.ph) * 0.06 * a.mv)
+			end })
+		add("Hem", "Body", V3(1.4, 0.18, 1.05), V3(), V3(0, 0.05, 0), "fur")
+		add("Belly", "Body", V3(1.55, 0.8, 1.15), V3(0, 0.2, 0), V3(0, 0, -0.05), "coat", {
+			anim = function(a) return CF(0, sin(a.ph * 2) * 0.03 * a.mv + sin(a.t * 2) * 0.012, 0) end })
+		add("Belt", "Belly", V3(1.6, 0.2, 1.2), V3(), V3(0, 0, -0.05), BLACK)
+		add("Buckle", "Belly", V3(0.42, 0.28, 0.06), V3(), V3(0, 0, -0.67), GOLD, { mat = Enum.Material.Metal })
+		add("BuckleIn", "Belly", V3(0.24, 0.15, 0.08), V3(), V3(0, 0, -0.67), BLACK)
+		add("Btn1", "Belly", V3(0.14, 0.14, 0.14), V3(), V3(0, 0.29, -0.62), BLACK, { shape = "Ball" })
+		add("Btn2", "Belly", V3(0.14, 0.14, 0.14), V3(), V3(0, -0.29, -0.62), BLACK, { shape = "Ball" })
+
+		add("Torso", "Body", V3(1.25, 0.8, 0.9), V3(0, 0.5, 0), V3(0, 0.4, 0), "coat", {
+			anim = function(a) return RY(sin(a.ph) * 0.12 * a.mv) end })
+		add("Trim", "Torso", V3(0.22, 0.8, 0.06), V3(), V3(0, 0.4, -0.47), "fur")
+		add("Collar", "Torso", V3(1.05, 0.2, 0.95), V3(0, 0.8, 0), V3(), "fur")
+
+		for _, s in ipairs({ 1, -1 }) do
+			local n = s == 1 and "R" or "L"
+			add("Arm" .. n, "Torso", V3(0.45, 0.9, 0.5), V3(s * 0.85, 0.68, 0), V3(0, -0.4, 0), "coat", {
+				anim = function(a)
+					local sw = sin(a.ph + (s == 1 and 0 or PI)) * 0.8 * a.mv
+					local up = a.airW * (1.6 + a.air * 0.8)
+					return RX(sw + up + sin(a.t * 2 + s) * 0.04) * RZ(s * (0.08 + a.airW * 0.5))
+				end })
+			add("Cuff" .. n, "Arm" .. n, V3(0.52, 0.18, 0.56), V3(0, -0.78, 0), V3(), "fur")
+			add("Hand" .. n, "Arm" .. n, V3(0.42, 0.3, 0.45), V3(0, -0.85, 0), V3(0, -0.1, 0), "boots")
+		end
+
+		add("Head", "Torso", V3(0.95, 0.95, 0.95), V3(0, 0.8, 0), V3(0, 0.5, 0), C(255, 205, 170), {
+			anim = function(a)
+				return ANG(sin(a.ph * 2) * 0.04 * a.mv - a.air * 0.12, sin(a.t * 0.7) * 0.18 * (1 - a.mv), 0)
+			end })
+		for _, s in ipairs({ 1, -1 }) do
+			local n = s == 1 and "R" or "L"
+			add("Eye" .. n, "Head", V3(0.13, 0.16, 0.05), V3(), V3(s * 0.24, 0.55, -0.49), BLACK)
+			add("Brow" .. n, "Head", V3(0.24, 0.08, 0.06), V3(), V3(s * 0.24, 0.72, -0.495), "fur")
+			add("Cheek" .. n, "Head", V3(0.18, 0.12, 0.04), V3(), V3(s * 0.34, 0.42, -0.485), C(255, 150, 140))
+			add("Hair" .. n, "Head", V3(0.12, 0.45, 0.7), V3(), V3(s * 0.52, 0.4, 0.05), "fur")
+		end
+		add("Nose", "Head", V3(0.22, 0.22, 0.22), V3(), V3(0, 0.42, -0.52), C(255, 140, 130), { shape = "Ball" })
+		add("Stache", "Head", V3(0.78, 0.16, 0.22), V3(), V3(0, 0.29, -0.5), "fur")
+		add("Beard", "Head", V3(1.0, 0.45, 0.3), V3(0, 0.18, -0.42), V3(0, -0.1, 0), "fur", {
+			anim = function(a) return RX(sin(a.ph * 2) * 0.08 * a.mv - a.mv * 0.05) end })
+		add("BeardMid", "Beard", V3(0.8, 0.5, 0.28), V3(0, -0.3, 0), V3(0, -0.15, 0), "fur", {
+			anim = function(a) return RX(sin(a.ph * 2 - 0.6) * 0.12 * a.mv) end })
+		add("BeardTip", "BeardMid", V3(0.5, 0.35, 0.24), V3(0, -0.4, 0), V3(0, -0.12, 0), "fur", {
+			anim = function(a) return RX(sin(a.ph * 2 - 1.2) * 0.18 * a.mv) end })
+
+		add("HatBand", "Head", V3(1.15, 0.25, 1.15), V3(), V3(0, 0.95, 0), "fur")
+		add("Hat1", "Head", V3(1.0, 0.45, 1.0), V3(), V3(0, 1.3, 0.02), "coat")
+		add("Hat2", "Head", V3(0.78, 0.4, 0.78), V3(), V3(0, 1.68, 0.08), "coat")
+		add("HatTip", "Head", V3(0.5, 0.3, 0.6), V3(0, 1.9, 0.12), V3(0, 0.0, 0.25), "coat", {
+			anim = function(a) return RX(0.45 + sin(a.ph * 2) * 0.2 * a.mv + a.air * 0.3) end })
+		add("Pom", "HatTip", V3(0.38, 0.38, 0.38), V3(0, 0, 0.6), V3(0, -0.05, 0.12), "fur", {
+			shape = "Ball", anim = function(a) return RX(sin(a.ph * 2 - 1) * 0.4 * a.mv) end })
+
+		add("Sack", "Torso", V3(1.0, 1.1, 0.8), V3(0, 0.45, 0.35), V3(0, 0, 0.4), "sack", {
+			mat = Enum.Material.Fabric,
+			anim = function(a) return CF(0, abs(sin(a.ph)) * 0.06 * a.mv, 0) * RX(0.05 + sin(a.ph * 2) * 0.06 * a.mv) end })
+		add("SackTop", "Sack", V3(0.6, 0.3, 0.5), V3(0, 0.55, 0.4), V3(0, 0.1, 0), "sack", { mat = Enum.Material.Fabric })
+		add("Tie", "Sack", V3(0.62, 0.1, 0.52), V3(0, 0.55, 0.4), V3(0, -0.05, 0), GOLD)
+		add("Gift1", "SackTop", V3(0.32, 0.32, 0.32), V3(-0.12, 0.2, 0), V3(0, 0.1, 0), C(40, 160, 80), {
+			anim = function(a) return RZ(sin(a.ph * 2) * 0.15 * a.mv) end })
+		add("Ribbon1", "Gift1", V3(0.08, 0.34, 0.34), V3(), V3(0, 0, 0), C(230, 40, 50))
+		add("Gift2", "SackTop", V3(0.28, 0.28, 0.28), V3(0.14, 0.2, 0.05), V3(0, 0.08, 0), C(60, 120, 220), {
+			anim = function(a) return RZ(-sin(a.ph * 2) * 0.15 * a.mv) end })
+		add("Ribbon2", "Gift2", V3(0.3, 0.08, 0.3), V3(), V3(0, 0, 0), GOLD)
+
+		for _, s in ipairs({ 1, -1 }) do
+			local n = s == 1 and "R" or "L"
+			add("Leg" .. n, "Body", V3(0.55, 0.8, 0.65), V3(s * 0.35, 0.05, 0), V3(0, -0.4, 0), "coat", {
+				anim = function(a)
+					local sw = sin(a.ph + (s == 1 and PI or 0)) * 0.9 * a.mv
+					return RX(sw + a.airW * (s == 1 and 0.8 or -0.6))
+				end })
+			add("BootCuff" .. n, "Leg" .. n, V3(0.68, 0.2, 0.74), V3(0, -0.62, 0), V3(), "fur")
+			add("Boot" .. n, "Leg" .. n, V3(0.62, 0.4, 0.85), V3(0, -0.65, 0), V3(0, -0.15, -0.08), "boots")
+		end
+
+		return {
+			id = "santa", title = "Santa Claus", tagY = 4.8, parts = L,
+			colors = { coat = C(205, 30, 40), fur = C(250, 250, 252), boots = C(30, 30, 35), sack = C(150, 105, 60) },
+			ui = { { "coat", "Coat Color" }, { "fur", "Fur Color" }, { "sack", "Sack Color" } },
+			defaults = { enabled = true, scale = 0.85, dist = 7, side = -3.5, speed = 34, animSpeed = 1,
+						 jumpH = 6, copyJump = true, faceMe = true, tag = true, particles = true },
+		}
+	end
+
+	local function DragonDef()
+		local L, add = Builder()
+		local EMBER = {
+			Rate = 0, Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(8, 12),
+			SpreadAngle = Vector2.new(10, 10), LightEmission = 1, EmissionDirection = Enum.NormalId.Front,
+			Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C(255, 235, 130)),
+				ColorSequenceKeypoint.new(0.4, C(255, 120, 30)), ColorSequenceKeypoint.new(1, C(90, 30, 30)) }),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1.1) }),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) }),
+		}
+
+		add("Body", nil, V3(1.2, 1.1, 2.0), V3(), V3(), "main", {
+			anim = function(a) return CF(0, sin(a.t * 2.2) * 0.18, 0) end })
+		add("Belly", "Body", V3(1.0, 0.45, 1.9), V3(0, -0.35, 0), V3(0, 0, -0.02), "belly")
+		for i = 1, 5 do
+			add("Spike" .. i, "Body", V3(0.18, 0.28 + (i == 3 and 0.16 or 0), 0.28), V3(0, 0.55, -0.8 + (i - 1) * 0.4), V3(0, 0.2, 0), "horn", {
+				anim = function(a) return RX(sin(a.t * 3 - i * 0.6) * 0.1) end })
+		end
+
+		add("Neck1", "Body", V3(0.75, 0.7, 0.9), CF(0, 0.15, -0.9) * RX(0.35), V3(0, 0, -0.4), "main", {
+			anim = function(a) return RY(sin(a.t * 1.3) * 0.08) * RX(sin(a.t * 2.2 + 1) * 0.05) end })
+		add("Neck2", "Neck1", V3(0.65, 0.6, 0.85), CF(0, 0, -0.8) * RX(-0.25), V3(0, 0, -0.4), "main", {
+			anim = function(a) return RY(sin(a.t * 1.3 - 0.5) * 0.08) end })
+		add("Head", "Neck2", V3(0.9, 0.75, 0.85), CF(0, 0, -0.75) * RX(-0.2), V3(0, 0, -0.3), "main", {
+			anim = function(a) return RX(sin(a.t * 2.2 + 0.5) * 0.03 + a.burst * 0.25) * RY(sin(a.t * 1.1) * 0.1) end })
+		add("Snout", "Head", V3(0.6, 0.4, 0.55), V3(0, -0.08, -0.7), V3(0, 0, -0.25), "main")
+		add("NostrilL", "Snout", V3(0.1, 0.1, 0.06), V3(), V3(-0.15, 0.1, -0.53), BLACK)
+		add("NostrilR", "Snout", V3(0.1, 0.1, 0.06), V3(), V3(0.15, 0.1, -0.53), BLACK)
+		add("Jaw", "Head", V3(0.55, 0.15, 0.9), V3(0, -0.3, -0.1), V3(0, -0.05, -0.45), "belly", {
+			anim = function(a) return RX(-(0.06 + a.burst * 0.55 + (sin(a.t * 1.2) * 0.5 + 0.5) * 0.03)) end })
+		add("Ember", "Jaw", V3(0.22, 0.22, 0.22), V3(), V3(0, 0.12, -0.4), C(255, 140, 40), {
+			shape = "Ball", mat = Enum.Material.Neon, pe = EMBER,
+			fx = function(p, a)
+				local pe = p:FindFirstChildOfClass("ParticleEmitter")
+				if pe then pe.Rate = a.burst > 0.15 and 140 or 5 end
+				p.Transparency = 1 - clamp(a.burst * 2, 0, 1)
+			end })
+		for _, s in ipairs({ 1, -1 }) do
+			local n = s == 1 and "R" or "L"
+			add("Tooth" .. n .. "1", "Snout", V3(0.07, 0.14, 0.07), V3(), V3(s * 0.2, -0.22, -0.3), WHITE)
+			add("Tooth" .. n .. "2", "Snout", V3(0.07, 0.14, 0.07), V3(), V3(s * 0.2, -0.22, -0.45), WHITE)
+			add("Horn" .. n, "Head", V3(0.14, 0.14, 0.8), CF(s * 0.3, 0.35, 0) * RX(-0.6) * RY(s * -0.25), V3(0, 0, 0.4), "horn")
+			add("HornTip" .. n, "Horn" .. n, V3(0.1, 0.1, 0.4), CF(0, 0, 0.75) * RX(-0.4), V3(0, 0, 0.2), "horn")
+			add("Eye" .. n, "Head", V3(0.16, 0.2, 0.18), V3(s * 0.43, 0.12, -0.25), V3(), C(255, 220, 40), { mat = Enum.Material.Neon })
+			add("Pupil" .. n, "Eye" .. n, V3(0.03, 0.16, 0.08), V3(), V3(s * 0.08, 0, -0.02), BLACK)
+			add("Fin" .. n, "Head", V3(0.06, 0.4, 0.35), CF(s * 0.45, 0, 0.1) * RY(s * 0.4), V3(s * 0.05, 0, 0.1), "wing", {
+				anim = function(a) return RY(s * sin(a.t * 3) * 0.08) end })
+		end
+
+		for _, s in ipairs({ 1, -1 }) do
+			local n = s == 1 and "R" or "L"
+			add("WingA" .. n, "Body", V3(1.7, 0.14, 0.22), V3(s * 0.55, 0.45, -0.15), V3(s * 0.85, 0, 0), "main", {
+				anim = function(a)
+					local fl = sin(a.fp) * (0.55 + 0.3 * a.burst + 0.15 * a.mv) + 0.25
+					return RY(-s * (0.12 + 0.1 * cos(a.fp))) * RZ(s * fl)
+				end })
+			add("StrutA" .. n, "WingA" .. n, V3(0.06, 0.06, 1.3), V3(), V3(s * 1.2, 0, 0.65), "main")
+			add("MembA" .. n, "WingA" .. n, V3(1.7, 0.04, 1.3), V3(), V3(s * 0.85, 0, 0.7), "wing", { tr = 0.08 })
+			add("WingB" .. n, "WingA" .. n, V3(1.9, 0.1, 0.18), V3(s * 1.7, 0, 0), V3(s * 0.95, 0, 0), "main", {
+				anim = function(a)
+					local fl = sin(a.fp - 0.9) * (0.5 + 0.25 * a.burst) + 0.2
+					return RY(-s * 0.1) * RZ(s * fl)
+				end })
+			add("StrutB" .. n, "WingB" .. n, V3(0.06, 0.06, 1.4), V3(), V3(s * 0.9, 0, 0.75), "main")
+			add("MembB" .. n, "WingB" .. n, V3(1.9, 0.04, 1.4), V3(), V3(s * 0.95, 0, 0.8), "wing", { tr = 0.08 })
+			add("WClaw" .. n, "WingB" .. n, V3(0.35, 0.1, 0.1), V3(s * 1.9, 0, 0), V3(s * 0.1, 0, 0.05), "horn")
+		end
+
+		local tw = { 0.8, 0.62, 0.46, 0.32 }
+		local tl = { 1.0, 0.9, 0.8, 0.7 }
+		local parent = "Body"
+		for i = 1, 4 do
+			local name = "Tail" .. i
+			local jz = (i == 1) and 0.95 or tl[i - 1] * 0.95
+			add(name, parent, V3(tw[i], tw[i] * 0.88, tl[i]), V3(0, i == 1 and 0.05 or 0, jz), V3(0, 0, tl[i] * 0.5), "main", {
+				anim = function(a)
+					return RY(sin(a.t * 2.4 - i * 0.6) * 0.25) * RX(sin(a.t * 1.8 - i * 0.7) * 0.1 - (i == 1 and 0.08 or 0))
+				end })
+			if i <= 2 then
+				add("TSpike" .. i, name, V3(0.12, 0.22, 0.2), V3(), V3(0, tw[i] * 0.55, tl[i] * 0.5), "horn")
+			end
+			parent = name
+		end
+		add("TailTip", "Tail4", V3(0.55, 0.1, 0.55), V3(0, 0, 0.65), CF(0, 0, 0.25) * RY(rad(45)), "wing", {
+			anim = function(a) return RY(sin(a.t * 2.4 - 3) * 0.3) end })
+		add("TailTip2", "TailTip", V3(0.1, 0.5, 0.5), V3(), CF(0, 0, 0) * RX(rad(45)), "wing")
+
+		for _, s in ipairs({ 1, -1 }) do
+			local n = s == 1 and "R" or "L"
+			add("LegF" .. n, "Body", V3(0.28, 0.55, 0.3), V3(s * 0.5, -0.4, -0.55), V3(0, -0.25, 0), "main", {
+				anim = function(a) return RX(-0.5 - a.mv * 0.4 + sin(a.t * 2.2 + s) * 0.1) end })
+			add("ClawF" .. n, "LegF" .. n, V3(0.3, 0.12, 0.3), V3(0, -0.5, 0), V3(0, -0.05, -0.08), WHITE)
+			add("LegB" .. n, "Body", V3(0.34, 0.6, 0.38), V3(s * 0.5, -0.35, 0.55), V3(0, -0.28, 0), "main", {
+				anim = function(a) return RX(-0.6 - a.mv * 0.3 + sin(a.t * 2.2 - s) * 0.1) end })
+			add("ClawB" .. n, "LegB" .. n, V3(0.34, 0.12, 0.34), V3(0, -0.56, 0), V3(0, -0.05, -0.08), WHITE)
+		end
+
+		return {
+			id = "dragon", title = "Dragon", fly = true, tagY = 3.2, parts = L,
+			colors = { main = C(48, 170, 100), belly = C(235, 215, 140), wing = C(205, 70, 80), horn = C(240, 235, 215) },
+			ui = { { "main", "Body Color" }, { "belly", "Belly Color" }, { "wing", "Wing Color" }, { "horn", "Horn Color" } },
+			defaults = { enabled = true, scale = 0.9, dist = 6, side = 4.5, speed = 38, animSpeed = 1,
+						 flyH = 4, jumpH = 8, copyJump = true, faceMe = true, tag = true, particles = true },
+		}
+	end
+
+	local function CatDef()
+		local L, add = Builder()
+		local PINK = C(255, 150, 170)
+		local function blink(a) return ((a.t % 4.3) < 0.13) and 0.1 or 0 end
+
+		add("Body", nil, V3(0.9, 0.85, 2.0), V3(0, 1.0, 0), V3(), "main", {
+			anim = function(a)
+				local bob = abs(sin(a.ph)) * 0.1 * a.mv + sin(a.t * 2.4) * 0.015 - a.land * 0.2
+				return CF(0, bob, 0) * RX(sin(a.ph + 1.2) * 0.06 * a.mv - a.air * 0.2)
+			end })
+		add("Bib", "Body", V3(0.6, 0.55, 0.05), V3(), V3(0, -0.1, -1.02), "light")
+		for i, z in ipairs({ -0.6, -0.1, 0.4 }) do
+			add("Stripe" .. i, "Body", V3(0.92, 0.87, 0.18), V3(), V3(0, 0, z), "stripe")
+		end
+		add("Stripe4", "Body", V3(0.92, 0.87, 0.1), V3(), V3(0, 0, 0.82), "stripe")
+		add("Collar", "Body", V3(0.95, 0.9, 0.14), V3(), V3(0, 0, -0.9), C(220, 40, 50))
+		add("Bell", "Body", V3(0.17, 0.17, 0.17), V3(0, -0.42, -1.0), V3(0, -0.03, -0.03), GOLD, {
+			shape = "Ball", mat = Enum.Material.Metal, anim = function(a) return RX(sin(a.ph * 2) * 0.4 * a.mv) end })
+
+		add("Head", "Body", V3(1.0, 0.85, 0.8), V3(0, 0.2, -1.0), V3(0, 0.05, -0.3), "main", {
+			anim = function(a)
+				return RY(sin(a.t * 0.6) * 0.2 * (1 - a.mv)) * RX(-sin(a.ph) * 0.03 * a.mv - a.air * 0.15)
+			end })
+		add("Muzzle", "Head", V3(0.46, 0.3, 0.1), V3(), V3(0, -0.12, -0.73), "light")
+		add("Nose", "Head", V3(0.16, 0.1, 0.06), V3(), V3(0, -0.03, -0.8), PINK)
+		add("Mouth", "Head", V3(0.03, 0.08, 0.03), V3(), V3(0, -0.12, -0.79), BLACK)
+		add("MouthL", "Head", V3(0.1, 0.03, 0.03), V3(), V3(-0.05, -0.17, -0.79), BLACK)
+		add("MouthR", "Head", V3(0.1, 0.03, 0.03), V3(), V3(0.05, -0.17, -0.79), BLACK)
+		add("FStripe1", "Head", V3(0.07, 0.04, 0.3), V3(), V3(0, 0.475, -0.2), "stripe")
+		add("FStripe2", "Head", V3(0.07, 0.04, 0.3), V3(), V3(-0.15, 0.475, -0.2), "stripe")
+		add("FStripe3", "Head", V3(0.07, 0.04, 0.3), V3(), V3(0.15, 0.475, -0.2), "stripe")
+		for _, s in ipairs({ 1, -1 }) do
+			local n = s == 1 and "R" or "L"
+			add("Eye" .. n, "Head", V3(0.26, 0.28, 0.04), V3(s * 0.27, 0.12, -0.7), V3(0, 0, -0.01), "eyes", {
+				anim = function(a) return CF(0, 0, blink(a)) end })
+			add("Pupil" .. n, "Eye" .. n, V3(0.1, 0.24, 0.03), V3(), V3(0, 0, -0.025), BLACK)
+			add("Glint" .. n, "Eye" .. n, V3(0.05, 0.06, 0.03), V3(), V3(0.05, 0.07, -0.04), WHITE)
+			add("CheekS" .. n, "Head", V3(0.04, 0.07, 0.25), V3(), V3(s * 0.5, 0.0, -0.35), "stripe")
+			add("Ear" .. n, "Head", V3(0.3, 0.34, 0.14), V3(s * 0.33, 0.42, -0.05), V3(0, 0.15, 0), "main", {
+				anim = function(a)
+					local tw = math.max(0, sin(a.t * 1.7 + s * 2) - 0.9) * 4
+					return RZ(s * (0.12 - tw * 0.3)) * RX(a.mv * 0.25 + a.airW * 0.2)
+				end })
+			add("EarIn" .. n, "Ear" .. n, V3(0.16, 0.2, 0.04), V3(), V3(0, 0.12, -0.085), PINK)
+			for i = 1, 3 do
+				local tilt = (i == 1) and 0.15 or ((i == 2) and 0.0 or -0.15)
+				add("Whisk" .. n .. i, "Head", V3(0.44, 0.02, 0.02),
+					CF(s * 0.45, -0.06 - (i - 1) * 0.06, -0.62) * RY(s * 0.35) * RZ(s * tilt), V3(s * 0.22, 0, 0), WHITE)
+			end
+		end
+
+		local legs = { { "FL", -1, -0.75, 0 }, { "FR", 1, -0.75, PI }, { "BL", -1, 0.75, PI }, { "BR", 1, 0.75, 0 } }
+		for _, lg in ipairs(legs) do
+			local n, sx, z, off = lg[1], lg[2], lg[3], lg[4]
+			local front = z < 0
+			add("Leg" .. n, "Body", V3(front and 0.28 or 0.32, 0.8, front and 0.3 or 0.34), V3(sx * 0.28, -0.2, z), V3(0, -0.4, 0), "main", {
+				anim = function(a)
+					return RX(sin(a.ph + off) * 0.85 * a.mv + a.airW * (front and 0.9 or -0.7))
+				end })
+			add("Paw" .. n, "Leg" .. n, V3(0.32, 0.2, 0.36), V3(0, -0.6, 0), V3(0, -0.1, -0.04), "light")
+		end
+
+		add("Tail1", "Body", V3(0.2, 0.2, 0.85), V3(0, 0.15, 0.95), V3(0, 0, 0.4), "main", {
+			anim = function(a) return RY(sin(a.t * 1.6) * 0.3) * RX(-0.9 + a.mv * 0.5 + sin(a.t * 2) * 0.1) end })
+		add("Tail2", "Tail1", V3(0.18, 0.18, 0.7), V3(0, 0, 0.8), V3(0, 0, 0.35), "stripe", {
+			anim = function(a) return RY(sin(a.t * 1.6 - 0.9) * 0.35) * RX(0.7 - a.mv * 0.5 + sin(a.t * 2.3 - 1) * 0.15) end })
+		add("Tail3", "Tail2", V3(0.18, 0.18, 0.25), V3(0, 0, 0.65), V3(0, 0, 0.12), BLACK)
+
+		return {
+			id = "cat", title = "Cat", tagY = 2.6, parts = L,
+			colors = { main = C(225, 140, 60), light = C(245, 240, 230), stripe = C(140, 80, 35), eyes = C(120, 220, 90) },
+			ui = { { "main", "Main Color" }, { "light", "Paws and Muzzle Color" }, { "stripe", "Stripe Color" }, { "eyes", "Eye Color" } },
+			defaults = { enabled = true, scale = 1, dist = 4, side = 2.5, speed = 36, animSpeed = 1,
+						 jumpH = 4.5, copyJump = true, faceMe = true, tag = true, particles = true },
+		}
+	end
+
+	local function TreeDef()
+		local L, add = Builder()
+
+		add("Body", nil, V3(0.55, 0.7, 0.55), V3(0, 0.7, 0), V3(0, 0.35, 0), "trunk", {
+			anim = function(a)
+				local bob = abs(sin(a.ph)) * 0.1 * a.mv + sin(a.t * 2) * 0.015 - a.land * 0.2
+				return CF(0, bob, 0) * RZ(sin(a.ph) * 0.05 * a.mv)
+			end })
+		for _, s in ipairs({ 1, -1 }) do
+			local n = s == 1 and "R" or "L"
+			add("Leg" .. n, "Body", V3(0.28, 0.6, 0.32), V3(s * 0.2, 0, 0), V3(0, -0.3, 0), "trunk", {
+				anim = function(a) return RX(sin(a.ph + (s == 1 and PI or 0)) * 0.9 * a.mv + a.airW * (s == 1 and 0.7 or -0.5)) end })
+			add("Foot" .. n, "Leg" .. n, V3(0.36, 0.18, 0.5), V3(0, -0.55, 0), V3(0, -0.07, -0.08), C(190, 40, 45))
+		end
+
+		local widths  = { 2.1, 1.75, 1.4, 1.05, 0.7 }
+		local heights = { 0.7, 0.5, 0.5, 0.5, 0.5 }
+		local steps   = { 0.55, 0.5, 0.4, 0.4, 0.4 }
+		local parent, bi = "Body", 0
+		for i = 1, 5 do
+			local name = "Tier" .. i
+			local rot = (i % 2 == 0) and RY(rad(45)) or CFrame.new()
+			local cy = heights[i] * 0.43
+			add(name, parent, V3(widths[i], heights[i], widths[i]), V3(0, steps[i], 0), CF(0, cy, 0) * rot, "leaves", {
+				anim = function(a)
+					return ANG(sin(a.t * 2.5 - i * 0.5) * 0.025 + sin(a.ph * 2 - i * 0.4) * 0.03 * a.mv - a.air * 0.03, 0,
+							   sin(a.t * 2.1 - i * 0.6) * 0.03 + sin(a.ph - i * 0.3) * 0.04 * a.mv)
+				end })
+			if i <= 4 then
+				local h = widths[i] * 0.5 * 0.93
+				local pts
+				if i % 2 == 0 then
+					local d = h * 1.414
+					pts = { { d, 0 }, { -d, 0 }, { 0, d }, { 0, -d } }
+				else
+					pts = { { h, h }, { -h, h }, { h, -h }, { -h, -h } }
+				end
+				for _, p in ipairs(pts) do
+					bi = bi + 1
+					local idx = bi
+					add("Bauble" .. idx, name, V3(0.24, 0.24, 0.24), V3(p[1], cy - 0.12, p[2]), V3(), C(255, 80, 80), {
+						shape = "Ball", mat = Enum.Material.Neon,
+						fx = function(part, a)
+							part.Color = Color3.fromHSV((a.t * 0.25 + idx * 0.13) % 1, 0.75, 1)
+							part.Transparency = 0.45 * (0.5 + 0.5 * sin(a.t * 5 + idx * 1.7))
+						end })
+				end
+			end
+			parent = name
+		end
+
+		add("Snow", "Tier3", V3(1.2, 0.1, 1.2), V3(0, 0.1, 0), V3(), WHITE, { tr = 1, pe = {
+			Rate = 10, Lifetime = NumberRange.new(2, 3), Speed = NumberRange.new(0.5, 1.5),
+			Size = NumberSequence.new(0.18), LightEmission = 0.6, Color = ColorSequence.new(WHITE),
+			Acceleration = V3(0, -1.5, 0), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(30, 30) } })
+
+		for _, s in ipairs({ 1, -1 }) do
+			local n = s == 1 and "R" or "L"
+			add("Eye" .. n, "Tier1", V3(0.3, 0.36, 0.05), V3(), V3(s * 0.42, 0.42, -1.07), WHITE)
+			add("Pupil" .. n, "Tier1", V3(0.16, 0.2, 0.05), V3(), V3(s * 0.42, 0.4, -1.1), BLACK)
+			add("Cheek" .. n, "Tier1", V3(0.22, 0.13, 0.04), V3(), V3(s * 0.78, 0.2, -1.07), C(255, 140, 150))
+		end
+		local smile = { { -0.4, 0.2 }, { -0.2, 0.1 }, { 0, 0.07 }, { 0.2, 0.1 }, { 0.4, 0.2 } }
+		for i, p in ipairs(smile) do
+			add("Smile" .. i, "Tier1", V3(0.14, 0.09, 0.05), V3(), V3(p[1], p[2] - 0.05, -1.07), BLACK)
+		end
+
+		for _, s in ipairs({ 1, -1 }) do
+			local n = s == 1 and "R" or "L"
+			add("Arm" .. n, "Tier1", V3(0.7, 0.18, 0.18), V3(s * 1.0, 0.15, 0), V3(s * 0.3, 0, 0), "leaves", {
+				anim = function(a)
+					local wave = (a.mv < 0.15) and sin(a.t * 3 + s) * 0.15 or 0
+					return RZ(s * (0.25 + sin(a.ph + (s == 1 and 0 or PI)) * 0.5 * a.mv + a.airW * 0.9 + wave))
+				end })
+			add("Mitten" .. n, "Arm" .. n, V3(0.25, 0.28, 0.28), V3(s * 0.65, 0, 0), V3(s * 0.1, 0, 0), C(190, 40, 45))
+		end
+
+		add("Star", "Tier5", V3(0.55, 0.55, 0.14), V3(0, 0.55, 0), V3(), GOLD, {
+			mat = Enum.Material.Neon, light = { Range = 14, Brightness = 1.6, Color = C(255, 220, 120) },
+			pe = { Rate = 12, Lifetime = NumberRange.new(0.6, 1.2), Speed = NumberRange.new(1, 3),
+				   Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) }),
+				   LightEmission = 1, Color = ColorSequence.new(C(255, 230, 130)), SpreadAngle = Vector2.new(180, 180) },
+			anim = function(a) return CF(0, sin(a.t * 3) * 0.04, 0) * RY(a.t * 2.5) end })
+		add("StarB", "Star", V3(0.55, 0.55, 0.14), V3(), RZ(rad(45)), GOLD, { mat = Enum.Material.Neon })
+
+		return {
+			id = "tree", title = "Little Tree", tagY = 4.8, parts = L,
+			colors = { leaves = C(30, 140, 60), trunk = C(110, 70, 40), },
+			ui = { { "leaves", "Needle Color" }, { "trunk", "Trunk Color" } },
+			defaults = { enabled = true, scale = 0.9, dist = 10, side = 0, speed = 30, animSpeed = 1,
+						 jumpH = 5, copyJump = true, faceMe = true, tag = true, particles = true },
+		}
+	end
+
+	local petFolder
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	rayParams.RespectCanCollide = true
+
+	local function filterList()
+		local list = {}
+		if petFolder then list[#list + 1] = petFolder end
+		if lp.Character then list[#list + 1] = lp.Character end
+		return list
+	end
+
+	local function ensureFolder()
+		if petFolder and petFolder.Parent then return petFolder end
+		petFolder = Instance.new("Folder")
+		petFolder.Name = "NYPets_" .. math.random(1000, 9999)
+		petFolder.Parent = Workspace
+		rayParams.FilterDescendantsInstances = filterList()
+		return petFolder
+	end
+
+	local function getChar()
+		local c = lp.Character
+		return c, c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid")
+	end
+
+	local function groundAt(x, y, z)
+		local r = Workspace:Raycast(V3(x, y, z), V3(0, -120, 0), rayParams)
+		return r and r.Position.Y
+	end
+
+	local Pet = {}
+	Pet.__index = Pet
+
+	function Pet.new(def, order)
+		local self = setmetatable({}, Pet)
+		self.def, self.order = def, order
+		self.cfg, self.colors = {}, {}
+		for k, v in pairs(def.defaults) do self.cfg[k] = v end
+		for k, v in pairs(def.colors) do self.colors[k] = v end
+		self.parts, self.cfs, self.frames, self.alive = {}, {}, {}, false
+		return self
+	end
+
+	function Pet:K() return self.cfg.scale * G.scale end
+
+	function Pet:displayName()
+		return self.name or self.def.title
+	end
+
+	function Pet:applyName()
+		if self.tagLabel then
+			self.tagLabel.Text = self:displayName()
+		end
+	end
+
+	function Pet:applyScale()
+		if not self.alive then return end
+		local k = self:K()
+		for i, nd in ipairs(self.def.parts) do self.parts[i].Size = nd.s * k end
+		if self.tag then self.tag.StudsOffset = V3(0, self.def.tagY * k, 0) end
+	end
+
+	function Pet:applyColors()
+		if not self.alive then return end
+		for i, nd in ipairs(self.def.parts) do
+			if type(nd.col) == "string" then self.parts[i].Color = self.colors[nd.col]
+			elseif nd.col then self.parts[i].Color = nd.col end
+		end
+	end
+
+	function Pet:applyFlags()
+		if not self.alive then return end
+		for i, nd in ipairs(self.def.parts) do
+			if nd.pe or nd.light then
+				for _, ch in ipairs(self.parts[i]:GetChildren()) do
+					if ch:IsA("ParticleEmitter") or ch:IsA("PointLight") then ch.Enabled = self.cfg.particles end
+				end
+			end
+		end
+		self:applyName()
+		if self.tag then self.tag.Enabled = self.cfg.tag and G.tags end
+	end
+
+	function Pet:spawn()
+		if self.alive then return end
+		local def = self.def
+		self.model = Instance.new("Folder")
+		self.model.Name = def.id
+		self.model.Parent = ensureFolder()
+		self.parts, self.cfs, self.frames = {}, {}, {}
+		for i, nd in ipairs(def.parts) do
+			local p = Instance.new("Part")
+			p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = true, false, false, false, true
+			p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+			p.Material = nd.mat or Enum.Material.SmoothPlastic
+			p.Transparency = nd.tr or 0
+			p.Name = nd.name
+			if nd.shape == "Ball" then p.Shape = Enum.PartType.Ball end
+			if nd.pe then
+				local e = Instance.new("ParticleEmitter")
+				for k, v in pairs(nd.pe) do pcall(function() e[k] = v end) end
+				e.Parent = p
+			end
+			if nd.light then
+				local l = Instance.new("PointLight")
+				for k, v in pairs(nd.light) do pcall(function() l[k] = v end) end
+				l.Parent = p
+			end
+			p.Parent = self.model
+			self.parts[i], self.cfs[i] = p, p.CFrame
+		end
+		self.alive = true
+
+		local bb = Instance.new("BillboardGui")
+		bb.Size, bb.AlwaysOnTop, bb.MaxDistance = UDim2.fromOffset(180, 28), true, 150
+		bb.Adornee = self.parts[1]
+		local tl = Instance.new("TextLabel")
+		tl.BackgroundTransparency, tl.Size = 1, UDim2.fromScale(1, 1)
+		tl.Font, tl.TextSize, tl.Text = Enum.Font.GothamBold, 16, self:displayName()
+		tl.TextColor3, tl.TextStrokeTransparency = WHITE, 0.4
+		tl.Parent = bb
+		bb.Parent = self.parts[1]
+		self.tag, self.tagLabel = bb, tl
+
+		local _, hrp = getChar()
+		local base = hrp and hrp.Position or V3(0, 5, 0)
+		self.S = { init = false, pos = base, y = base.Y - 3, gy = base.Y - 3, vy = 0, vel = V3(), yaw = 0, pitch = 0, roll = 0,
+				   yawRate = 0, ph = 0, fp = 0, grounded = false, airW = 0, land = 0, burst = 0, dir = V3(0, 0, -1),
+				   a = { t = 0, ph = 0, mv = 0, air = 0, airW = 0, land = 0, burst = 0, fp = 0 } }
+		self:applyScale(); self:applyColors(); self:applyFlags()
+	end
+
+	function Pet:despawn()
+		if not self.alive then return end
+		self.alive = false
+		if self.model then self.model:Destroy() end
+		self.model, self.tag, self.tagLabel = nil, nil, nil
+	end
+
+	function Pet:recall() if self.S then self.S.init = false end end
+
+	function Pet:onJump()
+		if not self.alive or not self.cfg.copyJump then return end
+		task.delay(0.06 + self.order * 0.07, function()
+			local S = self.S
+			if not self.alive or not S then return end
+			if self.def.fly then
+				S.vy = S.vy + 12 + self.cfg.jumpH
+				S.burst = 1
+			elseif S.grounded then
+				S.vy = math.sqrt(2 * GRAVITY * self.cfg.jumpH)
+				S.grounded = false
+			end
+		end)
+	end
+
+	function Pet:step(dt, t, hrp)
+		local cfg, S, def = self.cfg, self.S, self.def
+		local k = self:K()
+		local a = S.a
+
+		local lv = V3(hrp.CFrame.LookVector.X, 0, hrp.CFrame.LookVector.Z)
+		if lv.Magnitude < 0.05 then lv = S.dir else lv = lv.Unit end
+		local nd = S.dir:Lerp(lv, 1 - exp(-4 * dt))
+		S.dir = nd.Magnitude > 0.05 and nd.Unit or lv
+		local rv = S.dir:Cross(V3(0, 1, 0))
+		local target = hrp.Position - S.dir * cfg.dist + rv * cfg.side
+
+		local delta = V3(target.X - S.pos.X, 0, target.Z - S.pos.Z)
+		local d = delta.Magnitude
+
+		S.rc = (S.rc or 0) + 1
+		local gy = S.gy
+		if gy == nil or S.rc % 2 == 0 then
+			local hit = groundAt(S.pos.X, S.y + 4, S.pos.Z)
+			if hit then
+				gy = hit
+				S.gy = hit
+			end
+		end
+
+		if not S.init or d > G.tp or abs(hrp.Position.Y - S.y) > 120 then
+			S.init = true
+			S.pos = V3(target.X, 0, target.Z); S.vel = V3(); S.vy = 0
+			local g2 = groundAt(target.X, hrp.Position.Y + 2, target.Z) or (hrp.Position.Y - 3)
+			S.gy = g2
+			S.y = def.fly and (hrp.Position.Y + cfg.flyH) or g2
+			delta = V3(); d = 0
+		end
+
+		local want = V3()
+		if d > 1.0 then want = delta.Unit * math.min((d - 1.0) * 6, cfg.speed) end
+		S.vel = S.vel:Lerp(want, 1 - exp(-10 * dt))
+		local sp = S.vel.Magnitude
+		S.pos = S.pos + S.vel * dt
+
+		local prevYaw = S.yaw
+		local ty
+		if sp > 1 then
+			ty = math.atan2(-S.vel.X, -S.vel.Z)
+		else
+			local tp = hrp.Position - S.pos
+			ty = (cfg.faceMe and (tp.X ^ 2 + tp.Z ^ 2) > 4) and math.atan2(-tp.X, -tp.Z) or S.yaw
+		end
+		local diff = ((ty - S.yaw + PI) % (2 * PI)) - PI
+		S.yaw = S.yaw + diff * (1 - exp(-10 * dt))
+		local yr = (((S.yaw - prevYaw + PI) % (2 * PI)) - PI) / math.max(dt, 1e-3)
+		S.yawRate = S.yawRate + (yr - S.yawRate) * (1 - exp(-8 * dt))
+
+		if def.fly then
+			local tyy = hrp.Position.Y + cfg.flyH + sin(t * 1.6 * cfg.animSpeed) * 0.5
+			tyy = math.max(tyy, gy + 2.5 * k)
+			local acc = (tyy - S.y) * 20 - S.vy * 6
+			S.vy = S.vy + acc * dt
+			S.y = S.y + S.vy * dt
+			S.grounded = false
+		else
+			S.vy = S.vy - GRAVITY * dt
+			S.y = S.y + S.vy * dt
+			if S.vy <= 0 and S.y <= gy + 0.05 then
+				if gy - S.y <= 1.5 then
+					if not S.grounded then S.land = 1 end
+					S.grounded, S.vy = true, 0
+					S.y = S.y + (gy - S.y) * (1 - exp(-30 * dt))
+				else
+					S.vy = math.sqrt(2 * GRAVITY * (gy - S.y + 2.5))
+					S.grounded = false
+				end
+			else
+				S.grounded = false
+			end
+		end
+
+		S.land = math.max(0, S.land - dt * 5)
+		S.burst = math.max(0, S.burst - dt * 1.2)
+		S.ph = S.ph + (sp / math.max(k, 0.3)) * 0.45 * dt * cfg.animSpeed
+		local fs = (7 + 5 * clamp(sp / 8, 0, 1) + 7 * S.burst + clamp(S.vy, 0, 10) * 0.5) * cfg.animSpeed
+		S.fp = S.fp + fs * dt
+		local airTarget = S.grounded and 0 or 1
+		if def.fly then airTarget = clamp(abs(S.vy) / 10, 0, 1) end
+		S.airW = S.airW + (airTarget - S.airW) * (1 - exp(-15 * dt))
+
+		a.t, a.ph, a.fp = t * cfg.animSpeed, S.ph, S.fp
+		a.mv = clamp(sp / 8, 0, 1)
+		a.airW, a.land, a.burst = S.airW, S.land, S.burst
+		a.air = clamp(S.vy / (def.fly and 12 or 30), -1, 1)
+
+		local root = CF(S.pos.X, S.y, S.pos.Z) * RY(S.yaw)
+		if def.fly then
+			local tp = clamp(S.vy * 0.04, -0.6, 0.6) - 0.12 * a.mv
+			local tr = clamp(S.yawRate * 0.08, -0.6, 0.6)
+			S.pitch = S.pitch + (tp - S.pitch) * (1 - exp(-6 * dt))
+			S.roll = S.roll + (tr - S.roll) * (1 - exp(-6 * dt))
+			root = root * RX(S.pitch) * RZ(S.roll)
+		end
+
+		local frames, parts, cfs, nodes = self.frames, self.parts, self.cfs, def.parts
+		for i = 1, #nodes do
+			local n = nodes[i]
+			local pf = n.p and frames[n.p] or root
+			local F = pf * (CF(n.jp * k) * n.jr)
+			if n.anim then
+				local ac = n.anim(a)
+				if ac then
+					local p = ac.Position
+					F = F * (CF(p * k) * (ac - p))
+				end
+			end
+			frames[n.name] = F
+			cfs[i] = F * (CF(n.cp * k) * n.cr)
+			if n.fx then n.fx(parts[i], a) end
+		end
+		Workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+
+	local DEFS = { cat = CatDef, tree = TreeDef, dragon = DragonDef, santa = SantaDef }
+	local ORDERS = { cat = 0, tree = 1, dragon = 2, santa = 3 }
+	local P = { G = G, Pets = {}, List = {}, Listeners = {} }
+	Lib.Pets = P
+	local loop, jumpConn, charConn, queued
+	local saved = {}
+
+	pcall(function()
+		if not (isfile and readfile and isfile(FILE)) then return end
+		local data = Http:JSONDecode(readfile(FILE))
+		if type(data) ~= "table" then return end
+		if type(data.p) == "table" then saved = data.p end
+		local g = data.g
+		if type(g) ~= "table" then return end
+		if type(g.scale) == "number" then G.scale = clamp(g.scale, 0.3, 3) end
+		if type(g.tp) == "number" then G.tp = clamp(g.tp, 20, 300) end
+		if type(g.tags) == "boolean" then G.tags = g.tags end
+		if type(g.on) == "boolean" then G.on = g.on end
+	end)
+
+	local function Flush()
+		queued = false
+		if not writefile then return end
+		local out = {}
+		for id, pet in pairs(P.Pets) do
+			local rec, cols = {}, {}
+			for k, v in pairs(pet.cfg) do rec[k] = v end
+			for slot, c in pairs(pet.colors) do
+				cols[slot] = { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) }
+			end
+			rec.colors = cols
+			out[id] = rec
+		end
+		local ok, json = pcall(Http.JSONEncode, Http, { g = { scale = G.scale, tp = G.tp, tags = G.tags, on = G.on }, p = out })
+		if ok then pcall(writefile, FILE, json) end
+	end
+
+	function P.Save()
+		if queued then return end
+		queued = true
+		task.delay(1.5, Flush)
+	end
+
+	local function Restore(pet)
+		local rec = saved[pet.def.id]
+		if type(rec) ~= "table" then return end
+		for k, default in pairs(pet.def.defaults) do
+			local v = rec[k]
+			if type(v) == type(default) then pet.cfg[k] = v end
+		end
+		if type(rec.colors) ~= "table" then return end
+		for slot in pairs(pet.colors) do
+			local c = rec.colors[slot]
+			if type(c) == "table" and type(c[1]) == "number" and type(c[2]) == "number" and type(c[3]) == "number" then
+				pet.colors[slot] = C(clamp(c[1], 0, 255), clamp(c[2], 0, 255), clamp(c[3], 0, 255))
+			end
+		end
+	end
+
+	local function Frame(dt)
+		dt = math.min(dt, 0.1)
+		local _, hrp = getChar()
+		if not hrp then return end
+		local t = os.clock()
+		local list = P.List
+		for i = 1, #list do
+			local pet = list[i]
+			if pet.alive then
+				local ok, err = pcall(pet.step, pet, dt, t, hrp)
+				if not ok and not pet.errShown then
+					pet.errShown = true
+					warn("[Pets] " .. pet.def.id .. ": " .. tostring(err))
+				end
+			end
+		end
+	end
+
+	local function Pulse()
+		local any = false
+		for i = 1, #P.List do
+			if P.List[i].alive then
+				any = true
+				break
+			end
+		end
+		if any and not loop then
+			loop = RunService.RenderStepped:Connect(Frame)
+		elseif not any and loop then
+			loop:Disconnect()
+			loop = nil
+		end
+	end
+
+	function P.Apply(pet)
+		if G.on and pet.cfg.enabled then pet:spawn() else pet:despawn() end
+		Pulse()
+	end
+
+	local function Hook()
+		if charConn then return end
+		local function OnChar(char)
+			local hum = char:WaitForChild("Humanoid", 10)
+			if not hum or State.Unloaded then return end
+			rayParams.FilterDescendantsInstances = filterList()
+			if jumpConn then jumpConn:Disconnect() end
+			jumpConn = hum.StateChanged:Connect(function(_, new)
+				if new ~= Enum.HumanoidStateType.Jumping then return end
+				for i = 1, #P.List do P.List[i]:onJump() end
+			end)
+		end
+		charConn = Lib.C(lp.CharacterAdded, function(char)
+			task.spawn(OnChar, char)
+			for i = 1, #P.List do P.List[i]:recall() end
+		end)
+		if lp.Character then task.spawn(OnChar, lp.Character) end
+	end
+
+	function P.Unlocked()
+		return next(P.Pets) ~= nil
+	end
+
+	function P.Sync()
+		local changed = false
+		for day, id in pairs(X.PetDays) do
+			local name = X.Names[day]
+			local pet = P.Pets[id]
+			if name and not pet then
+				pet = Pet.new(DEFS[id](), ORDERS[id])
+				pet.name, pet.day = name, day
+				Restore(pet)
+				P.Pets[id] = pet
+				P.List[#P.List + 1] = pet
+				changed = true
+			elseif not name and pet then
+				pet:despawn()
+				P.Pets[id] = nil
+				table.remove(P.List, table.find(P.List, pet))
+				changed = true
+			end
+		end
+		if changed then table.sort(P.List, function(a, b) return a.order < b.order end) end
+		if next(P.Pets) then Hook() end
+		for i = 1, #P.List do
+			local pet = P.List[i]
+			if G.on and pet.cfg.enabled then pet:spawn() else pet:despawn() end
+		end
+		Pulse()
+		if changed then P.Save() end
+		for i = 1, #P.Listeners do P.Listeners[i](changed) end
+	end
+
+	function Lib.StopPets()
+		if loop then
+			loop:Disconnect()
+			loop = nil
+		end
+		if jumpConn then
+			jumpConn:Disconnect()
+			jumpConn = nil
+		end
+		for i = 1, #P.List do P.List[i]:despawn() end
+		if petFolder then
+			petFolder:Destroy()
+			petFolder = nil
+		end
+		Flush()
+	end
+
+	table.insert(X.Listeners, P.Sync)
+	P.Sync()
+
+end
+
+function Lib.BuildPetDialog()
+	local X = Lib.Xmas
+	local C3, U = Color3.fromRGB, UDim2.new
+	local Out = Enum.EasingDirection.Out
+	local api, busy, callback = {}, false, nil
+	local GOLD = C3(255, 205, 50)
+
+	local backdrop = Lib.Create("TextButton", {
+		Name = "PetNameBackdrop",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		Visible = false,
+		ZIndex = 30,
+		Parent = UI.Main
+	})
+
+	local window = Lib.Create("Frame", {
+		Size = UDim2.fromOffset(360, 252),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundColor3 = C3(16, 16, 16),
+		Active = true,
+		ZIndex = 31,
+		Parent = backdrop,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 12) }),
+		Lib.Create("UIStroke", { Color = C3(255, 255, 255), Transparency = 0.88, Thickness = 1 })
+	})
+	Lib.RegisterThemeElement(window, "BackgroundColor3", 0.7)
+
+	local function Label(text, y, height, size, font, color, role)
+		local label = Lib.Create("TextLabel", {
+			Size = U(1, -36, 0, height),
+			Position = UDim2.fromOffset(18, y),
+			BackgroundTransparency = 1,
+			Text = text,
+			TextColor3 = color,
+			TextSize = size,
+			Font = font,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextWrapped = true,
+			ZIndex = 32,
+			Parent = window
+		})
+		if role then Lib.RegisterThemeText(label, role) end
+		return label
+	end
+
+	Label("Name Your Pet", 16, 22, 17, Enum.Font.GothamBold, C3(240, 240, 240), "Primary")
+	local petLabel = Label("", 40, 16, 12, Enum.Font.GothamBold, GOLD)
+	Label("The name is permanent and can never be changed.", 62, 32, 12, Enum.Font.GothamMedium, C3(130, 130, 130), "Secondary")
+
+	local box = Lib.Create("TextBox", {
+		Size = U(1, -36, 0, 40),
+		Position = UDim2.fromOffset(18, 102),
+		BackgroundColor3 = C3(24, 24, 24),
+		Text = "",
+		PlaceholderText = "Enter a name",
+		PlaceholderColor3 = C3(110, 110, 110),
+		TextColor3 = C3(240, 240, 240),
+		TextSize = 14,
+		Font = Enum.Font.GothamMedium,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ClearTextOnFocus = false,
+		ZIndex = 32,
+		Parent = window,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) }),
+		Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }),
+		Lib.Create("UIStroke", { Color = C3(255, 255, 255), Transparency = 0.9, Thickness = 1 })
+	})
+
+	local errorLabel = Label("Use 1 to 16 characters.", 150, 16, 11, Enum.Font.GothamMedium, C3(235, 90, 90))
+	errorLabel.Size = U(1, -110, 0, 16)
+	errorLabel.Visible = false
+	local counter = Lib.Create("TextLabel", {
+		Size = UDim2.fromOffset(80, 16),
+		Position = U(1, -98, 0, 150),
+		BackgroundTransparency = 1,
+		Text = "0 / " .. X.NameMax,
+		TextColor3 = C3(130, 130, 130),
+		TextSize = 11,
+		Font = Enum.Font.GothamMedium,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		ZIndex = 32,
+		Parent = window
+	})
+
+	local function Button(text, x, width)
+		return Lib.Create("TextButton", {
+			Size = U(0.5, -24, 0, 38),
+			Position = U(x, width, 0, 198),
+			BackgroundColor3 = C3(255, 255, 255),
+			BackgroundTransparency = 0.92,
+			Text = text,
+			TextColor3 = C3(220, 220, 220),
+			TextSize = 13,
+			Font = Enum.Font.GothamBold,
+			AutoButtonColor = false,
+			ZIndex = 32,
+			Parent = window,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) })
+		})
+	end
+
+	local cancel = Button("Cancel", 0, 18)
+	local confirm = Button("Confirm", 0.5, 6)
+
+	local function Check()
+		local text = box.Text
+		local len = utf8.len(text)
+		if len and len > X.NameMax then
+			box.Text = text:sub(1, utf8.offset(text, X.NameMax + 1) - 1)
+			return
+		end
+		local valid = X.CleanName(text) ~= nil
+		counter.Text = (len or 0) .. " / " .. X.NameMax
+		errorLabel.Visible = #text > 0 and not valid
+		confirm.BackgroundColor3 = valid and GOLD or C3(255, 255, 255)
+		confirm.BackgroundTransparency = valid and 0 or 0.92
+		confirm.TextColor3 = valid and C3(30, 22, 4) or C3(120, 120, 120)
+	end
+
+	function api.Close()
+		if not backdrop.Visible or busy then return end
+		busy = true
+		Lib.GlassClose(backdrop, function()
+			backdrop.Visible = false
+			busy = false
+		end)
+	end
+
+	local function Submit()
+		local name = X.CleanName(box.Text)
+		if not name or busy or not backdrop.Visible then return end
+		local done = callback
+		callback = nil
+		api.Close()
+		if done then done(name) end
+	end
+
+	function api.Open(petId, done)
+		if backdrop.Visible then return end
+		callback = done
+		box.Text = ""
+		petLabel.Text = X.PetTitles[petId] or ""
+		Check()
+		Lib.GlassOpen(backdrop)
+		window.Size = UDim2.fromOffset(340, 238)
+		Lib.Tween(window, 0.22, Enum.EasingStyle.Quint, Out, { Size = UDim2.fromOffset(360, 252) })
+		task.delay(0.25, function()
+			if backdrop.Visible then box:CaptureFocus() end
+		end)
+	end
+
+	box:GetPropertyChangedSignal("Text"):Connect(Check)
+	box.FocusLost:Connect(function(enter)
+		if enter then Submit() end
+	end)
+	confirm.MouseButton1Click:Connect(function()
+		Lib.PlayClick()
+		Submit()
+	end)
+	cancel.MouseButton1Click:Connect(function()
+		Lib.PlayClick()
+		callback = nil
+		api.Close()
+	end)
+
+	return api
+end
+
+function Lib.PetNameDialog(petId, done)
+	local dialog = Lib.PetDialog
+	if not dialog then
+		dialog = Lib.BuildPetDialog()
+		Lib.PetDialog = dialog
+	end
+	dialog.Open(petId, done)
+end
+
+function Lib.BuildPets(scroll, tabButton)
+	Lib.SetupPets()
+	local P = Lib.Pets
+	local G = P.G
+	local C3, U = Color3.fromRGB, UDim2.new
+	local built = {}
+
+	local function Row(parent, title, desc, last, reserve)
+		local row = Lib.Create("Frame", { Size = U(1, 0, 0, 50), BackgroundTransparency = 1, Parent = parent })
+		local titleLabel = Lib.Create("TextLabel", {
+			Size = U(1, -reserve, 0, 20),
+			Position = UDim2.fromOffset(14, 7),
+			BackgroundTransparency = 1,
+			Text = title,
+			TextColor3 = C3(240, 240, 240),
+			TextSize = 13,
+			Font = Enum.Font.GothamBold,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = row
+		})
+		Lib.RegisterThemeText(titleLabel, "Primary")
+		local descLabel = Lib.Create("TextLabel", {
+			Size = U(1, -reserve, 0, 16),
+			Position = UDim2.fromOffset(14, 26),
+			BackgroundTransparency = 1,
+			Text = desc,
+			TextColor3 = C3(130, 130, 130),
+			TextSize = 11,
+			Font = Enum.Font.GothamMedium,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Parent = row
+		})
+		Lib.RegisterThemeText(descLabel, "Secondary")
+		if not last then
+			Lib.Create("Frame", {
+				Size = U(1, -28, 0, 1),
+				Position = U(0, 14, 1, -1),
+				BackgroundColor3 = C3(255, 255, 255),
+				BackgroundTransparency = 0.9,
+				BorderSizePixel = 0,
+				Parent = row
+			})
+		end
+		return row
+	end
+
+	local function Switch(parent, title, desc, value, onChange)
+		local row = Row(parent, title, desc, false, 70)
+		local bg = Lib.Create("TextButton", {
+			Size = UDim2.fromOffset(40, 22),
+			Position = U(1, -54, 0.5, -11),
+			Text = "",
+			AutoButtonColor = false,
+			Parent = row,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local knob = Lib.Create("Frame", {
+			Size = UDim2.fromOffset(16, 16),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			Parent = bg,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local state = value
+		local function Paint(animate)
+			Lib.SetSwitch(bg, knob, state, state and Lib.GetActiveSwitchColor() or Lib.Palette.SwitchOff, animate)
+		end
+		Paint(false)
+		Lib.BindSwitchPress(bg, knob)
+		Lib.RegisterSwitch(bg, function() return state end, Paint)
+		bg.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			state = not state
+			Paint(true)
+			onChange(state)
+		end)
+	end
+
+	local function Slider(parent, title, desc, min, max, step, value, onChange)
+		local row = Row(parent, title, desc, false, 190)
+		local fmt = "%." .. #(tostring(step):match("%.(%d+)") or "") .. "f"
+		local label = Lib.Create("TextLabel", {
+			Size = UDim2.fromOffset(130, 14),
+			Position = U(1, -144, 0, 6),
+			BackgroundTransparency = 1,
+			Text = "",
+			TextColor3 = C3(130, 130, 130),
+			TextSize = 11,
+			Font = Enum.Font.GothamMedium,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Parent = row
+		})
+		Lib.RegisterThemeText(label, "Secondary")
+		local track = Lib.Create("Frame", {
+			Size = UDim2.fromOffset(130, 4),
+			Position = U(1, -144, 0, 32),
+			BackgroundColor3 = C3(35, 35, 35),
+			BorderSizePixel = 0,
+			Parent = row,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local fill = Lib.Create("Frame", {
+			Size = UDim2.fromScale(0, 1),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 0.5,
+			BorderSizePixel = 0,
+			Parent = track,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local knob = Lib.Create("Frame", {
+			Size = UDim2.fromOffset(20, 12),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = U(0, 0, 0.5, 0),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			Parent = track,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local current = value
+		local function Show(v)
+			local p = math.clamp((v - min) / (max - min), 0, 1)
+			fill.Size = U(p, 0, 1, 0)
+			knob.Position = U(p, 0, 0.5, 0)
+			label.Text = string.format(fmt, v)
+		end
+		Show(value)
+		local hit = Lib.Create("TextButton", {
+			Size = UDim2.fromOffset(130, 24),
+			Position = U(1, -144, 0, 22),
+			BackgroundTransparency = 1,
+			Text = "",
+			AutoButtonColor = false,
+			Parent = row
+		})
+		Lib.BindDrag(hit, function(position)
+			local rel = math.clamp((position.X - track.AbsolutePosition.X) / track.AbsoluteSize.X, 0, 1)
+			local v = tonumber(string.format(fmt, math.clamp(min + math.floor((max - min) * rel / step + 0.5) * step, min, max)))
+			if v == current then return end
+			current = v
+			Show(v)
+			onChange(v)
+		end)
+	end
+
+	local general = Lib.CreateFeatureGroup(scroll, "Pet Settings", 1)
+	Switch(general, "Show Pets", "Spawns every pet you own", G.on, function(v)
+		G.on = v
+		for i = 1, #P.List do P.Apply(P.List[i]) end
+		P.Save()
+	end)
+	Slider(general, "Global Size", "Scale multiplier for all pets", 0.3, 3, 0.05, G.scale, function(v)
+		G.scale = v
+		for i = 1, #P.List do P.List[i]:applyScale() end
+		P.Save()
+	end)
+	Slider(general, "Teleport Distance", "How far a pet can fall behind before it teleports to you", 20, 300, 5, G.tp, function(v)
+		G.tp = v
+		P.Save()
+	end)
+	Switch(general, "Show Names", "Displays pet names above them", G.tags, function(v)
+		G.tags = v
+		for i = 1, #P.List do P.List[i]:applyFlags() end
+		P.Save()
+	end)
+	Lib.CreateSettingButtonItem(general, "Call All Pets", "Brings every pet to your character", function()
+		for i = 1, #P.List do P.List[i]:recall() end
+	end, true)
+
+	local function Group(pet)
+		local def, cfg = pet.def, pet.cfg
+		local group = Lib.CreateFeatureGroup(scroll, pet.name, 10 + pet.order)
+		local function Num(key, title, desc, min, max, step, after)
+			Slider(group, title, desc, min, max, step, cfg[key], function(v)
+				cfg[key] = v
+				if after then after(pet) end
+				P.Save()
+			end)
+		end
+		local function Flag(key, title, desc, after)
+			Switch(group, title, desc, cfg[key], function(v)
+				cfg[key] = v
+				if after then after(pet) end
+				P.Save()
+			end)
+		end
+		Switch(group, "Enabled", "Shows this pet in the world", cfg.enabled, function(v)
+			cfg.enabled = v
+			P.Apply(pet)
+			P.Save()
+		end)
+		Num("scale", "Size", "Scale of this pet", 0.3, 3, 0.05, pet.applyScale)
+		Num("dist", "Follow Distance", "How far behind you the pet walks", 2, 30, 0.5)
+		Num("side", "Side Offset", "Shifts the pet left or right", -15, 15, 0.5)
+		Num("speed", "Max Speed", "Top running speed", 10, 90, 1)
+		Num("animSpeed", "Animation Speed", "Speed of the pet animations", 0.3, 3, 0.05)
+		if def.fly then
+			Num("flyH", "Fly Height", "Height above you while flying", 0, 20, 0.5)
+			Num("jumpH", "Flap Power", "Wing flap strength when you jump", 0, 20, 0.5)
+		else
+			Num("jumpH", "Jump Height", "How high the pet jumps", 1, 20, 0.5)
+		end
+		Flag("copyJump", "Copy Jumps", "Jumps whenever you jump")
+		Flag("faceMe", "Face You", "Looks at you while standing still")
+		Flag("tag", "Name Tag", "Shows the name above this pet", pet.applyFlags)
+		Flag("particles", "Effects", "Particles and light", pet.applyFlags)
+		for i = 1, #def.ui do
+			local slot = def.ui[i]
+			Lib.CreateColorItem(group, slot[2], pet.colors, slot[1], false, function()
+				pet:applyColors()
+				P.Save()
+			end)
+		end
+		Lib.CreateSettingButtonItem(group, "Call to Me", "Brings this pet to you", function() pet:recall() end, true)
+		return group
+	end
+
+	local function Update()
+		local unlocked = P.Unlocked()
+		tabButton.Visible = unlocked
+		for id, group in pairs(built) do
+			if not P.Pets[id] then
+				group.Parent:Destroy()
+				built[id] = nil
+			end
+		end
+		for i = 1, #P.List do
+			local pet = P.List[i]
+			if not built[pet.def.id] then built[pet.def.id] = Group(pet) end
+		end
+		if not unlocked and State.CurrentFeaturesTab == "Pets" then Lib.SwitchFeaturesTab("Visuals") end
+	end
+
+	P.Listeners[#P.Listeners + 1] = Update
+	Update()
+end
+
+function Lib.SetupXmas()
+	if Lib.Xmas then return end
+	local C3 = Color3.fromRGB
+	local Http = Services.HttpService
+	local START, DAYS, DAY = 1796634000, 24, 86400
+	local FILE = "SeptusHub_Tree.json"
+	local X = {
+		Owned = {}, P = {}, Force = {}, Seen = {}, Day = 0, Ticks = 0, Listeners = {}, START = START, DAYS = DAYS, DAY = DAY,
+		Test = ({ cherrycalcor = true })[App.Player.Name:lower()] == true
+	}
+	Lib.Xmas = X
+	X.PetDays = { [1] = "cat", [7] = "tree", [14] = "dragon", [20] = "santa" }
+	X.PetTitles = { cat = "Cat", tree = "Little Tree", dragon = "Dragon", santa = "Santa Claus" }
+	X.Names, X.NameMax = {}, 16
+
+	X.Toys = {
+		{ name = "Ruby Bauble", kind = "ball", a = C3(214, 40, 56), b = C3(255, 255, 255) },
+		{ name = "Golden Bell", kind = "bell", a = C3(240, 190, 70), b = C3(255, 236, 150) },
+		{ name = "Frosty Icicle", kind = "icicle", a = C3(150, 210, 255), b = C3(255, 255, 255) },
+		{ name = "Candy Cane", kind = "cane", a = C3(230, 50, 70), b = C3(255, 255, 255) },
+		{ name = "Sapphire Ball", kind = "ball", a = C3(40, 100, 220), b = C3(190, 220, 255), p = "stripe" },
+		{ name = "Little Present", kind = "gift", a = C3(40, 160, 100), b = C3(255, 220, 120) },
+		{ name = "Starlight Heart", kind = "heart", a = C3(240, 70, 110), b = C3(255, 255, 255) },
+		{ name = "Snowflake", kind = "snow", a = C3(200, 235, 255), b = C3(255, 255, 255) },
+		{ name = "Emerald Gem", kind = "gem", a = C3(30, 190, 120), b = C3(160, 255, 210) },
+		{ name = "Gingerbread Man", kind = "ginger", a = C3(190, 120, 60), b = C3(255, 255, 255) },
+		{ name = "Silver Teardrop", kind = "drop", a = C3(200, 210, 225), b = C3(255, 255, 255) },
+		{ name = "Jolly Snowman", kind = "snowman", a = C3(220, 50, 60), b = C3(255, 255, 255) },
+		{ name = "Golden Lantern", kind = "lantern", a = C3(220, 170, 60), b = C3(255, 230, 140) },
+		{ name = "Lollipop Swirl", kind = "lolly", a = C3(255, 90, 140), b = C3(255, 255, 255) },
+		{ name = "Festive Stocking", kind = "stocking", a = C3(214, 40, 56), b = C3(40, 160, 100) },
+		{ name = "Amethyst Ball", kind = "ball", a = C3(150, 70, 220), b = C3(255, 230, 120), p = "dots" },
+		{ name = "Glowing Bulb", kind = "bulb", a = C3(255, 190, 70), b = C3(255, 255, 255) },
+		{ name = "Little Reindeer", kind = "reindeer", a = C3(150, 96, 56), b = C3(255, 255, 255) },
+		{ name = "Mini Wreath", kind = "wreath", a = C3(40, 150, 90), b = C3(220, 50, 60) },
+		{ name = "Crystal Drop", kind = "drop", a = C3(110, 220, 255), b = C3(255, 255, 255) },
+		{ name = "Rose Gold Bell", kind = "bell", a = C3(230, 150, 140), b = C3(255, 210, 190) },
+		{ name = "Candy Gift", kind = "gift", a = C3(150, 70, 200), b = C3(255, 200, 90) },
+		{ name = "Royal Jewel", kind = "gem", a = C3(230, 60, 90), b = C3(255, 210, 120) },
+		{ name = "Tree Star", kind = "star", a = C3(255, 214, 90), b = C3(190, 130, 30) }
+	}
+
+	X.Kinds = {
+		time = { title = "Stay in the hub", desc = "Keep the hub running", unit = "min", div = 60, color = C3(110, 170, 255), glyph = "\u{25CF}" },
+		active = { title = "Power up a function", desc = "Keep any function enabled", unit = "min", div = 60, color = C3(255, 170, 80), glyph = "\u{26A1}" },
+		toggles = { title = "Try different functions", desc = "Turn on different functions", color = C3(120, 232, 160), glyph = "\u{2726}" },
+		tabs = { title = "Explore the hub", desc = "Open different tabs", color = C3(190, 140, 255), glyph = "\u{27A4}" },
+		emote = { title = "Dance by the tree", desc = "Play emotes from Marketplace", color = C3(255, 130, 190), glyph = "\u{266A}" },
+		walk = { title = "Take a winter walk", desc = "Walk, run or fly around", unit = "studs", color = C3(130, 220, 230), glyph = "\u{2191}" },
+		fly = { title = "Fly like Santa", desc = "Use the Fly function", unit = "s", color = C3(150, 200, 255), glyph = "\u{2744}" },
+		tree = { title = "Warm up by the fireplace", desc = "Keep this tab open", unit = "min", div = 60, color = C3(255, 120, 70), glyph = "\u{2605}" },
+		owned = { title = "Decorate the whole tree", desc = "Hang toys on the tree", color = C3(255, 214, 120), glyph = "\u{2605}" }
+	}
+
+	local BASE = {
+		time = { 5, 2 }, active = { 3, 2 }, toggles = { 2, 1 }, tabs = { 4, 1 }, emote = { 1, 1 }, walk = { 300, 200 }, fly = { 30, 30 }, tree = { 1, 1 }
+	}
+	local SECOND = { "toggles", "emote", "tabs", "active" }
+	local THIRD = { "tree", "walk", "fly" }
+	local FINAL = { { "time", 1800 }, { "active", 1200 }, { "toggles", 8 }, { "emote", 5 }, { "owned", 16 } }
+	local cache = {}
+
+	local function Target(kind, d)
+		local b = BASE[kind]
+		local v = b[1] + b[2] * ((d - 1) % 5)
+		return X.Kinds[kind].div and v * 60 or v
+	end
+
+	function X.Quests(d)
+		if d == DAYS then return FINAL end
+		local list = cache[d]
+		if not list then
+			local k2, k3 = SECOND[(d - 1) % 4 + 1], THIRD[(d - 1) % 3 + 1]
+			list = { { "time", Target("time", d) }, { k2, Target(k2, d) }, { k3, Target(k3, d) } }
+			cache[d] = list
+		end
+		return list
+	end
+
+	function X.Date(d)
+		return "Dec " .. (d + 6)
+	end
+
+	local function Now()
+		local ok, value = pcall(function() return Services.Workspace:GetServerTimeNow() end)
+		return ok and value or os.time()
+	end
+	X.Now = Now
+
+	function X.RealDay(now)
+		if now < START then return 0 end
+		return math.min(math.floor((now - START) / DAY) + 1, DAYS + 1)
+	end
+
+	function X.Clock(seconds)
+		seconds = math.max(0, math.floor(seconds))
+		local d, h, m, s = seconds // DAY, seconds % DAY // 3600, seconds % 3600 // 60, seconds % 60
+		if d > 0 then return string.format("%dd %02d:%02d:%02d", d, h, m, s) end
+		return string.format("%02d:%02d:%02d", h, m, s)
+	end
+
+	local function Sign(text)
+		local hash = 5381 + App.Player.UserId % 65521
+		for i = 1, #text do hash = (hash * 33 + text:byte(i)) % 4294967291 end
+		return string.format("%08x", hash)
+	end
+
+	function X.CleanName(text)
+		if type(text) ~= "string" then return nil end
+		text = text:gsub("%c", ""):gsub("%s+", " "):match("^%s*(.-)%s*$")
+		local len = utf8.len(text)
+		if not len or len < 1 or len > X.NameMax then return nil end
+		return text
+	end
+
+	function X.Save()
+		X.Dirty = false
+		if not writefile then return end
+		local owned, prog, names = {}, {}, {}
+		for d in pairs(X.Owned) do owned[#owned + 1] = d end
+		table.sort(owned)
+		for d, rec in pairs(X.P) do prog[tostring(d)] = rec end
+		for d, name in pairs(X.Names) do names[tostring(d)] = name end
+		local ok, json = pcall(Http.JSONEncode, Http, { o = owned, p = prog, n = names })
+		if ok then pcall(writefile, FILE, json .. "||" .. Sign(json)) end
+	end
+
+	pcall(function()
+		if not (isfile and readfile and isfile(FILE)) then return end
+		local raw = readfile(FILE)
+		local cut = raw:find("||", 1, true)
+		if not cut then return end
+		local json = raw:sub(1, cut - 1)
+		if raw:sub(cut + 2) ~= Sign(json) then return end
+		local data = Http:JSONDecode(json)
+		for _, d in ipairs(data.o or {}) do
+			if type(d) == "number" and d >= 1 and d <= DAYS then X.Owned[d] = true end
+		end
+		for key, name in pairs(data.n or {}) do
+			local d = tonumber(key)
+			local clean = d and X.PetDays[d] and X.Owned[d] and X.CleanName(name)
+			if clean then X.Names[d] = clean end
+		end
+		for key, rec in pairs(data.p or {}) do
+			local d = tonumber(key)
+			if d and d >= 1 and d <= DAYS and type(rec) == "table" then
+				X.P[d] = { v = type(rec.v) == "table" and rec.v or {}, s = type(rec.s) == "table" and rec.s or {} }
+			end
+		end
+	end)
+
+	local function Rec(d)
+		local rec = X.P[d]
+		if not rec then
+			rec = { v = {}, s = {} }
+			X.P[d] = rec
+		end
+		return rec
+	end
+
+	function X.Add(kind, n)
+		local d = X.Day
+		if d < 1 or d > DAYS or X.Owned[d] then return end
+		local v = Rec(d).v
+		v[kind] = (v[kind] or 0) + n
+		X.Dirty = true
+	end
+
+	function X.Mark(kind, name)
+		local d = X.Day
+		if d < 1 or d > DAYS or X.Owned[d] then return end
+		local s = Rec(d).s
+		local set = s[kind]
+		if not set then
+			set = {}
+			s[kind] = set
+		end
+		if not set[name] then
+			set[name] = true
+			X.Dirty = true
+		end
+	end
+
+	function X.Progress(d, kind)
+		if kind == "owned" then
+			local n = 0
+			for _ in pairs(X.Owned) do n = n + 1 end
+			return n
+		end
+		local rec = X.P[d]
+		if not rec then return 0 end
+		if kind == "toggles" or kind == "tabs" then
+			local n = 0
+			local set = rec.s[kind]
+			if set then
+				for _ in pairs(set) do n = n + 1 end
+			end
+			return n
+		end
+		return rec.v[kind] or 0
+	end
+
+	function X.Done(d)
+		if X.Force[d] then return true end
+		local list = X.Quests(d)
+		for i = 1, #list do
+			if X.Progress(d, list[i][1]) < list[i][2] then return false end
+		end
+		return true
+	end
+
+	function X.Count()
+		local n = 0
+		for _ in pairs(X.Owned) do n = n + 1 end
+		return n
+	end
+
+	function X.Status(d)
+		if X.Owned[d] then return "owned" end
+		if d == X.Day then return X.Done(d) and "ready" or "active" end
+		return d < X.Day and "missed" or "locked"
+	end
+
+	function X.Fire()
+		for i = 1, #X.Listeners do X.Listeners[i]() end
+	end
+
+	function X.Claim(d, name)
+		if X.Owned[d] or d ~= X.Day or not X.Done(d) then return false end
+		if X.PetDays[d] then
+			name = X.CleanName(name)
+			if not name then return false end
+			X.Names[d] = name
+		end
+		X.Owned[d] = true
+		X.Save()
+		if Lib.Advent then Lib.Advent.Notify() end
+		return true
+	end
+
+	function X.NamePet(d, name)
+		name = X.CleanName(name)
+		if not name or not X.PetDays[d] or not X.Owned[d] or X.Names[d] then return false end
+		X.Names[d] = name
+		X.Save()
+		return true
+	end
+
+	function X.SetSim(value)
+		X.Sim = value
+		X.Day = value or X.RealDay(Now())
+		X.Fire()
+	end
+
+	function X.Cheat(d)
+		if not X.Test then return end
+		X.Force[d] = true
+		X.Fire()
+	end
+
+	function X.Reset()
+		if not X.Test then return end
+		X.Owned, X.P, X.Force, X.Names = {}, {}, {}, {}
+		X.Save()
+		if Lib.Advent then Lib.Advent.Sync() end
+		X.Fire()
+	end
+
+	X.Day = X.RealDay(Now())
+
+	function X.Tick()
+		if State.Unloaded then return end
+		X.Day = X.Sim or X.RealDay(Now())
+		local d = X.Day
+		if d >= 1 and d <= DAYS and not X.Owned[d] then
+			X.Add("time", 1)
+			local titles, controls = Lib.FeatureToggles, Lib.ToggleControls
+			for i = 1, #titles do
+				local c = controls[titles[i]]
+				if c and c.Get() then
+					X.Add("active", 1)
+					break
+				end
+			end
+			if State.Fly then X.Add("fly", 1) end
+			local char = App.Player.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			if root then
+				local pos = root.Position
+				if X.Last then
+					local dist = (pos - X.Last).Magnitude
+					if dist > 0.5 and dist < 150 then X.Add("walk", dist) end
+				end
+				X.Last = pos
+			else
+				X.Last = nil
+			end
+			if State.ActiveMain == "Home" and State.CurrentTab == "Christmas Tree" and UI.Main.Visible and not State.Minimized then
+				X.Add("tree", 1)
+			end
+			local systems, seen = Lib.TabSystems, X.Seen
+			for i = 0, #systems do
+				local key = i == 0 and "ActiveMain" or systems[i].Key
+				local value = State[key]
+				if type(value) == "string" and value ~= seen[key] then
+					if seen[key] then X.Mark("tabs", key .. ":" .. value) end
+					seen[key] = value
+				end
+			end
+		end
+		X.Ticks = X.Ticks + 1
+		if X.Dirty and X.Ticks % 20 == 0 then X.Save() end
+		if X.OnTick then X.OnTick() end
+	end
+end
+
+function Lib.XmasHook()
+	local X = Lib.Xmas
+	if not X or X.Hooked then return end
+	X.Hooked = true
+	local quiet = os.clock() + 20
+	Lib.XmasToggle = function(title)
+		if os.clock() > quiet then X.Mark("toggles", title) end
+	end
+	local play = Lib.PlayEmote
+	if play then
+		Lib.PlayEmote = function(...)
+			X.Add("emote", 1)
+			return play(...)
+		end
+	end
+	Lib.StatsTick[#Lib.StatsTick + 1] = X.Tick
+end
+
+function Lib.BuildXmas(view)
+	Lib.SetupXmas()
+	Lib.SetupPets()
+	Lib.XmasToys()
+	local X = Lib.Xmas
+	local DAYS, DAY = X.DAYS, X.DAY
+	local Toys = X.Toys
+	local C3, U, V2 = Color3.fromRGB, UDim2.new, Vector2.new
+	local Quad, Back, Sine, Linear = Enum.EasingStyle.Quad, Enum.EasingStyle.Back, Enum.EasingStyle.Sine, Enum.EasingStyle.Linear
+	local Out, InOut = Enum.EasingDirection.Out, Enum.EasingDirection.InOut
+	local Left, Right, Center = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right, Enum.TextXAlignment.Center
+	local GOLD, WHITE, GREEN, MUTED = C3(255, 214, 120), Color3.new(1, 1, 1), C3(120, 232, 160), C3(170, 186, 214)
+	local SLOTS = { { 120, 62 }, { 105, 88 }, { 135, 88 }, { 120, 114 }, { 105, 140 }, { 135, 140 }, { 90, 166 }, { 120, 166 }, { 150, 166 }, { 105, 192 }, { 135, 192 }, { 90, 218 }, { 120, 218 }, { 150, 218 }, { 75, 244 }, { 105, 244 }, { 135, 244 }, { 165, 244 }, { 60, 270 }, { 90, 270 }, { 120, 270 }, { 150, 270 }, { 180, 270 } }
+	local ORDER = { 21, 1, 7, 14, 19, 23, 4, 9, 12, 2, 5, 10, 15, 17, 3, 6, 8, 11, 13, 16, 18, 20, 22 }
+	local STATUS = { owned = "On the tree", ready = "Ready to hang", active = "In progress", missed = "Missed", locked = "Locked" }
+	local STATUS_COLOR = { owned = GREEN, ready = GOLD, active = C3(150, 190, 235), missed = C3(200, 110, 120), locked = C3(120, 130, 156) }
+
+	local function Lbl(parent, props)
+		props.BackgroundTransparency = 1
+		props.Parent = parent
+		props.Font = props.Font or Enum.Font.GothamMedium
+		props.TextXAlignment = props.TextXAlignment or Left
+		return Lib.Create("TextLabel", props)
+	end
+
+	local function Btn(parent, props)
+		props.AutoButtonColor, props.Text, props.Parent = false, props.Text or "", parent
+		props.Font = props.Font or Enum.Font.GothamBold
+		return Lib.Create("TextButton", props)
+	end
+
+	local scroll = Lib.Create("ScrollingFrame", {
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2,
+		ScrollBarImageColor3 = C3(100, 100, 100), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, Parent = view,
+		Lib.Create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+		Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 26), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 12), PaddingBottom = UDim.new(0, 16) })
+	})
+
+	local head = Lib.Create("Frame", { Size = U(1, 0, 0, 28), BackgroundTransparency = 1, LayoutOrder = 1, Parent = scroll })
+	Lib.RegisterThemeText(Lbl(head, { Size = U(0.7, 0, 1, 0), Position = UDim2.fromOffset(2, 0), Text = "Christmas Tree", TextSize = 20, Font = Enum.Font.GothamBold, TextColor3 = WHITE }), "Primary")
+	Lib.RegisterThemeText(Lbl(head, {
+		Size = U(0.3, 0, 1, 0), AnchorPoint = V2(1, 0), Position = U(1, -4, 0, 0), Text = "Dec 7 - 30", TextSize = 12, TextColor3 = C3(140, 140, 140), TextXAlignment = Right
+	}), "Secondary")
+
+	local selected, room, built, lastDay, wasReady = 1, nil, false, -1, false
+	local slots, tiles, rows = {}, {}, {}
+	local Refresh, Select
+
+	if X.Test then
+		local panel = Lib.Create("Frame", {
+			Size = U(1, 0, 0, 40), BackgroundColor3 = GOLD, BackgroundTransparency = 0.9, LayoutOrder = 2, Parent = scroll,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) }),
+			Lib.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
+			Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 8) })
+		})
+		local simText
+		local function TestButton(text, width, order, handler)
+			local b = Btn(panel, {
+				Size = UDim2.fromOffset(width, 26), Text = text, TextSize = 11, TextColor3 = WHITE, BackgroundColor3 = WHITE, BackgroundTransparency = 0.86, LayoutOrder = order,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+			})
+			b.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				handler()
+			end)
+			return b
+		end
+		local function ShowSim()
+			simText.Text = X.Sim and ("Test day " .. X.Sim) or "Real day"
+		end
+		TestButton("<", 26, 1, function() X.SetSim(math.clamp((X.Sim or math.max(X.Day, 1)) - 1, 0, DAYS + 1)) end)
+		simText = Lbl(panel, { Size = UDim2.fromOffset(86, 26), Text = "", TextSize = 11, Font = Enum.Font.GothamBold, TextColor3 = GOLD, TextXAlignment = Center, LayoutOrder = 2 })
+		TestButton(">", 26, 3, function() X.SetSim(math.clamp((X.Sim or math.max(X.Day, 1)) + 1, 0, DAYS + 1)) end)
+		TestButton("Real", 44, 4, function() X.SetSim(nil) end)
+		TestButton("Finish quests", 92, 5, function() X.Cheat(X.Day) end)
+		TestButton("Reset", 50, 6, function() X.Reset() end)
+		table.insert(X.Listeners, ShowSim)
+		ShowSim()
+	end
+
+	local scene = Lib.Create("Frame", {
+		Name = "XmasScene", Size = U(1, 0, 0, 380), BackgroundColor3 = C3(30, 16, 18), ClipsDescendants = true, LayoutOrder = 3, Parent = scroll,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 14) }),
+		Lib.Create("UIStroke", { Color = GOLD, Transparency = 0.75, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+	})
+	local loading = Lbl(scene, { Size = UDim2.fromScale(1, 1), Text = "Decorating the room...", TextSize = 13, TextColor3 = C3(200, 170, 140), TextXAlignment = Center })
+
+	local timerCard = Lib.Create("Frame", {
+		Size = U(1, 0, 0, 92), BackgroundColor3 = WHITE, BackgroundTransparency = 0.06, LayoutOrder = 4, Parent = scroll,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 12) }),
+		Lib.Create("UIStroke", { Color = GOLD, Transparency = 0.7, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+		Lib.Create("UIGradient", {
+			Rotation = 20,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, C3(70, 18, 30)), ColorSequenceKeypoint.new(0.55, C3(34, 22, 40)), ColorSequenceKeypoint.new(1, C3(14, 58, 42))
+			})
+		})
+	})
+	local timerCaption = Lbl(timerCard, { Size = U(0.6, 0, 0, 14), Position = UDim2.fromOffset(18, 12), Text = "", TextSize = 12, TextColor3 = C3(255, 226, 170) })
+	local timerText = Lbl(timerCard, { Size = U(0.62, 0, 0, 34), Position = UDim2.fromOffset(18, 28), Text = "--:--:--", TextSize = 28, Font = Enum.Font.GothamBold, TextColor3 = WHITE })
+	Lbl(timerCard, { Size = U(0.7, 0, 0, 14), Position = UDim2.fromOffset(18, 64), Text = "A new toy every day at 12:00 MSK", TextSize = 11, TextColor3 = C3(190, 200, 228) })
+	local dayText = Lbl(timerCard, { Size = U(0.36, 0, 0, 20), AnchorPoint = V2(1, 0), Position = U(1, -18, 0, 14), Text = "", TextSize = 15, Font = Enum.Font.GothamBold, TextColor3 = WHITE, TextXAlignment = Right })
+	local countText = Lbl(timerCard, { Size = U(0.36, 0, 0, 16), AnchorPoint = V2(1, 0), Position = U(1, -18, 0, 38), Text = "", TextSize = 12, TextColor3 = C3(255, 226, 170), TextXAlignment = Right })
+	local track = Lib.Create("Frame", {
+		Size = U(1, -36, 0, 3), Position = UDim2.fromOffset(18, 83), BackgroundColor3 = WHITE, BackgroundTransparency = 0.88, BorderSizePixel = 0, Parent = timerCard,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+	})
+	local fill = Lib.Create("Frame", {
+		Size = UDim2.fromScale(0, 1), BackgroundColor3 = GOLD, BorderSizePixel = 0, Parent = track, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+	})
+
+	local detail = Lib.Create("Frame", {
+		Size = U(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C3(10, 18, 38), BackgroundTransparency = 0.08, LayoutOrder = 5, Parent = scroll,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 12) }),
+		Lib.Create("UIStroke", { Color = GOLD, Transparency = 0.82, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+		Lib.Create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+		Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 14), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) })
+	})
+	local top = Lib.Create("Frame", { Size = U(1, 0, 0, 84), BackgroundTransparency = 1, LayoutOrder = 1, Parent = detail })
+	local host = Lib.Create("Frame", {
+		Size = UDim2.fromOffset(84, 84), BackgroundColor3 = C3(22, 36, 68), BackgroundTransparency = 0.25, Parent = top, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 10) })
+	})
+	local dName = Lbl(top, { Size = U(1, -230, 0, 20), Position = UDim2.fromOffset(98, 4), Text = "", TextSize = 16, Font = Enum.Font.GothamBold, TextColor3 = WHITE, TextTruncate = Enum.TextTruncate.AtEnd })
+	local dDate = Lbl(top, { Size = U(1, -230, 0, 14), Position = UDim2.fromOffset(98, 26), Text = "", TextSize = 11, TextColor3 = C3(150, 190, 235) })
+	local dStatus = Lbl(top, { Size = U(1, -230, 0, 16), Position = UDim2.fromOffset(98, 44), Text = "", TextSize = 12, Font = Enum.Font.GothamBold })
+	local dBonus = Lbl(top, { Size = U(1, -230, 0, 14), Position = UDim2.fromOffset(98, 64), Text = "Bonus reward: coming soon", TextSize = 11, TextColor3 = C3(130, 140, 170) })
+	local dDay = Lbl(top, { Size = UDim2.fromOffset(90, 16), AnchorPoint = V2(1, 0), Position = U(1, 0, 0, 4), Text = "", TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = GOLD, TextXAlignment = Right })
+	local dHard = Lbl(top, {
+		Size = UDim2.fromOffset(96, 20), AnchorPoint = V2(1, 0), Position = U(1, 0, 0, 26), Text = "HARD QUESTS", TextSize = 10, Font = Enum.Font.GothamBold, TextColor3 = C3(255, 120, 130),
+		TextXAlignment = Center, Visible = false, BackgroundColor3 = C3(255, 70, 90), Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+	})
+	dHard.BackgroundTransparency = 0.82
+	local questBox = Lib.Create("Frame", {
+		Size = U(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 2, Parent = detail,
+		Lib.Create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+	})
+	local action = Btn(detail, {
+		Size = U(1, 0, 0, 36), TextSize = 13, TextColor3 = WHITE, BackgroundColor3 = WHITE, BackgroundTransparency = 0.88, LayoutOrder = 3,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 9) }), Lib.Create("UIScale", { Scale = 1 })
+	})
+	local actionScale = action:FindFirstChildOfClass("UIScale")
+	local handler
+
+	local grid = Lib.Create("Frame", {
+		Size = U(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 6, Parent = scroll,
+		Lib.Create("UIGridLayout", { CellSize = U(1 / 6, -7, 0, 92), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder })
+	})
+
+	local function Burst(parent, big)
+		local count = big and 12 or 6
+		for i = 1, count do
+			local angle = i / count * math.pi * 2
+			local spark = Lbl(parent, {
+				Size = UDim2.fromOffset(12, 12), AnchorPoint = V2(0.5, 0.5), Position = U(0.5, 0, 0.5, 0), Text = "\u{2726}", TextSize = big and 16 or 12,
+				TextColor3 = GOLD, TextXAlignment = Center, ZIndex = 30
+			})
+			local reach = big and 56 or 30
+			Lib.Tween(spark, 0.8, Quad, Out, { Position = U(0.5, math.cos(angle) * reach, 0.5, math.sin(angle) * reach), TextTransparency = 1 })
+			task.delay(0.85, function() spark:Destroy() end)
+		end
+	end
+
+	local function Hang(d, animate)
+		local s = slots[d]
+		if not s or s.toy then return end
+		local t = Toys[d]
+		local size = d == DAYS and 42 or 22
+		local toy = Lib.XmasToy(s.btn, t.kind, size, t.a, t.b, t.p)
+		toy.Position = U(0.5, 0, 0.5, 0)
+		s.toy = toy
+		s.dot.Visible = false
+		local sway = Services.Tween:Create(toy, TweenInfo.new(2.2 + (d % 5) * 0.35, Sine, InOut, -1, true), { Rotation = 5 })
+		if room then room.tw[#room.tw + 1] = sway end
+		if animate then
+			toy.Position, toy.Rotation = U(0.5, 0, 0.5, -70), -25
+			Lib.Tween(toy, 0.6, Back, Out, { Position = U(0.5, 0, 0.5, 0), Rotation = 0 })
+			Burst(s.btn, d == DAYS)
+			task.delay(0.65, function()
+				if toy.Parent and view.Visible then sway:Play() end
+			end)
+		elseif view.Visible then
+			sway:Play()
+		end
+	end
+
+	local function BuildSlots(holder)
+		local tip = Lbl(holder, {
+			Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, AnchorPoint = V2(0.5, 1), Text = "", TextSize = 11, Font = Enum.Font.GothamBold,
+			TextColor3 = WHITE, TextXAlignment = Center, Visible = false, ZIndex = 20, BackgroundColor3 = C3(12, 10, 16), Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
+			Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) })
+		})
+		tip.BackgroundTransparency = 0.1
+		for d = 1, DAYS do
+			local x, y, size
+			if d == DAYS then
+				x, y, size = 120, 28, 44
+			else
+				x, y, size = SLOTS[ORDER[d]][1], SLOTS[ORDER[d]][2], 24
+			end
+			local btn = Btn(holder, {
+				Name = "Slot" .. d, Size = UDim2.fromOffset(size + 8, size + 8), AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromOffset(x, y), BackgroundTransparency = 1
+			})
+			local dot = Lib.Create("Frame", {
+				Size = UDim2.fromOffset(6, 6), AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = WHITE, BackgroundTransparency = 0.6, BorderSizePixel = 0,
+				Parent = btn, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+			local ring = Lib.Create("Frame", {
+				Size = UDim2.fromOffset(size, size), AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Visible = false, Parent = btn,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+			local stroke = Lib.Create("UIStroke", { Color = GOLD, Thickness = 1.5, Transparency = 0.2, Parent = ring })
+			slots[d] = { btn = btn, dot = dot, ring = ring, stroke = stroke }
+			btn.MouseEnter:Connect(function()
+				local t = Toys[d]
+				tip.Text = X.Owned[d] and t.name or ("Day " .. d)
+				tip.Position = UDim2.fromOffset(x, y - size / 2 - 6)
+				tip.Visible = true
+			end)
+			btn.MouseLeave:Connect(function() tip.Visible = false end)
+			btn.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				Select(d)
+			end)
+		end
+	end
+
+	local function BuildScene()
+		task.wait()
+		room = Lib.XmasRoom(scene)
+		task.wait()
+		Lib.XmasTree(room.holder, room)
+		task.wait()
+		room.Finish()
+		BuildSlots(room.holder)
+		loading:Destroy()
+		if view.Visible then room.Play() end
+		task.wait()
+		Refresh()
+	end
+
+	for d = 1, DAYS do
+		local tile = Btn(grid, {
+			Name = "Tile" .. d, LayoutOrder = d, BackgroundColor3 = C3(12, 20, 40), BackgroundTransparency = 0.1,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
+			Lib.Create("UIScale", { Scale = 1 })
+		})
+		local stroke = Lib.Create("UIStroke", { Color = GOLD, Transparency = 1, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = tile })
+		local date = Lbl(tile, { Size = U(1, -10, 0, 14), Position = UDim2.fromOffset(8, 6), Text = X.Date(d), TextSize = 11, Font = Enum.Font.GothamBold, TextColor3 = WHITE })
+		if X.PetDays[d] then
+			Lbl(tile, { Size = UDim2.fromOffset(34, 12), AnchorPoint = V2(1, 0), Position = U(1, -6, 0, 7), Text = "PET", TextSize = 9, Font = Enum.Font.GothamBold, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Right })
+		end
+		local holder = Lib.Create("Frame", { Size = UDim2.fromOffset(40, 40), AnchorPoint = V2(0.5, 0), Position = U(0.5, 0, 0, 24), BackgroundTransparency = 1, Parent = tile })
+		local state = Lbl(tile, { Size = U(1, 0, 0, 14), AnchorPoint = V2(0, 1), Position = U(0, 0, 1, -6), Text = "", TextSize = 10, Font = Enum.Font.GothamBold, TextXAlignment = Center })
+		tiles[d] = { btn = tile, stroke = stroke, holder = holder, state = state, scale = tile:FindFirstChildOfClass("UIScale") }
+		tile.MouseEnter:Connect(function() Lib.Tween(tiles[d].scale, 0.15, Quad, Out, { Scale = 1.04 }) end)
+		tile.MouseLeave:Connect(function() Lib.Tween(tiles[d].scale, 0.2, Quad, Out, { Scale = 1 }) end)
+		tile.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			Select(d)
+		end)
+	end
+
+	local function UpdateRow(row, d)
+		local value = X.Progress(d, row.kind)
+		local meta = X.Kinds[row.kind]
+		local done = value >= row.target or X.Force[d] == true
+		local ratio = done and 1 or math.clamp(value / row.target, 0, 1)
+		local text
+		if meta.div then
+			text = math.floor(done and row.target / 60 or value / 60) .. " / " .. row.target // 60 .. " " .. meta.unit
+		elseif meta.unit then
+			text = math.floor(done and row.target or value) .. " / " .. row.target .. " " .. meta.unit
+		else
+			text = math.floor(done and row.target or value) .. " / " .. row.target
+		end
+		if row.count.Text ~= text then row.count.Text = text end
+		local color = done and GREEN or meta.color
+		row.fill.BackgroundColor3 = color
+		row.glyph.Text = done and "\u{2713}" or meta.glyph
+		row.glyph.TextColor3 = done and GREEN or WHITE
+		row.count.TextColor3 = done and GREEN or WHITE
+		if row.ratio ~= ratio then
+			row.ratio = ratio
+			Lib.Tween(row.fill, 0.5, Quad, Out, { Size = UDim2.fromScale(ratio, 1) })
+		end
+	end
+
+	local function BuildRows(d)
+		for i = #rows, 1, -1 do
+			rows[i].root:Destroy()
+			rows[i] = nil
+		end
+		for _, child in ipairs(questBox:GetChildren()) do
+			if child:IsA("TextLabel") then child:Destroy() end
+		end
+		if d > X.Day or d < 1 then
+			Lbl(questBox, { Size = U(1, 0, 0, 40), Text = "Quests open on this date at 12:00 MSK", TextSize = 12, TextColor3 = C3(130, 140, 170), TextXAlignment = Center })
+			return
+		end
+		local list = X.Quests(d)
+		for i = 1, #list do
+			local kind, target = list[i][1], list[i][2]
+			local meta = X.Kinds[kind]
+			local root = Lib.Create("Frame", {
+				Size = U(1, 0, 0, 54), BackgroundColor3 = WHITE, BackgroundTransparency = 0.95, LayoutOrder = i, Parent = questBox,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 9) })
+			})
+			local icon = Lib.Create("Frame", {
+				Size = UDim2.fromOffset(32, 32), Position = UDim2.fromOffset(10, 9), BackgroundColor3 = meta.color, BackgroundTransparency = 0.78, Parent = root,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+			local glyph = Lbl(icon, { Size = UDim2.fromScale(1, 1), Text = meta.glyph, TextSize = 15, Font = Enum.Font.GothamBold, TextColor3 = WHITE, TextXAlignment = Center })
+			Lbl(root, { Size = U(1, -170, 0, 16), Position = UDim2.fromOffset(54, 8), Text = meta.title, TextSize = 13, Font = Enum.Font.GothamBold, TextColor3 = WHITE, TextTruncate = Enum.TextTruncate.AtEnd })
+			Lbl(root, { Size = U(1, -170, 0, 14), Position = UDim2.fromOffset(54, 25), Text = meta.desc, TextSize = 11, TextColor3 = MUTED, TextTruncate = Enum.TextTruncate.AtEnd })
+			local count = Lbl(root, { Size = UDim2.fromOffset(110, 16), AnchorPoint = V2(1, 0), Position = U(1, -12, 0, 9), Text = "", TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = WHITE, TextXAlignment = Right })
+			local bar = Lib.Create("Frame", {
+				Size = U(1, -66, 0, 4), Position = UDim2.fromOffset(54, 43), BackgroundColor3 = WHITE, BackgroundTransparency = 0.9, BorderSizePixel = 0, Parent = root,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+			local barFill = Lib.Create("Frame", {
+				Size = UDim2.fromScale(0, 1), BackgroundColor3 = meta.color, BorderSizePixel = 0, Parent = bar, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+			rows[#rows + 1] = { root = root, kind = kind, target = target, count = count, fill = barFill, glyph = glyph }
+			UpdateRow(rows[#rows], d)
+		end
+	end
+
+	local function ShowToy(d)
+		host:ClearAllChildren()
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 10), Parent = host })
+		local t = Toys[d]
+		local known = X.Owned[d]
+		local toy = Lib.XmasToy(host, t.kind, 62, known and t.a or C3(34, 42, 70), known and t.b or C3(52, 62, 96), t.p)
+		toy.Position = UDim2.fromScale(0.5, 0.5)
+		if not known then
+			Lbl(host, { Size = UDim2.fromScale(1, 1), Text = "?", TextSize = 28, Font = Enum.Font.GothamBold, TextColor3 = C3(120, 136, 180), TextXAlignment = Center })
+		end
+	end
+
+	local function RefreshDetail()
+		local d = selected
+		local status = X.Status(d)
+		local t = Toys[d]
+		ShowToy(d)
+		dName.Text = X.Owned[d] and t.name or "Mystery toy"
+		dDate.Text = X.Date(d)
+		local petId = X.PetDays[d]
+		if petId and X.Names[d] then
+			dBonus.Text, dBonus.TextColor3 = "Pet: " .. X.Names[d], GOLD
+		elseif petId then
+			dBonus.Text, dBonus.TextColor3 = "Bonus reward: " .. X.PetTitles[petId], GOLD
+		else
+			local reward = Lib.Advent and Lib.Advent.TreeReward(d)
+			if reward then
+				dBonus.Text, dBonus.TextColor3 = "Bonus reward: " .. reward.name, GOLD
+			else
+				dBonus.Text, dBonus.TextColor3 = "Bonus reward: coming soon", C3(130, 140, 170)
+			end
+		end
+		dDay.Text = "Day " .. d
+		dStatus.Text = STATUS[status]
+		dStatus.TextColor3 = STATUS_COLOR[status]
+		dHard.Visible = d == DAYS
+		BuildRows(d)
+		local text, active, color = "Locked", false, WHITE
+		if status == "ready" then
+			text, active, color = petId and "Hang the toy and get a pet" or "Hang the toy on the tree", true, GOLD
+			local function Finish(name)
+				if not X.Claim(d, name) then return end
+				Hang(d, true)
+				Lib.Notify({ Title = "Christmas Tree", Text = d == DAYS and "The star is on top! Merry Christmas!" or ("Day " .. d .. " toy hung on the tree!") })
+				if petId then Lib.Notify({ Title = "Pets", Text = "Meet " .. name .. "! Find them in Features > Pets" }) end
+				local reward = Lib.Advent and Lib.Advent.TreeReward(d)
+				if reward then
+					Lib.Notify({
+						Title = "Christmas Tree",
+						Text = "Reward: " .. reward.name .. " added to " .. (Lib.Advent.ThemeKinds[reward.kind] and "Settings > Appearance > Theme" or "Home > Account > Profile Decorations")
+					})
+				end
+				X.Fire()
+			end
+			handler = function()
+				if petId then Lib.PetNameDialog(petId, Finish) else Finish() end
+			end
+		elseif status == "owned" then
+			local unnamed = petId and not X.Names[d]
+			text = unnamed and "Name your pet" or "Show on the tree"
+			active = true
+			handler = function()
+				if unnamed then
+					Lib.PetNameDialog(petId, function(name)
+						if X.NamePet(d, name) then X.Fire() end
+					end)
+					return
+				end
+				local s = slots[d]
+				if s then Burst(s.btn, false) end
+			end
+		elseif status == "active" then
+			text = "Complete all quests to hang the toy"
+		elseif status == "missed" then
+			text = "This toy was missed"
+		end
+		if not active then handler = nil end
+		action.Text = text
+		action.TextColor3 = active and (status == "ready" and C3(40, 24, 8) or color) or C3(130, 140, 170)
+		action.BackgroundColor3 = active and status == "ready" and GOLD or WHITE
+		action.BackgroundTransparency = active and status == "ready" and 0.05 or 0.9
+	end
+
+	local function RefreshTiles()
+		for d = 1, DAYS do
+			local tile = tiles[d]
+			local status = X.Status(d)
+			tile.state.Text = STATUS[status]
+			tile.state.TextColor3 = STATUS_COLOR[status]
+			tile.stroke.Transparency = d == selected and 0.1 or (status == "ready" and 0.4 or 1)
+			tile.btn.BackgroundTransparency = status == "locked" and 0.45 or 0.1
+			local known = status == "owned"
+			if built and (tile.known ~= known or not tile.toy) then
+				tile.known = known
+				if tile.toy then tile.toy:Destroy() end
+				local t = Toys[d]
+				tile.toy = Lib.XmasToy(tile.holder, t.kind, d == DAYS and 40 or 34, known and t.a or C3(34, 42, 70), known and t.b or C3(52, 62, 96), t.p)
+				tile.toy.Position = UDim2.fromScale(0.5, 0.5)
+			end
+		end
+	end
+
+	local function RefreshSlots()
+		for d = 1, DAYS do
+			local s = slots[d]
+			if s then
+				local status = X.Status(d)
+				if status == "owned" then Hang(d, false) end
+				s.ring.Visible = d == selected or status == "ready"
+				s.stroke.Color = status == "ready" and GOLD or WHITE
+				s.stroke.Transparency = d == selected and 0.2 or 0.45
+				s.dot.BackgroundColor3 = status == "ready" and GOLD or WHITE
+				s.dot.BackgroundTransparency = status == "locked" and 0.8 or 0.45
+			end
+		end
+	end
+
+	local function RefreshTop()
+		local day = X.Day
+		dayText.Text = (day >= 1 and day <= DAYS) and ("Day " .. day .. " / " .. DAYS) or (day == 0 and "Starts Dec 7" or "Event ended")
+		countText.Text = "Collected " .. X.Count() .. " / " .. DAYS
+	end
+
+	function Refresh()
+		RefreshTop()
+		RefreshTiles()
+		RefreshSlots()
+		RefreshDetail()
+	end
+
+	function Select(d)
+		selected = d
+		Refresh()
+	end
+
+	table.insert(X.Listeners, Refresh)
+
+	action.MouseButton1Down:Connect(function() if handler then Lib.Tween(actionScale, 0.08, Quad, Out, { Scale = 0.97 }) end end)
+	action.MouseButton1Up:Connect(function() Lib.Tween(actionScale, 0.2, Back, Out, { Scale = 1 }) end)
+	action.MouseButton1Click:Connect(function()
+		if handler then
+			Lib.PlayClick()
+			handler()
+		end
+	end)
+
+	X.OnTick = function()
+		local now = X.Now()
+		local day = X.Day
+		if day ~= lastDay then
+			lastDay = day
+			if day >= 1 and day <= DAYS and not X.Owned[day] then selected = day end
+			Refresh()
+		end
+		if not view.Visible then return end
+		local caption, left, progress = "Event ended", nil, 1
+		if day == 0 then
+			caption, left, progress = "Event starts in", X.START - now, 0
+		elseif day <= DAYS then
+			caption = day == DAYS and "Event ends in" or "Next toy in"
+			left = X.START + day * DAY - now
+			progress = 1 - left / DAY
+		end
+		local text = left and X.Clock(left) or "--:--:--"
+		if timerText.Text ~= text then timerText.Text = text end
+		if timerCaption.Text ~= caption then timerCaption.Text = caption end
+		Lib.Tween(fill, 0.95, Linear, Out, { Size = UDim2.fromScale(math.clamp(progress, 0, 1), 1) })
+		local ready = X.Status(day) == "ready"
+		if ready ~= wasReady then
+			wasReady = ready
+			Refresh()
+		elseif selected == day then
+			for i = 1, #rows do UpdateRow(rows[i], day) end
+		end
+	end
+
+	view:GetPropertyChangedSignal("Visible"):Connect(function()
+		if view.Visible then
+			if not built then
+				built = true
+				task.spawn(BuildScene)
+			elseif room then
+				room.Play()
+			end
+			lastDay = -1
+			X.OnTick()
+		elseif room then
+			room.Stop()
+		end
+	end)
+
+	selected = (X.Day >= 1 and X.Day <= DAYS) and X.Day or 1
+	Refresh()
+end
+
 do
 	local HomeSection = Lib.Create("CanvasGroup", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Visible = false, Parent = UI.ContentArea })
 	UI.HomeSection = HomeSection
@@ -11478,12 +14779,13 @@ do
 	Lib.SetupAdvent()
 	local View_Overview = MakeTab("Overview", 50)
 	Lib.BuildAdvent(MakeTab("Advent Calendar", 90))
-	local View_Account = MakeTab("Account", 130)
-	local View_Achievements = MakeTab("Achievements", 170)
-	Lib.BuildProjects(MakeTab("Projects", 210))
-	Lib.BuildDevelopers(MakeTab("Developers", 250))
-	Lib.BuildUpdateLog(MakeTab("Update Log", 290))
-	Lib.BuildExecutorTest(MakeTab("Executor Test", 330))
+	Lib.BuildXmas(MakeTab("Christmas Tree", 130))
+	local View_Account = MakeTab("Account", 170)
+	local View_Achievements = MakeTab("Achievements", 210)
+	Lib.BuildProjects(MakeTab("Projects", 250))
+	Lib.BuildDevelopers(MakeTab("Developers", 290))
+	Lib.BuildUpdateLog(MakeTab("Update Log", 330))
+	Lib.BuildExecutorTest(MakeTab("Executor Test", 370))
 	Lib.BuildDiscordButton(SideBar)
 	UI.HomeSearch = { SideBar, HomeTabs, HomeViews }
 
@@ -11966,7 +15268,7 @@ do
 			})
 			Lib.RegisterThemeText(title, "Primary")
 			local desc = Lib.Create("TextLabel", {
-				Size = UDim2.new(1, -150, 0, 14), Position = UDim2.fromOffset(52, 28), BackgroundTransparency = 1, Text = Adv.KindName[reward.kind] .. " - Day " .. reward.day,
+				Size = UDim2.new(1, -150, 0, 14), Position = UDim2.fromOffset(52, 28), BackgroundTransparency = 1, Text = Adv.KindName[reward.kind] .. " - " .. (reward.tag or ("Day " .. reward.day)),
 				TextColor3 = Color3.fromRGB(140, 140, 140), TextSize = 11, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = row
 			})
 			Lib.RegisterThemeText(desc, "Secondary")
@@ -12244,6 +15546,7 @@ do
 				onToggle(state)
 				local hook = Lib.ToggleChanged
 				if hook then hook(title, state) end
+				if state and Lib.XmasToggle then Lib.XmasToggle(title) end
 			end
 		}
 
@@ -12254,6 +15557,7 @@ do
 			onToggle(state)
 			local hook = Lib.ToggleChanged
 			if hook then hook(title, state) end
+			if state and Lib.XmasToggle then Lib.XmasToggle(title) end
 			Lib.Notify({ Title = title, Text = state and "Enabled" or "Disabled" })
 		end)
 
@@ -13812,7 +17116,9 @@ do
 			if main then
 				local words = "open tab go to " .. Lib.Lower(main)
 				local names = {}
-				for name in pairs(system.Order) do names[#names + 1] = name end
+				for name in pairs(system.Order) do
+					if name ~= "Pets" or (Lib.Pets and Lib.Pets.Unlocked()) then names[#names + 1] = name end
+				end
 				table.sort(names, function(a, b) return system.Order[a] < system.Order[b] end)
 				for index = 1, #names do
 					local name = names[index]
@@ -30206,14 +33512,14 @@ do
 	local View_Server = MakeFeaturesTab("Server", 244)
 	local View_Teleport = MakeFeaturesTab("Teleport", 284)
 
-	local function MakeScroll(view)
+	local function MakeScroll(view, quiet)
 		local scr = Lib.Create("ScrollingFrame", {
 			Size = UDim2.new(1, 0, 1, 0), Position = UDim2.new(0, 0, 0, 0),
 			BackgroundTransparency = 1, ScrollBarThickness = 2,
 			ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100), BorderSizePixel = 0,
 			Parent = view
 		})
-		Lib.SearchScrolls[scr] = true
+		if not quiet then Lib.SearchScrolls[scr] = true end
 		local lyt = Lib.Create("UIListLayout", { Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scr })
 		Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 15), Parent = scr })
 
@@ -30247,6 +33553,8 @@ do
 	do
 		local CameraView = MakeFeaturesTab("Camera", 444)
 		Lib.BuildCamera(MakeScroll(CameraView))
+		local PetsView, PetsButton = MakeFeaturesTab("Pets", 484)
+		Lib.BuildPets(MakeScroll(PetsView, true), PetsButton)
 	end
 
 	Lib.BuildGlobalSearch(FeaturesSection, FeaturesSideBar, FeaturesTabs, FeaturesViews, "CurrentFeaturesTab")
@@ -41346,7 +44654,7 @@ function Lib.Unload()
 	pcall(Lib.ReleaseCharacter, wasFlying)
 
 	State.FlingTarget = nil
-	for _, name in ipairs({ "StopCamera", "StopPlayersHub", "StopBring", "StopMacro", "StopCurrentEmote", "StopEsp", "StopNewYear", "StopItemEsp", "StopWorld", "StopMusic", "ReleaseBgSaturation", "StopCombat", "StopBgFx", "StopShaderFx", "StopFakeLag", "StopWaypoints", "ClosePalette" }) do
+	for _, name in ipairs({ "StopCamera", "StopPlayersHub", "StopBring", "StopMacro", "StopCurrentEmote", "StopEsp", "StopNewYear", "StopItemEsp", "StopWorld", "StopMusic", "ReleaseBgSaturation", "StopCombat", "StopBgFx", "StopShaderFx", "StopFakeLag", "StopWaypoints", "StopPets", "ClosePalette" }) do
 		local cleanup = Lib[name]
 		if cleanup then pcall(cleanup) end
 	end
@@ -41443,6 +44751,420 @@ function Lib.FitMenuScale(cap)
 	return math.clamp(math.min(fit, math.clamp(view.Y / 1080, 0.8, 1), cap or math.huge), 0.35, 1)
 end
 
+-- ===== New Year decorations shared by the loading screen and the welcome menu =====
+Lib.XmasPalette = {
+	Red = Color3.fromRGB(235, 64, 82), Gold = Color3.fromRGB(255, 214, 120), Green = Color3.fromRGB(96, 214, 128),
+	Blue = Color3.fromRGB(110, 170, 255), Snow = Color3.fromRGB(244, 249, 255), Ice = Color3.fromRGB(170, 200, 255)
+}
+Lib.XmasGlow = "rbxassetid://1316045217"
+
+function Lib.XmasTriangle(parent, width, pos, color, z)
+	local holder = Lib.Create("Frame", {
+		Size = UDim2.fromOffset(width, width / 2), Position = pos, AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1,
+		ClipsDescendants = true, ZIndex = z, Parent = parent
+	})
+	local side = width * 0.7071
+	Lib.Create("Frame", {
+		Size = UDim2.fromOffset(side, side), Position = UDim2.fromScale(0.5, 1), AnchorPoint = Vector2.new(0.5, 0.5), Rotation = 45,
+		BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = z, Parent = holder
+	})
+	return holder
+end
+
+function Lib.XmasGift(parent, pos, size, body, ribbon, z)
+	local box = Lib.Create("Frame", {
+		Size = UDim2.fromOffset(size, size * 0.8), Position = pos, AnchorPoint = Vector2.new(0.5, 1), BackgroundColor3 = body,
+		BorderSizePixel = 0, ZIndex = z, Parent = parent, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 2) })
+	})
+	local band = math.max(2, size * 0.2)
+	Lib.Create("Frame", {
+		Size = UDim2.new(0, band, 1, 0), Position = UDim2.fromScale(0.5, 0), AnchorPoint = Vector2.new(0.5, 0),
+		BackgroundColor3 = ribbon, BorderSizePixel = 0, ZIndex = z + 1, Parent = box
+	})
+	Lib.Create("Frame", {
+		Size = UDim2.new(1, 0, 0, band), Position = UDim2.fromScale(0, 0.4), BackgroundColor3 = ribbon, BorderSizePixel = 0, ZIndex = z + 1, Parent = box
+	})
+	for _, side in ipairs({ -1, 1 }) do
+		Lib.Create("Frame", {
+			Size = UDim2.fromOffset(size * 0.3, size * 0.2), Position = UDim2.new(0.5, side * size * 0.15, 0, -size * 0.06), AnchorPoint = Vector2.new(0.5, 0.5),
+			Rotation = side * 25, BackgroundColor3 = ribbon, BorderSizePixel = 0, ZIndex = z + 2, Parent = box,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+	end
+	return box
+end
+
+function Lib.XmasHat(parent, pos, rotation, z, loop)
+	local red = Color3.fromRGB(216, 40, 58)
+	local hat = Lib.Create("Frame", {
+		Size = UDim2.fromOffset(66, 54), Position = pos, AnchorPoint = Vector2.new(0.5, 1), Rotation = rotation, BackgroundTransparency = 1, ZIndex = z, Parent = parent
+	})
+	Lib.Create("Frame", {
+		Size = UDim2.fromOffset(26, 16), Position = UDim2.fromOffset(38, 8), Rotation = 24, BackgroundColor3 = red, BorderSizePixel = 0, ZIndex = z + 1, Parent = hat,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) })
+	})
+	Lib.Create("Frame", {
+		Size = UDim2.fromOffset(46, 36), Position = UDim2.fromOffset(9, 6), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = z + 2, Parent = hat,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 18) }),
+		Lib.Create("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(240, 78, 92), Color3.fromRGB(176, 26, 46)), Rotation = 90 })
+	})
+	Lib.Create("Frame", {
+		Size = UDim2.fromOffset(66, 14), Position = UDim2.fromOffset(0, 38), BackgroundColor3 = Color3.fromRGB(250, 252, 255), BorderSizePixel = 0, ZIndex = z + 3, Parent = hat,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 7) }),
+		Lib.Create("UIStroke", { Color = Color3.fromRGB(190, 210, 238), Thickness = 1, Transparency = 0.5 })
+	})
+	Lib.Create("ImageLabel", {
+		Size = UDim2.fromOffset(34, 34), Position = UDim2.fromOffset(63, 22), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1,
+		Image = Lib.XmasGlow, ImageTransparency = 0.7, ZIndex = z + 3, Parent = hat
+	})
+	Lib.Create("Frame", {
+		Size = UDim2.fromOffset(15, 15), Position = UDim2.fromOffset(63, 22), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.fromRGB(250, 252, 255),
+		BorderSizePixel = 0, ZIndex = z + 4, Parent = hat, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+	})
+	loop(hat, TweenInfo.new(2.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Rotation = rotation + 5 })
+	return hat
+end
+
+function Lib.XmasWreath(parent, pos, radius, z, loop)
+	local P = Lib.XmasPalette
+	local Sine, InOut = Enum.EasingStyle.Sine, Enum.EasingDirection.InOut
+	local rng = Random.new(11)
+	local size = radius * 2 + 30
+	local mid = size / 2
+	local holder = Lib.Create("Frame", {
+		Size = UDim2.fromOffset(size, size), Position = pos, AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, ZIndex = z, Parent = parent
+	})
+	local greens = { Color3.fromRGB(24, 104, 70), Color3.fromRGB(38, 136, 88), Color3.fromRGB(52, 158, 104) }
+	for ring = 1, 2 do
+		local r = radius + (ring == 1 and -3 or 3)
+		for i = 1, 30 do
+			local a = (i + (ring == 1 and 0 or 0.5)) / 30 * math.pi * 2
+			Lib.Create("Frame", {
+				Size = UDim2.fromOffset(6, rng:NextInteger(13, 17)), AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset(mid + math.cos(a) * r, mid + math.sin(a) * r), Rotation = math.deg(a) + rng:NextInteger(-18, 18),
+				BackgroundColor3 = greens[(i + ring) % 3 + 1], BorderSizePixel = 0, ZIndex = z + ring, Parent = holder,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+		end
+	end
+	for _, deg in ipairs({ 200, 245, 300, 335, 20, 150 }) do
+		local a = math.rad(deg)
+		Lib.Create("Frame", {
+			Size = UDim2.fromOffset(6, 6), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(mid + math.cos(a) * radius, mid + math.sin(a) * radius),
+			BackgroundColor3 = Color3.fromRGB(226, 48, 66), BorderSizePixel = 0, ZIndex = z + 4, Parent = holder, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+	end
+	local bulbs = { P.Gold, P.Red, P.Blue, P.Gold, P.Green, P.Red, P.Blue, P.Green, P.Gold, P.Blue, P.Red, P.Green }
+	for i, color in ipairs(bulbs) do
+		local a = (i / #bulbs) * math.pi * 2 + 0.2
+		local pos2 = UDim2.fromOffset(mid + math.cos(a) * (radius + 1), mid + math.sin(a) * (radius + 1))
+		local glow = Lib.Create("ImageLabel", {
+			Size = UDim2.fromOffset(26, 26), Position = pos2, AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1,
+			Image = Lib.XmasGlow, ImageColor3 = color, ImageTransparency = 0.5, ZIndex = z + 5, Parent = holder
+		})
+		local dot = Lib.Create("Frame", {
+			Size = UDim2.fromOffset(6, 6), Position = pos2, AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = color, BorderSizePixel = 0,
+			ZIndex = z + 6, Parent = holder, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local info = TweenInfo.new(0.9, Sine, InOut, -1, true, (i % 3) * 0.3)
+		loop(glow, info, { ImageTransparency = 0.92 })
+		loop(dot, info, { BackgroundTransparency = 0.5 })
+	end
+	local bx, by = mid, mid + radius + 1
+	local ribbon = Color3.fromRGB(214, 36, 54)
+	for _, side in ipairs({ -1, 1 }) do
+		Lib.Create("Frame", {
+			Size = UDim2.fromOffset(5, 16), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(bx + side * 4, by + 2), Rotation = side * -16,
+			BackgroundColor3 = ribbon, BorderSizePixel = 0, ZIndex = z + 7, Parent = holder
+		})
+		Lib.Create("Frame", {
+			Size = UDim2.fromOffset(15, 10), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(bx + side * 8, by - 1), Rotation = side * 22,
+			BackgroundColor3 = ribbon, BorderSizePixel = 0, ZIndex = z + 8, Parent = holder, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 5) })
+		})
+	end
+	Lib.Create("Frame", {
+		Size = UDim2.fromOffset(8, 8), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(bx, by), BackgroundColor3 = Color3.fromRGB(170, 24, 42),
+		BorderSizePixel = 0, ZIndex = z + 9, Parent = holder, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+	})
+	return holder
+end
+
+function Lib.XmasScene(host, z, loop)
+	local P = Lib.XmasPalette
+	local Sine, Linear, Quad = Enum.EasingStyle.Sine, Enum.EasingStyle.Linear, Enum.EasingStyle.Quad
+	local InOut, Out = Enum.EasingDirection.InOut, Enum.EasingDirection.Out
+	local GLOW = Lib.XmasGlow
+	local CENTER = Vector2.new(0.5, 0.5)
+	local rng = Random.new(os.time() % 100000)
+	local view = host.AbsoluteSize
+	local k = view.Y > 0 and math.clamp(view.Y / 1080, 0.55, 1.15) or 0.8
+	local W = view.X > 0 and view.X or 1280
+	local function R(a, b) return a + rng:NextNumber() * (b - a) end
+	local function S(v) return math.floor(v * k + 0.5) end
+	local function Even(v) return math.max(2, math.floor(v / 2) * 2) end
+	local function Round(parent, props)
+		props.Parent = parent
+		props.BorderSizePixel = 0
+		props[#props + 1] = Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		return Lib.Create("Frame", props)
+	end
+	local function Glow(props)
+		props.Parent = host
+		props.BackgroundTransparency = 1
+		props.Image = GLOW
+		props.AnchorPoint = props.AnchorPoint or CENTER
+		return Lib.Create("ImageLabel", props)
+	end
+	local function Fade(top, bottom, depth)
+		return Lib.Create("UIGradient", {
+			Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, top), ColorSequenceKeypoint.new(depth, bottom), ColorSequenceKeypoint.new(1, bottom) }),
+			Rotation = 90
+		})
+	end
+
+	loop(Glow({
+		Size = UDim2.fromScale(1.4, 0.8), Position = UDim2.fromScale(0.5, 1.05), AnchorPoint = Vector2.new(0.5, 1),
+		ImageColor3 = Color3.fromRGB(86, 128, 230), ImageTransparency = 0.8, ZIndex = z + 1
+	}), TweenInfo.new(7, Sine, InOut, -1, true), { ImageTransparency = 0.9 })
+
+	for _, a in ipairs({
+		{ 0.16, 0.3, 0.3, 0.7, Color3.fromRGB(60, 220, 170), 0.84, -10, 9 },
+		{ 0.36, 0.26, 0.26, 0.62, Color3.fromRGB(90, 150, 255), 0.88, 8, 11 },
+		{ 0.58, 0.3, 0.34, 0.74, Color3.fromRGB(70, 230, 190), 0.86, -6, 13 },
+		{ 0.78, 0.24, 0.28, 0.6, Color3.fromRGB(160, 110, 255), 0.88, 10, 10 },
+		{ 0.94, 0.32, 0.24, 0.66, Color3.fromRGB(60, 200, 190), 0.9, -8, 12 }
+	}) do
+		loop(Glow({
+			Size = UDim2.fromScale(a[3], a[4]), Position = UDim2.fromScale(a[1], a[2]), Rotation = a[7], ImageColor3 = a[5], ImageTransparency = a[6], ZIndex = z + 1
+		}), TweenInfo.new(a[8], Sine, InOut, -1, true), {
+			Position = UDim2.fromScale(a[1] + 0.06, a[2] - 0.03), Rotation = -a[7], ImageTransparency = a[6] + 0.08
+		})
+	end
+
+	for i = 1, 44 do
+		local d = i % 11 == 0 and 3 or rng:NextInteger(1, 2)
+		local star = Round(host, {
+			Size = UDim2.fromOffset(d, d), Position = UDim2.fromScale(rng:NextNumber(), rng:NextNumber() * 0.62),
+			BackgroundColor3 = i % 5 == 0 and P.Gold or P.Snow, BackgroundTransparency = R(0.1, 0.4), ZIndex = z + 2
+		})
+		if i % 2 == 0 then
+			loop(star, TweenInfo.new(R(1.4, 3.2), Sine, InOut, -1, true, R(0, 2)), { BackgroundTransparency = 0.9 })
+		end
+	end
+	for _, s in ipairs({ { 0.07, 0.12 }, { 0.27, 0.07 }, { 0.46, 0.15 }, { 0.62, 0.06 }, { 0.96, 0.38 } }) do
+		local pos = UDim2.fromScale(s[1], s[2])
+		loop(Glow({ Size = UDim2.fromOffset(22, 22), Position = pos, ImageColor3 = P.Ice, ImageTransparency = 0.45, ZIndex = z + 2 }),
+			TweenInfo.new(R(1.6, 2.8), Sine, InOut, -1, true, R(0, 1.5)), { ImageTransparency = 0.85, Size = UDim2.fromOffset(12, 12) })
+		Round(host, { Size = UDim2.fromOffset(3, 3), Position = pos, AnchorPoint = CENTER, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = z + 3 })
+	end
+
+	local moonPos = UDim2.fromScale(0.84, 0.2)
+	local moonSize = S(72)
+	loop(Glow({
+		Size = UDim2.fromOffset(S(300), S(300)), Position = moonPos, ImageColor3 = Color3.fromRGB(176, 204, 255), ImageTransparency = 0.78, ZIndex = z + 3
+	}), TweenInfo.new(5, Sine, InOut, -1, true), { ImageTransparency = 0.86, Size = UDim2.fromOffset(S(350), S(350)) })
+	Round(host, {
+		Size = UDim2.fromOffset(S(124), S(124)), Position = moonPos, AnchorPoint = CENTER, BackgroundTransparency = 1, ZIndex = z + 3,
+		Lib.Create("UIStroke", { Color = P.Ice, Thickness = 1, Transparency = 0.88 })
+	})
+	local moon = Round(host, {
+		Size = UDim2.fromOffset(moonSize, moonSize), Position = moonPos, AnchorPoint = CENTER, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = z + 4,
+		Lib.Create("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 252, 238), Color3.fromRGB(210, 222, 244)), Rotation = 60 })
+	})
+	for _, c in ipairs({ { 0.34, 0.36, 0.2 }, { 0.66, 0.52, 0.14 }, { 0.46, 0.72, 0.11 }, { 0.7, 0.24, 0.09 } }) do
+		local d = math.max(3, math.floor(moonSize * c[3]))
+		Round(moon, {
+			Size = UDim2.fromOffset(d, d), Position = UDim2.fromScale(c[1], c[2]), AnchorPoint = CENTER,
+			BackgroundColor3 = Color3.fromRGB(170, 186, 218), BackgroundTransparency = 0.6, ZIndex = z + 5
+		})
+	end
+
+	local function shoot()
+		if not host.Parent then return end
+		local sx, sy = R(0.1, 0.65), R(0.03, 0.22)
+		local streak = Lib.Create("Frame", {
+			Size = UDim2.fromOffset(90, 2), Position = UDim2.fromScale(sx, sy), BackgroundColor3 = P.Snow, BorderSizePixel = 0, Rotation = 26,
+			ZIndex = z + 2, Parent = host,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+			Lib.Create("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) }) })
+		})
+		Lib.Tween(streak, 0.9, Quad, Out, { Position = UDim2.fromScale(sx + 0.24, sy + 0.2), BackgroundTransparency = 1 })
+		task.delay(1, function()
+			if streak.Parent then streak:Destroy() end
+		end)
+		task.delay(R(3, 6.5), shoot)
+	end
+	task.delay(1.5, shoot)
+
+	local function Band(zi, lift, color)
+		Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, lift), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = zi, Parent = host
+		})
+	end
+	local function Haze(zi, height, alpha)
+		Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, S(height)), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = Color3.fromRGB(122, 154, 222),
+			BorderSizePixel = 0, ZIndex = zi, Parent = host,
+			Lib.Create("UIGradient", { Transparency = NumberSequence.new(1, alpha), Rotation = 90 })
+		})
+	end
+	local function Drip(pos, w, color, zi)
+		local holder = Lib.Create("Frame", {
+			Size = UDim2.fromOffset(w, w / 2), Position = pos, AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = zi, Parent = host
+		})
+		local side = w * 0.7071
+		Lib.Create("Frame", {
+			Size = UDim2.fromOffset(side, side), Position = UDim2.fromScale(0.5, 0), AnchorPoint = CENTER, Rotation = 45,
+			BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = zi, Parent = holder
+		})
+	end
+	local function Peak(x, width, lift, zi, top, bottom, capColor, capRatio, shade)
+		width = Even(width * k)
+		local topY = -lift - width / 2
+		local pos = UDim2.new(x, 0, 1, topY)
+		local body = Lib.XmasTriangle(host, width, pos, Color3.new(1, 1, 1), zi)
+		Lib.Create("UIGradient", {
+			Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, top), ColorSequenceKeypoint.new(0.5, bottom), ColorSequenceKeypoint.new(1, bottom) }),
+			Rotation = 45, Parent = body:FindFirstChildOfClass("Frame")
+		})
+		local capW = Even(width * capRatio)
+		local baseY = topY + capW / 2
+		Lib.XmasTriangle(host, capW, pos, capColor, zi + 1)
+		for _, d in ipairs({ { -0.3, 0.26 }, { 0, 0.36 }, { 0.3, 0.24 } }) do
+			Drip(UDim2.new(x, d[1] * capW, 1, baseY - 1), capW * d[2], capColor, zi + 1)
+		end
+		local half = width / 2
+		local clip = Lib.Create("Frame", {
+			Size = UDim2.fromOffset(half, half), Position = pos, BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = zi + 2, Parent = host
+		})
+		local face = Lib.XmasTriangle(clip, width, UDim2.fromOffset(0, 0), Color3.fromRGB(8, 14, 40), zi + 2)
+		face:FindFirstChildOfClass("Frame").BackgroundTransparency = shade
+	end
+
+	local farLift, midLift, nearLift = S(90), S(58), S(34)
+	Band(z + 4, farLift, Color3.fromRGB(88, 114, 180))
+	for _, p in ipairs({ { 0.1, 560 }, { 0.37, 640 }, { 0.66, 600 }, { 0.93, 540 } }) do
+		Peak(p[1], p[2], farLift, z + 4, Color3.fromRGB(138, 166, 224), Color3.fromRGB(88, 114, 180), Color3.fromRGB(228, 238, 255), 0.4, 0.62)
+	end
+	Haze(z + 7, 300, 0.62)
+	loop(Glow({
+		Size = UDim2.fromOffset(S(700), S(130)), Position = UDim2.fromScale(0.2, 0.64), ImageColor3 = Color3.fromRGB(150, 180, 235), ImageTransparency = 0.9, ZIndex = z + 7
+	}), TweenInfo.new(42, Sine, InOut, -1, true), { Position = UDim2.fromScale(0.45, 0.64) })
+	loop(Glow({
+		Size = UDim2.fromOffset(S(820), S(150)), Position = UDim2.fromScale(0.8, 0.72), ImageColor3 = Color3.fromRGB(150, 180, 235), ImageTransparency = 0.92, ZIndex = z + 7
+	}), TweenInfo.new(56, Sine, InOut, -1, true), { Position = UDim2.fromScale(0.55, 0.72) })
+
+	Band(z + 8, midLift, Color3.fromRGB(54, 78, 138))
+	for _, p in ipairs({ { 0.02, 440 }, { 0.22, 520 }, { 0.5, 400 }, { 0.78, 500 }, { 1.0, 420 } }) do
+		Peak(p[1], p[2], midLift, z + 8, Color3.fromRGB(98, 126, 192), Color3.fromRGB(54, 78, 138), Color3.fromRGB(238, 245, 255), 0.42, 0.55)
+	end
+	Haze(z + 11, 200, 0.7)
+
+	Band(z + 12, nearLift, Color3.fromRGB(34, 52, 108))
+	for _, p in ipairs({ { 0.06, 360 }, { 0.3, 260 }, { 0.72, 280 }, { 0.95, 360 } }) do
+		Peak(p[1], p[2], nearLift, z + 12, Color3.fromRGB(66, 92, 158), Color3.fromRGB(34, 52, 108), Color3.fromRGB(248, 251, 255), 0.44, 0.5)
+	end
+
+	local function Ridge(zi, count, diameter, minH, maxH, top, bottom)
+		for i = 0, count do
+			local d = S(diameter * R(0.9, 1.1))
+			local h = S(R(minH, maxH))
+			Round(host, {
+				Size = UDim2.fromOffset(d, d), Position = UDim2.new(-0.05 + 1.1 * i / count, 0, 1, d / 2 - h), AnchorPoint = CENTER,
+				BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = zi, Fade(top, bottom, 0.1)
+			})
+		end
+	end
+	Ridge(z + 14, 6, 1100, 76, 100, Color3.fromRGB(196, 214, 244), Color3.fromRGB(132, 158, 210))
+	Ridge(z + 15, 8, 1000, 52, 72, Color3.fromRGB(252, 254, 255), Color3.fromRGB(180, 204, 240))
+
+	for _ = 1, 10 do
+		local spark = Round(host, {
+			Size = UDim2.fromOffset(2, 2), Position = UDim2.new(rng:NextNumber(), 0, 1, -S(rng:NextInteger(6, 34))), AnchorPoint = CENTER,
+			BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.1, ZIndex = z + 16
+		})
+		loop(spark, TweenInfo.new(R(0.9, 2), Sine, InOut, -1, true, R(0, 1.5)), { BackgroundTransparency = 0.9 })
+	end
+
+	for _, g in ipairs({
+		{ 0.07, 22, Color3.fromRGB(220, 56, 72), P.Gold }, { 0.09, 15, Color3.fromRGB(70, 130, 220), Color3.new(1, 1, 1) },
+		{ 0.915, 20, Color3.fromRGB(46, 160, 100), P.Gold }, { 0.935, 14, P.Gold, Color3.fromRGB(220, 56, 72) }
+	}) do
+		Lib.XmasGift(host, UDim2.new(g[1], 0, 1, -S(14)), S(g[2]), g[3], g[4], z + 17)
+	end
+
+	local colors = { P.Red, P.Gold, P.Green, P.Blue }
+	local SWAGS, SEG, PER = 3, 8, 6
+	local swagW = W / SWAGS
+	local function Sag(s, f)
+		return Vector2.new((s + f) * swagW, 6 + math.sin(f * math.pi) * 20)
+	end
+	for s = 0, SWAGS - 1 do
+		for j = 0, SEG - 1 do
+			local a, b = Sag(s, j / SEG), Sag(s, (j + 1) / SEG)
+			local d = b - a
+			Lib.Create("Frame", {
+				Size = UDim2.fromOffset(d.Magnitude + 1, 2), Position = UDim2.fromOffset((a.X + b.X) / 2, (a.Y + b.Y) / 2), AnchorPoint = CENTER,
+				Rotation = math.deg(math.atan2(d.Y, d.X)), BackgroundColor3 = Color3.fromRGB(30, 84, 60), BorderSizePixel = 0, ZIndex = z + 18, Parent = host
+			})
+		end
+		for j = 1, PER - 1 do
+			local color = colors[(s * PER + j) % #colors + 1]
+			local p = Sag(s, j / PER)
+			local pos = UDim2.fromOffset(p.X, p.Y + 9)
+			local glow = Glow({ Size = UDim2.fromOffset(30, 30), Position = pos, ImageColor3 = color, ImageTransparency = 0.55, ZIndex = z + 18 })
+			local bulb = Round(host, {
+				Size = UDim2.fromOffset(8, 9), Position = pos, AnchorPoint = CENTER, BackgroundColor3 = color, ZIndex = z + 19
+			})
+			local info = TweenInfo.new(0.9 + (j % 3) * 0.25, Sine, InOut, -1, true, (j % 3) * 0.35)
+			loop(glow, info, { ImageTransparency = 0.92 })
+			loop(bulb, info, { BackgroundTransparency = 0.45 })
+		end
+	end
+
+	local function fall(inst, x, drift, dur)
+		local endPos = UDim2.fromScale(x + drift, 1.06)
+		local y0 = rng:NextNumber()
+		inst.Position = UDim2.fromScale(x + drift * y0, -0.06 + 1.12 * y0)
+		local first = loop(inst, TweenInfo.new(math.max(dur * (1 - y0), 0.05), Linear, Out), { Position = endPos })
+		first.Completed:Connect(function(state)
+			if state ~= Enum.PlaybackState.Completed or not inst.Parent then return end
+			inst.Position = UDim2.fromScale(x, -0.06)
+			loop(inst, TweenInfo.new(dur, Linear, Out, -1), { Position = endPos })
+		end)
+	end
+	for _ = 1, 24 do
+		local d = rng:NextInteger(2, 3)
+		local dot = Round(host, {
+			Size = UDim2.fromOffset(d, d), AnchorPoint = CENTER, BackgroundColor3 = P.Snow, BackgroundTransparency = R(0.3, 0.6), ZIndex = z + 19
+		})
+		fall(dot, R(0.02, 0.98), R(-0.08, 0.08), R(7, 11))
+	end
+	for _ = 1, 8 do
+		local d = rng:NextInteger(10, 20)
+		fall(Glow({ Size = UDim2.fromOffset(d, d), ImageColor3 = P.Snow, ImageTransparency = R(0.55, 0.78), ZIndex = z + 19 }), R(0.02, 0.98), R(-0.12, 0.12), R(4.5, 7))
+	end
+	for _ = 1, 4 do
+		local d = rng:NextInteger(26, 40)
+		fall(Glow({ Size = UDim2.fromOffset(d, d), ImageColor3 = P.Snow, ImageTransparency = R(0.82, 0.9), ZIndex = z + 19 }), R(0.02, 0.98), R(-0.15, 0.15), R(3.5, 5))
+	end
+end
+
+function Lib.XmasCountdown()
+	local ru = State.Language == "Русский"
+	local now = os.time()
+	local d = os.date("*t", now)
+	if d.month == 1 and d.day == 1 then return ru and "С Новым годом!" or "Happy New Year!" end
+	local left = math.max(0, os.time({ year = d.year + 1, month = 1, day = 1, hour = 0, min = 0, sec = 0 }) - now)
+	return string.format("%s  %d%s %02d:%02d:%02d", ru and "До Нового года" or "New Year in", math.floor(left / 86400), ru and "д" or "d",
+		math.floor(left % 86400 / 3600), math.floor(left % 3600 / 60), left % 60)
+end
+
+function Lib.XmasYear()
+	local d = os.date("*t", os.time())
+	return d.month == 12 and d.year + 1 or d.year
+end
+
 local function StartLoadingSequence(Blur)
 	Blur = Blur or Lib.Create("BlurEffect", { Name = "RavenScall_IntroBlur", Size = 0, Parent = Services.Lighting })
 	Refs.IntroBlur = Blur
@@ -41450,57 +45172,46 @@ local function StartLoadingSequence(Blur)
 
 	local Quint, Quad, Sine, Back = Enum.EasingStyle.Quint, Enum.EasingStyle.Quad, Enum.EasingStyle.Sine, Enum.EasingStyle.Back
 	local Out, InOut = Enum.EasingDirection.Out, Enum.EasingDirection.InOut
-	local White, Muted = Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 150, 150)
+	local White, Muted = Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 168, 200)
+	local Gold, Ice, Red = Color3.fromRGB(255, 214, 120), Color3.fromRGB(170, 200, 255), Color3.fromRGB(214, 52, 66)
+	local russian = State.Language == "Русский"
 	local Loops, Slots = {}, {}
+	local BRAND = "RAVENSCALL"
+
+	local function T(text)
+		return russian and Lib.Ru(text) or text
+	end
 
 	local function Loop(inst, info, goal)
 		local tween = Services.Tween:Create(inst, info, goal)
 		Loops[#Loops + 1] = tween
 		tween:Play()
+		return tween
 	end
 
 	local SplashModal = Lib.Create("CanvasGroup", {
-		Name = "RavenScall_Splash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(6, 6, 6), BackgroundTransparency = 0.3,
-		GroupTransparency = 1, ZIndex = 50, Parent = UI.Screen
+		Name = "RavenScall_Splash", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, GroupTransparency = 1, ZIndex = 50, Parent = UI.Screen
 	})
 
 	local Backdrop = Lib.Create("Frame", {
 		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 50, Parent = SplashModal
 	})
-
-	local drift = TweenInfo.new(9, Sine, InOut, -1, true)
-	for _, glow in ipairs({
-		{ 520, UDim2.fromScale(0.22, 0.3), UDim2.fromScale(0.34, 0.44), 0.94 },
-		{ 620, UDim2.fromScale(0.8, 0.72), UDim2.fromScale(0.66, 0.58), 0.955 }
-	}) do
-		Loop(Lib.Create("ImageLabel", {
-			Size = UDim2.fromOffset(glow[1], glow[1]), Position = glow[2], AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1,
-			Image = "rbxassetid://1316045217", ImageColor3 = White, ImageTransparency = glow[4], ZIndex = 50, Parent = Backdrop
-		}), drift, { Position = glow[3] })
-	end
-
-	for _ = 1, 18 do
-		local x, y, size = math.random(), math.random(), math.random(2, 4)
-		Loop(Lib.Create("Frame", {
-			Size = UDim2.fromOffset(size, size), Position = UDim2.fromScale(x, y), BackgroundColor3 = White, BackgroundTransparency = 0.93,
-			BorderSizePixel = 0, ZIndex = 51, Parent = Backdrop,
-			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
-		}), TweenInfo.new(math.random(40, 90) / 10, Sine, InOut, -1, true, math.random(0, 30) / 10), {
-			Position = UDim2.fromScale(math.clamp(x + (math.random() - 0.5) * 0.06, 0, 1), math.clamp(y - 0.04 - math.random() * 0.08, 0, 1)),
-			BackgroundTransparency = 0.5 + math.random() * 0.2
-		})
-	end
+	Lib.Create("Frame", {
+		Name = "Sky", Size = UDim2.fromScale(1, 1), BackgroundColor3 = White, BackgroundTransparency = 0.12, BorderSizePixel = 0, ZIndex = 50, Parent = Backdrop,
+		Lib.Create("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(12, 24, 58), Color3.fromRGB(6, 10, 28)), Rotation = 90 })
+	})
+	Lib.XmasScene(Backdrop, 50, Loop)
 
 	local CenterBox = Lib.Create("Frame", {
-		Size = UDim2.fromOffset(440, 376), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5),
-		BackgroundTransparency = 1, ZIndex = 53, Parent = SplashModal
+		Size = UDim2.fromOffset(440, 420), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundTransparency = 1, ZIndex = 70, Parent = SplashModal
 	})
 
 	local function Slot(y, width, height, delay, x)
 		x = x or 0
 		local group = Lib.Create("CanvasGroup", {
 			Size = UDim2.fromOffset(width, height), Position = UDim2.new(0.5, x, 0, y + 14), AnchorPoint = Vector2.new(0.5, 0),
-			BackgroundTransparency = 1, GroupTransparency = 1, ZIndex = 55, Parent = CenterBox
+			BackgroundTransparency = 1, GroupTransparency = 1, ZIndex = 72, Parent = CenterBox
 		})
 		Slots[#Slots + 1] = { group, UDim2.new(0.5, x, 0, y), delay }
 		return group
@@ -41509,57 +45220,87 @@ local function StartLoadingSequence(Blur)
 	local center = UDim2.fromScale(0.5, 0.5)
 	local anchor = Vector2.new(0.5, 0.5)
 
-	local LogoSlot = Slot(0, 150, 150, 0.1)
+	local LogoSlot = Slot(-20, 200, 190, 0.1)
 	local Ripple = Lib.Create("Frame", {
-		Size = UDim2.fromOffset(84, 84), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, ZIndex = 56, Parent = LogoSlot,
+		Size = UDim2.fromOffset(84, 84), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, ZIndex = 73, Parent = LogoSlot,
 		Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
 	})
-	local RippleStroke = Lib.Create("UIStroke", { Color = White, Thickness = 1, Transparency = 0.5, Parent = Ripple })
+	local RippleStroke = Lib.Create("UIStroke", { Color = Gold, Thickness = 1, Transparency = 0.5, Parent = Ripple })
 	local rippleInfo = TweenInfo.new(3.2, Quad, Out, -1)
 	Loop(Ripple, rippleInfo, { Size = UDim2.fromOffset(148, 148) })
 	Loop(RippleStroke, rippleInfo, { Transparency = 1 })
 
 	Loop(Lib.Create("ImageLabel", {
-		Size = UDim2.fromOffset(130, 130), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, Image = "rbxassetid://1316045217",
-		ImageColor3 = White, ImageTransparency = 0.9, ZIndex = 55, Parent = LogoSlot
-	}), TweenInfo.new(2.6, Sine, InOut, -1, true), { Size = UDim2.fromOffset(150, 150), ImageTransparency = 0.94 })
+		Size = UDim2.fromOffset(130, 130), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, Image = Lib.XmasGlow,
+		ImageColor3 = Color3.fromRGB(255, 226, 170), ImageTransparency = 0.82, ZIndex = 72, Parent = LogoSlot
+	}), TweenInfo.new(2.6, Sine, InOut, -1, true), { Size = UDim2.fromOffset(160, 160), ImageTransparency = 0.9 })
 
 	Lib.Create("ImageLabel", {
 		Size = UDim2.fromOffset(84, 84), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, Image = "rbxassetid://113533839488998",
-		ScaleType = Enum.ScaleType.Fit, ZIndex = 57, Parent = LogoSlot
+		ScaleType = Enum.ScaleType.Fit, ZIndex = 74, Parent = LogoSlot
 	})
+	Lib.XmasHat(LogoSlot, UDim2.new(0.5, -18, 0.5, -35), -14, 76, Loop)
 
 	local TitleSlot = Slot(112, 440, 40, 0.3)
 	local Shine = Lib.Create("UIGradient", {
 		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Muted), ColorSequenceKeypoint.new(0.42, Muted), ColorSequenceKeypoint.new(0.5, White),
-			ColorSequenceKeypoint.new(0.58, Muted), ColorSequenceKeypoint.new(1, Muted)
+			ColorSequenceKeypoint.new(0, Ice), ColorSequenceKeypoint.new(0.42, Ice), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 240, 190)),
+			ColorSequenceKeypoint.new(0.58, Ice), ColorSequenceKeypoint.new(1, Ice)
 		}),
 		Offset = Vector2.new(-1, 0)
 	})
 	Lib.Create("TextLabel", {
-		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "RAVENSCALL", TextColor3 = White, TextSize = 30, Font = Enum.Font.GothamBold,
-		ZIndex = 56, Parent = TitleSlot, Shine
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = BRAND, TextColor3 = White, TextSize = 30, Font = Enum.Font.GothamBold,
+		ZIndex = 73, Parent = TitleSlot, Shine
 	})
 	Loop(Shine, TweenInfo.new(2.4, Sine, InOut, -1, true), { Offset = Vector2.new(1, 0) })
 
 	local SubtitleSlot = Slot(158, 440, 16, 0.45)
 	Lib.Create("TextLabel", {
-		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "MINIMALISTIC INTERFACE", TextColor3 = Color3.fromRGB(125, 125, 125),
-		TextSize = 10, Font = Enum.Font.GothamMedium, ZIndex = 56, Parent = SubtitleSlot
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = T("NEW YEAR EDITION") .. " " .. Lib.XmasYear(), TextColor3 = Color3.fromRGB(255, 214, 140),
+		TextSize = 10, Font = Enum.Font.GothamMedium, ZIndex = 73, Parent = SubtitleSlot
 	})
+
+	local ChipSlot = Slot(184, 320, 26, 0.6)
+	local Chip = Lib.Create("Frame", {
+		Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, Position = UDim2.fromScale(0.5, 0), AnchorPoint = Vector2.new(0.5, 0),
+		BackgroundColor3 = Gold, BackgroundTransparency = 0.9, ZIndex = 73, Parent = ChipSlot,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		Lib.Create("UIStroke", { Color = Gold, Transparency = 0.72, Thickness = 1 }),
+		Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 14) }),
+		Lib.Create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder
+		})
+	})
+	local ChipDot = Lib.Create("Frame", {
+		Size = UDim2.fromOffset(6, 6), LayoutOrder = 1, BackgroundColor3 = Gold, BorderSizePixel = 0, ZIndex = 74, Parent = Chip,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+	})
+	Loop(ChipDot, TweenInfo.new(0.8, Sine, InOut, -1, true), { BackgroundTransparency = 0.7 })
+	local ChipLabel = Lib.Create("TextLabel", {
+		Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, BackgroundTransparency = 1, Text = Lib.XmasCountdown(),
+		TextColor3 = Color3.fromRGB(255, 230, 170), TextSize = 11, Font = Enum.Font.GothamBold, ZIndex = 74, Parent = Chip
+	})
+	task.spawn(function()
+		while ChipLabel.Parent do
+			task.wait(1)
+			if ChipLabel.Parent then ChipLabel.Text = Lib.XmasCountdown() end
+		end
+	end)
 
 	local Line = Lib.Create("Frame", {
-		Size = UDim2.fromOffset(0, 1), Position = UDim2.new(0.5, 0, 0, 188), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = White,
-		BackgroundTransparency = 0.82, BorderSizePixel = 0, ZIndex = 55, Parent = CenterBox
+		Size = UDim2.fromOffset(0, 1), Position = UDim2.new(0.5, 0, 0, 226), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = Ice,
+		BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = 72, Parent = CenterBox,
+		Lib.Create("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) })
 	})
 
-	local PillSlot = Slot(206, 300, 26, 0.75)
+	local PillSlot = Slot(240, 300, 26, 0.75)
 	local Pill = Lib.Create("Frame", {
 		Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, Position = UDim2.fromScale(0.5, 0), AnchorPoint = Vector2.new(0.5, 0),
-		BackgroundColor3 = White, BackgroundTransparency = 0.94, ZIndex = 56, Parent = PillSlot,
+		BackgroundColor3 = Ice, BackgroundTransparency = 0.92, ZIndex = 73, Parent = PillSlot,
 		Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
-		Lib.Create("UIStroke", { Color = White, Transparency = 0.9, Thickness = 1 }),
+		Lib.Create("UIStroke", { Color = Ice, Transparency = 0.82, Thickness = 1 }),
 		Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 14) }),
 		Lib.Create("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -41567,16 +45308,16 @@ local function StartLoadingSequence(Blur)
 		})
 	})
 	local Dot = Lib.Create("Frame", {
-		Size = UDim2.fromOffset(6, 6), LayoutOrder = 1, BackgroundColor3 = Muted, BorderSizePixel = 0, ZIndex = 57, Parent = Pill,
+		Size = UDim2.fromOffset(6, 6), LayoutOrder = 1, BackgroundColor3 = Muted, BorderSizePixel = 0, ZIndex = 74, Parent = Pill,
 		Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
 	})
 	Lib.Create("TextLabel", {
 		Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, BackgroundTransparency = 1, Text = Lib.Version.Display,
-		TextColor3 = White, TextSize = 11, Font = Enum.Font.GothamBold, ZIndex = 57, Parent = Pill
+		TextColor3 = White, TextSize = 11, Font = Enum.Font.GothamBold, ZIndex = 74, Parent = Pill
 	})
 	local Status = Lib.Create("TextLabel", {
 		Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 3, BackgroundTransparency = 1, Text = "Checking for updates...",
-		TextColor3 = Muted, TextSize = 11, Font = Enum.Font.GothamMedium, ZIndex = 57, Parent = Pill
+		TextColor3 = Muted, TextSize = 11, Font = Enum.Font.GothamMedium, ZIndex = 74, Parent = Pill
 	})
 
 	local tones = {
@@ -41623,38 +45364,52 @@ local function StartLoadingSequence(Blur)
 	end
 
 	local StartScale = Lib.Create("UIScale", {})
+	local StartStroke = Lib.Create("UIStroke", { Color = Gold, Thickness = 1, Transparency = 0.45, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 	local StartBtn = Lib.Create("TextButton", {
-		Size = UDim2.fromOffset(150, 44), Position = center, AnchorPoint = anchor, BackgroundColor3 = Color3.fromRGB(245, 245, 245),
-		Text = "Start System", TextColor3 = Color3.fromRGB(10, 10, 10), TextSize = 13, Font = Enum.Font.GothamBold, AutoButtonColor = false,
-		ZIndex = 57, Parent = Slot(256, 166, 52, 0.95, -84),
-		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 10) }), StartScale
+		Size = UDim2.fromOffset(150, 44), Position = center, AnchorPoint = anchor, BackgroundColor3 = Red,
+		Text = "Start System", TextColor3 = White, TextSize = 13, Font = Enum.Font.GothamBold, AutoButtonColor = false,
+		ZIndex = 74, Parent = Slot(288, 166, 52, 0.95, -84),
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 10) }), StartScale, StartStroke,
+		Lib.Create("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(196, 196, 196)), Rotation = 90 })
 	})
+	local StartCap = Lib.Create("Frame", {
+		Size = UDim2.new(0.62, 0, 0, 5), Position = UDim2.new(0.5, 0, 0, 1), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.fromRGB(244, 249, 255),
+		BorderSizePixel = 0, ZIndex = 76, Parent = StartBtn, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+	})
+	for _, bump in ipairs({ { 0.22, 7 }, { 0.6, 9 }, { 0.84, 6 } }) do
+		Lib.Create("Frame", {
+			Size = UDim2.fromOffset(bump[2], bump[2]), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(bump[1], 0.9), BackgroundColor3 = Color3.fromRGB(244, 249, 255),
+			BorderSizePixel = 0, ZIndex = 76, Parent = StartCap, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+	end
 	local Arrow = Lib.Create("TextLabel", {
-		Size = UDim2.fromOffset(16, 44), Position = UDim2.new(1, -28, 0, 0), BackgroundTransparency = 1, Text = "→", TextColor3 = Color3.fromRGB(10, 10, 10),
-		TextTransparency = 0.55, TextSize = 14, Font = Enum.Font.GothamBold, ZIndex = 58, Parent = StartBtn
+		Size = UDim2.fromOffset(16, 44), Position = UDim2.new(1, -28, 0, 0), BackgroundTransparency = 1, Text = "→", TextColor3 = White,
+		TextTransparency = 0.45, TextSize = 14, Font = Enum.Font.GothamBold, ZIndex = 77, Parent = StartBtn
 	})
 	Hover(StartBtn, StartScale, function()
 		Lib.Tween(Arrow, 0.3, Quint, Out, { Position = UDim2.new(1, -22, 0, 0), TextTransparency = 0 })
-		Lib.Tween(StartBtn, 0.2, Quad, Out, { BackgroundColor3 = White })
+		Lib.Tween(StartBtn, 0.2, Quad, Out, { BackgroundColor3 = Color3.fromRGB(240, 84, 96) })
+		Lib.Tween(StartStroke, 0.2, Quad, Out, { Transparency = 0.1 })
 	end, function()
-		Lib.Tween(Arrow, 0.3, Quint, Out, { Position = UDim2.new(1, -28, 0, 0), TextTransparency = 0.55 })
-		Lib.Tween(StartBtn, 0.2, Quad, Out, { BackgroundColor3 = Color3.fromRGB(245, 245, 245) })
+		Lib.Tween(Arrow, 0.3, Quint, Out, { Position = UDim2.new(1, -28, 0, 0), TextTransparency = 0.45 })
+		Lib.Tween(StartBtn, 0.2, Quad, Out, { BackgroundColor3 = Red })
+		Lib.Tween(StartStroke, 0.2, Quad, Out, { Transparency = 0.45 })
 	end)
 
 	local GitScale = Lib.Create("UIScale", {})
-	local GitStroke = Lib.Create("UIStroke", { Color = White, Thickness = 1, Transparency = 0.82, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+	local GitStroke = Lib.Create("UIStroke", { Color = Ice, Thickness = 1, Transparency = 0.75, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 	local GithubBtn = Lib.Create("TextButton", {
-		Size = UDim2.fromOffset(150, 44), Position = center, AnchorPoint = anchor, BackgroundColor3 = White, BackgroundTransparency = 0.96,
-		Text = "GitHub", TextColor3 = Color3.fromRGB(205, 205, 205), TextSize = 13, Font = Enum.Font.GothamMedium, AutoButtonColor = false,
-		ZIndex = 57, Parent = Slot(256, 166, 52, 1.05, 84),
+		Size = UDim2.fromOffset(150, 44), Position = center, AnchorPoint = anchor, BackgroundColor3 = Ice, BackgroundTransparency = 0.93,
+		Text = "GitHub", TextColor3 = Color3.fromRGB(212, 226, 246), TextSize = 13, Font = Enum.Font.GothamMedium, AutoButtonColor = false,
+		ZIndex = 74, Parent = Slot(288, 166, 52, 1.05, 84),
 		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 10) }), GitScale, GitStroke
 	})
 	Hover(GithubBtn, GitScale, function()
-		Lib.Tween(GithubBtn, 0.25, Quad, Out, { BackgroundTransparency = 0.9, TextColor3 = White })
-		Lib.Tween(GitStroke, 0.25, Quad, Out, { Transparency = 0.5 })
+		Lib.Tween(GithubBtn, 0.25, Quad, Out, { BackgroundTransparency = 0.86, TextColor3 = White })
+		Lib.Tween(GitStroke, 0.25, Quad, Out, { Transparency = 0.4 })
 	end, function()
-		Lib.Tween(GithubBtn, 0.25, Quad, Out, { BackgroundTransparency = 0.96, TextColor3 = Color3.fromRGB(205, 205, 205) })
-		Lib.Tween(GitStroke, 0.25, Quad, Out, { Transparency = 0.82 })
+		Lib.Tween(GithubBtn, 0.25, Quad, Out, { BackgroundTransparency = 0.93, TextColor3 = Color3.fromRGB(212, 226, 246) })
+		Lib.Tween(GitStroke, 0.25, Quad, Out, { Transparency = 0.75 })
 	end)
 
 	local isMobileVersion, autoResolution = false, false
@@ -41662,20 +45417,20 @@ local function StartLoadingSequence(Blur)
 	local function Checkbox(y, delay, text, onToggle)
 		local checked = false
 		local toggle = Lib.Create("TextButton", {
-			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 56, Parent = Slot(y, 240, 22, delay)
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 73, Parent = Slot(y, 240, 22, delay)
 		})
 		local box = Lib.Create("Frame", {
-			Size = UDim2.fromOffset(16, 16), Position = UDim2.new(0, 14, 0.5, -8), BackgroundColor3 = White, BackgroundTransparency = 1, ZIndex = 57, Parent = toggle,
+			Size = UDim2.fromOffset(16, 16), Position = UDim2.new(0, 14, 0.5, -8), BackgroundColor3 = Color3.fromRGB(96, 214, 128), BackgroundTransparency = 1, ZIndex = 74, Parent = toggle,
 			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 5) }),
-			Lib.Create("UIStroke", { Color = Color3.fromRGB(120, 120, 120), Thickness = 1.2 })
+			Lib.Create("UIStroke", { Color = Color3.fromRGB(130, 156, 196), Thickness = 1.2 })
 		})
 		local check = Lib.Create("TextLabel", {
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "✓", TextColor3 = Color3.fromRGB(0, 0, 0), TextSize = 12,
-			Font = Enum.Font.GothamBold, Visible = false, ZIndex = 58, Parent = box
+			Font = Enum.Font.GothamBold, Visible = false, ZIndex = 75, Parent = box
 		})
 		local label = Lib.Create("TextLabel", {
 			Size = UDim2.new(1, -40, 1, 0), Position = UDim2.fromOffset(38, 0), BackgroundTransparency = 1, Text = text,
-			TextColor3 = Muted, TextSize = 11, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 57, Parent = toggle
+			TextColor3 = Muted, TextSize = 11, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 74, Parent = toggle
 		})
 		toggle.MouseButton1Click:Connect(function()
 			Lib.PlayClick()
@@ -41687,12 +45442,12 @@ local function StartLoadingSequence(Blur)
 		end)
 	end
 
-	Checkbox(318, 1.2, "Mobile Version (1.5x Smaller)", function(value) isMobileVersion = value end)
-	Checkbox(346, 1.3, "Auto Resolution Detection", function(value) autoResolution = value end)
+	Checkbox(350, 1.2, "Mobile Version (1.5x Smaller)", function(value) isMobileVersion = value end)
+	Checkbox(378, 1.3, "Auto Resolution Detection", function(value) autoResolution = value end)
 
 	local Footer = Lib.Create("TextLabel", {
 		Size = UDim2.fromOffset(300, 14), Position = UDim2.new(0.5, 0, 1, -20), AnchorPoint = Vector2.new(0.5, 1), BackgroundTransparency = 1,
-		Text = "RavenScall Project", TextColor3 = White, TextTransparency = 1, TextSize = 10, Font = Enum.Font.GothamMedium, ZIndex = 55, Parent = SplashModal
+		Text = "RavenScall Project", TextColor3 = Ice, TextTransparency = 1, TextSize = 10, Font = Enum.Font.GothamMedium, ZIndex = 71, Parent = SplashModal
 	})
 
 	Lib.RecalculateNavPositions()
@@ -41715,10 +45470,10 @@ local function StartLoadingSequence(Blur)
 		end)
 	end
 	task.delay(0.6, function()
-		if Line.Parent then Lib.Tween(Line, 0.9, Quint, Out, { Size = UDim2.fromOffset(150, 1) }) end
+		if Line.Parent then Lib.Tween(Line, 0.9, Quint, Out, { Size = UDim2.fromOffset(220, 1) }) end
 	end)
 	task.delay(1.3, function()
-		if Footer.Parent then Lib.Tween(Footer, 0.8, Quad, Out, { TextTransparency = 0.6 }) end
+		if Footer.Parent then Lib.Tween(Footer, 0.8, Quad, Out, { TextTransparency = 0.4 }) end
 	end)
 
 	local copying = false
@@ -41728,20 +45483,38 @@ local function StartLoadingSequence(Blur)
 		if copying then return end
 		copying = true
 		GithubBtn.Text = "Link Copied ✓"
-		Lib.Tween(GithubBtn, 0.2, Quad, Out, { BackgroundTransparency = 0.84, TextColor3 = White })
+		Lib.Tween(GithubBtn, 0.2, Quad, Out, { BackgroundTransparency = 0.8, TextColor3 = White })
 		task.delay(1.6, function()
 			copying = false
 			if GithubBtn.Parent then GithubBtn.Text = "GitHub" end
 		end)
 	end)
 
+	local function Burst()
+		local origin = StartBtn.AbsolutePosition + StartBtn.AbsoluteSize / 2 - SplashModal.AbsolutePosition
+		local palette = { Red, Gold, Color3.fromRGB(96, 214, 128), Color3.fromRGB(110, 170, 255), White }
+		for i = 1, 18 do
+			local angle = (i / 18) * math.pi * 2 + math.random() * 0.3
+			local dist = 60 + math.random() * 80
+			local size = math.random(3, 6)
+			local spark = Lib.Create("Frame", {
+				Size = UDim2.fromOffset(size, size), Position = UDim2.fromOffset(origin.X, origin.Y), AnchorPoint = anchor, BackgroundColor3 = palette[i % #palette + 1],
+				BorderSizePixel = 0, ZIndex = 90, Parent = SplashModal, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+			Lib.Tween(spark, 0.5, Quad, Out, {
+				Position = UDim2.fromOffset(origin.X + math.cos(angle) * dist, origin.Y + math.sin(angle) * dist), BackgroundTransparency = 1
+			})
+		end
+	end
+
 	local launched = false
 	StartBtn.MouseButton1Click:Connect(function()
 		if launched then return end
 		launched = true
 		StopListening()
-		Lib.Tween(Blur, 0.4, Quad, Enum.EasingDirection.In, { Size = 0 })
-		local fadeOut = Lib.Tween(SplashModal, 0.35, Quad, Out, { GroupTransparency = 1 })
+		pcall(Burst)
+		Lib.Tween(Blur, 0.45, Quad, Enum.EasingDirection.In, { Size = 0 })
+		local fadeOut = Lib.Tween(SplashModal, 0.4, Quad, Out, { GroupTransparency = 1 })
 
 		fadeOut.Completed:Connect(function()
 			if pulse then pulse:Cancel() end
@@ -41791,10 +45564,12 @@ local function PlayCinematicIntro(onComplete)
 
 	local Quint, Quad, Sine, Back, Cubic, Linear = Enum.EasingStyle.Quint, Enum.EasingStyle.Quad, Enum.EasingStyle.Sine, Enum.EasingStyle.Back, Enum.EasingStyle.Cubic, Enum.EasingStyle.Linear
 	local Out, In, InOut = Enum.EasingDirection.Out, Enum.EasingDirection.In, Enum.EasingDirection.InOut
-	local White, Muted, Dim, Amber = Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 150, 150), Color3.fromRGB(105, 105, 105), Color3.fromRGB(255, 184, 77)
+	local White, Dim, Amber = Color3.fromRGB(255, 255, 255), Color3.fromRGB(130, 148, 182), Color3.fromRGB(255, 184, 77)
+	local Gold, Ice, Red, Green = Color3.fromRGB(255, 214, 120), Color3.fromRGB(190, 214, 255), Color3.fromRGB(235, 64, 82), Color3.fromRGB(96, 214, 128)
 	local center, anchor = UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5)
 	local russian = State.Language == "Русский"
 	local Loops = {}
+	local BRAND = "RAVENSCALL"
 
 	local function T(text)
 		return russian and Lib.Ru(text) or text
@@ -41804,78 +45579,61 @@ local function PlayCinematicIntro(onComplete)
 		local tween = Services.Tween:Create(inst, info, goal)
 		Loops[#Loops + 1] = tween
 		tween:Play()
+		return tween
 	end
 
 	local IntroGui = Lib.Create("CanvasGroup", {
-		Name = "RavenScall_CinematicIntro", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(6, 6, 6), BackgroundTransparency = 0.3,
-		GroupTransparency = 1, ZIndex = 100, Parent = UI.Screen
+		Name = "RavenScall_CinematicIntro", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, GroupTransparency = 1, ZIndex = 100, Parent = UI.Screen
 	})
 	Lib.Tween(IntroGui, 0.5, Quad, Out, { GroupTransparency = 0 })
 
 	local Backdrop = Lib.Create("Frame", {
 		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 100, Parent = IntroGui
 	})
-	local drift = TweenInfo.new(9, Sine, InOut, -1, true)
-	for _, glow in ipairs({
-		{ 520, UDim2.fromScale(0.22, 0.3), UDim2.fromScale(0.34, 0.44), 0.94 },
-		{ 620, UDim2.fromScale(0.8, 0.72), UDim2.fromScale(0.66, 0.58), 0.955 }
-	}) do
-		Loop(Lib.Create("ImageLabel", {
-			Size = UDim2.fromOffset(glow[1], glow[1]), Position = glow[2], AnchorPoint = anchor, BackgroundTransparency = 1,
-			Image = "rbxassetid://1316045217", ImageColor3 = White, ImageTransparency = glow[4], ZIndex = 100, Parent = Backdrop
-		}), drift, { Position = glow[3] })
-	end
-	for _ = 1, 16 do
-		local x, y, size = math.random(), math.random(), math.random(2, 4)
-		Loop(Lib.Create("Frame", {
-			Size = UDim2.fromOffset(size, size), Position = UDim2.fromScale(x, y), BackgroundColor3 = White, BackgroundTransparency = 0.93,
-			BorderSizePixel = 0, ZIndex = 101, Parent = Backdrop,
-			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
-		}), TweenInfo.new(math.random(40, 90) / 10, Sine, InOut, -1, true, math.random(0, 30) / 10), {
-			Position = UDim2.fromScale(math.clamp(x + (math.random() - 0.5) * 0.06, 0, 1), math.clamp(y - 0.04 - math.random() * 0.08, 0, 1)),
-			BackgroundTransparency = 0.5 + math.random() * 0.2
-		})
-	end
+	Lib.Create("Frame", {
+		Name = "Sky", Size = UDim2.fromScale(1, 1), BackgroundColor3 = White, BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = 100, Parent = Backdrop,
+		Lib.Create("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(12, 24, 58), Color3.fromRGB(6, 10, 28)), Rotation = 90 })
+	})
+	Lib.XmasScene(Backdrop, 100, Loop)
 
 	task.spawn(function()
-		local Stage = Lib.Create("CanvasGroup", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 102, Parent = IntroGui })
+		local Stage = Lib.Create("CanvasGroup", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 120, Parent = IntroGui })
 		local Box = Lib.Create("Frame", {
-			Size = UDim2.fromOffset(360, 280), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, ZIndex = 102, Parent = Stage
+			Size = UDim2.fromOffset(360, 290), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, ZIndex = 120, Parent = Stage
 		})
 
 		local LogoScale = Lib.Create("UIScale", { Scale = 0.7 })
 		local LogoHolder = Lib.Create("CanvasGroup", {
-			Size = UDim2.fromOffset(130, 130), Position = UDim2.new(0.5, 0, 0, 62), AnchorPoint = anchor, BackgroundTransparency = 1,
-			GroupTransparency = 1, ZIndex = 103, Parent = Box, LogoScale
+			Size = UDim2.fromOffset(170, 170), Position = UDim2.new(0.5, 0, 0, 80), AnchorPoint = anchor, BackgroundTransparency = 1,
+			GroupTransparency = 1, ZIndex = 121, Parent = Box, LogoScale
 		})
 		Loop(Lib.Create("ImageLabel", {
-			Size = UDim2.fromOffset(110, 110), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, Image = "rbxassetid://1316045217",
-			ImageColor3 = White, ImageTransparency = 0.9, ZIndex = 103, Parent = LogoHolder
-		}), TweenInfo.new(2.4, Sine, InOut, -1, true), { Size = UDim2.fromOffset(130, 130), ImageTransparency = 0.95 })
-		Lib.Create("Frame", {
-			Size = UDim2.fromOffset(100, 100), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, ZIndex = 104, Parent = LogoHolder,
-			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
-			Lib.Create("UIStroke", { Color = White, Thickness = 1, Transparency = 0.9 })
-		})
+			Size = UDim2.fromOffset(110, 110), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, Image = Lib.XmasGlow,
+			ImageColor3 = Color3.fromRGB(255, 226, 170), ImageTransparency = 0.84, ZIndex = 121, Parent = LogoHolder
+		}), TweenInfo.new(2.4, Sine, InOut, -1, true), { Size = UDim2.fromOffset(140, 140), ImageTransparency = 0.93 })
+		Lib.XmasWreath(LogoHolder, center, 62, 122, Loop)
 		local ArcStroke = Lib.Create("UIStroke", { Color = White, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 		local ArcGradient = Lib.Create("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Red), ColorSequenceKeypoint.new(0.15, Gold), ColorSequenceKeypoint.new(0.3, Green), ColorSequenceKeypoint.new(1, Green)
+			}),
 			Transparency = NumberSequence.new({
 				NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.7), NumberSequenceKeypoint.new(0.31, 1), NumberSequenceKeypoint.new(1, 1)
 			}),
 			Parent = ArcStroke
 		})
 		Lib.Create("Frame", {
-			Size = UDim2.fromOffset(100, 100), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, ZIndex = 105, Parent = LogoHolder,
+			Size = UDim2.fromOffset(100, 100), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, ZIndex = 140, Parent = LogoHolder,
 			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }), ArcStroke
 		})
 		Loop(ArcGradient, TweenInfo.new(1.7, Linear, Out, -1), { Rotation = 360 })
 		Lib.Create("ImageLabel", {
 			Size = UDim2.fromOffset(62, 62), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, Image = "rbxassetid://113533839488998",
-			ScaleType = Enum.ScaleType.Fit, ZIndex = 106, Parent = LogoHolder
+			ScaleType = Enum.ScaleType.Fit, ZIndex = 141, Parent = LogoHolder
 		})
 
 		local TextService = game:GetService("TextService")
-		local word, letterSize, letterGap, letterFont = "RAVENSCALL", 28, 7, Enum.Font.GothamBold
+		local word, letterSize, letterGap, letterFont = BRAND, 28, 7, Enum.Font.GothamBold
 		local widths, offsets, total = {}, {}, 0
 		for i = 1, #word do
 			widths[i] = TextService:GetTextSize(word:sub(i, i), letterSize, letterFont, Vector2.new(200, 60)).X
@@ -41884,50 +45642,61 @@ local function PlayCinematicIntro(onComplete)
 		end
 		total = total - letterGap
 		local TitleHolder = Lib.Create("Frame", {
-			Size = UDim2.fromOffset(total, 36), Position = UDim2.new(0.5, 0, 0, 130), AnchorPoint = Vector2.new(0.5, 0),
-			BackgroundTransparency = 1, ZIndex = 103, Parent = Box
+			Size = UDim2.fromOffset(total, 36), Position = UDim2.new(0.5, 0, 0, 170), AnchorPoint = Vector2.new(0.5, 0),
+			BackgroundTransparency = 1, ZIndex = 121, Parent = Box
 		})
 		local letters = {}
 		for i = 1, #word do
 			letters[i] = Lib.Create("TextLabel", {
 				Size = UDim2.fromOffset(widths[i], 36), Position = UDim2.fromOffset(offsets[i], 14), BackgroundTransparency = 1, Text = word:sub(i, i),
-				TextColor3 = White, TextTransparency = 1, TextSize = letterSize, Font = letterFont, ZIndex = 104, Parent = TitleHolder
+				TextColor3 = White, TextTransparency = 1, TextSize = letterSize, Font = letterFont, ZIndex = 122, Parent = TitleHolder
 			})
 		end
 
 		local Subtitle = Lib.Create("TextLabel", {
-			Size = UDim2.fromOffset(360, 14), Position = UDim2.new(0.5, 0, 0, 178), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1,
-			Text = T("MINIMALISTIC INTERFACE"), TextColor3 = Dim, TextTransparency = 1, TextSize = 10, Font = Enum.Font.GothamMedium, ZIndex = 103, Parent = Box
+			Size = UDim2.fromOffset(360, 14), Position = UDim2.new(0.5, 0, 0, 216), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1,
+			Text = T("NEW YEAR EDITION") .. " " .. Lib.XmasYear(), TextColor3 = Color3.fromRGB(255, 214, 140), TextTransparency = 1, TextSize = 10,
+			Font = Enum.Font.GothamMedium, ZIndex = 121, Parent = Box
 		})
 
 		local Track = Lib.Create("Frame", {
-			Size = UDim2.fromOffset(0, 2), Position = UDim2.new(0.5, 0, 0, 226), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = White,
-			BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 103, Parent = Box,
+			Size = UDim2.fromOffset(0, 4), Position = UDim2.new(0.5, 0, 0, 252), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = Ice,
+			BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 121, Parent = Box,
 			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
 		})
 		local Fill = Lib.Create("Frame", {
-			Size = UDim2.fromScale(0, 1), BackgroundColor3 = White, BorderSizePixel = 0, ZIndex = 104, Parent = Track,
+			Size = UDim2.fromScale(0, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 122, Parent = Track
+		})
+		Lib.Create("Frame", {
+			Size = UDim2.fromOffset(240, 4), BackgroundColor3 = White, BorderSizePixel = 0, ZIndex = 122, Parent = Fill,
 			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
 			Lib.Create("UIGradient", {
-				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.75), NumberSequenceKeypoint.new(1, 0) })
+				Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Red), ColorSequenceKeypoint.new(0.5, Gold), ColorSequenceKeypoint.new(1, Green)
+				})
 			})
 		})
+		local Head = Lib.Create("ImageLabel", {
+			Size = UDim2.fromOffset(30, 30), Position = UDim2.new(0.5, -120, 0, 254), AnchorPoint = anchor, BackgroundTransparency = 1,
+			Image = Lib.XmasGlow, ImageColor3 = Gold, ImageTransparency = 1, ZIndex = 123, Parent = Box
+		})
 		local Percent = Lib.Create("TextLabel", {
-			Size = UDim2.fromOffset(60, 14), Position = UDim2.new(0.5, -120, 0, 236), BackgroundTransparency = 1, Text = "0%", TextColor3 = Dim,
-			TextTransparency = 1, TextSize = 10, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 103, Parent = Box
+			Size = UDim2.fromOffset(60, 14), Position = UDim2.new(0.5, -120, 0, 266), BackgroundTransparency = 1, Text = "0%", TextColor3 = Dim,
+			TextTransparency = 1, TextSize = 10, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 121, Parent = Box
 		})
 		local Status = Lib.Create("TextLabel", {
-			Size = UDim2.fromOffset(170, 14), Position = UDim2.new(0.5, 120, 0, 236), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1,
-			Text = T("Initializing"), TextColor3 = Dim, TextTransparency = 1, TextSize = 10, Font = Enum.Font.GothamMedium,
-			TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 103, Parent = Box
+			Size = UDim2.fromOffset(170, 14), Position = UDim2.new(0.5, 120, 0, 266), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1,
+			Text = T("Unpacking decorations"), TextColor3 = Dim, TextTransparency = 1, TextSize = 10, Font = Enum.Font.GothamMedium,
+			TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 121, Parent = Box
 		})
 
-		local Stages = { { 0.28, "Loading modules" }, { 0.58, "Preparing interface" }, { 0.86, "Almost ready" }, { 1, "Ready" } }
+		local Stages = { { 0.28, "Hanging the garlands" }, { 0.58, "Wrapping the gifts" }, { 0.86, "Lighting the tree" }, { 1, "Happy New Year!" } }
 		local nextStage = 1
 		local Progress = Instance.new("NumberValue")
 		Progress.Parent = IntroGui
 		Progress.Changed:Connect(function(value)
 			Fill.Size = UDim2.fromScale(value, 1)
+			Head.Position = UDim2.new(0.5, -120 + 240 * value, 0, 254)
 			Percent.Text = math.floor(value * 100) .. "%"
 			local stage = Stages[nextStage]
 			while stage and value >= stage[1] do
@@ -41950,8 +45719,23 @@ local function PlayCinematicIntro(onComplete)
 			end)
 		end
 		task.wait(0.8)
-		Lib.Tween(Subtitle, 0.8, Quad, Out, { TextTransparency = 0.25 })
-		Lib.Tween(Track, 0.8, Quint, Out, { Size = UDim2.fromOffset(240, 2), BackgroundTransparency = 0.88 })
+		task.spawn(function()
+			while IntroGui.Parent and letters[1].Parent do
+				for i, letter in ipairs(letters) do
+					task.delay((i - 1) * 0.07, function()
+						if not letter.Parent then return end
+						Lib.Tween(letter, 0.3, Sine, Out, { TextColor3 = Gold })
+						task.delay(0.3, function()
+							if letter.Parent then Lib.Tween(letter, 0.5, Sine, Out, { TextColor3 = White }) end
+						end)
+					end)
+				end
+				task.wait(2.6)
+			end
+		end)
+		Lib.Tween(Subtitle, 0.8, Quad, Out, { TextTransparency = 0.15 })
+		Lib.Tween(Track, 0.8, Quint, Out, { Size = UDim2.fromOffset(240, 4), BackgroundTransparency = 0.85 })
+		Lib.Tween(Head, 0.6, Quad, Out, { ImageTransparency = 0.35 })
 		Lib.Tween(Percent, 0.6, Quad, Out, { TextTransparency = 0.2 })
 		Lib.Tween(Status, 0.6, Quad, Out, { TextTransparency = 0.2 })
 		task.wait(0.6)
@@ -41960,6 +45744,7 @@ local function PlayCinematicIntro(onComplete)
 		Lib.Tween(Progress, 1.1, Sine, InOut, { Value = 0.78 }).Completed:Wait()
 		Lib.Tween(Progress, 0.8, Cubic, Out, { Value = 1 }).Completed:Wait()
 		Progress:Destroy()
+		Lib.Tween(Head, 0.5, Quad, Out, { Size = UDim2.fromOffset(80, 80), ImageTransparency = 1 })
 		Lib.Tween(Track, 0.3, Quad, Out, { BackgroundTransparency = 0.7 })
 		task.wait(0.45)
 
@@ -41969,19 +45754,19 @@ local function PlayCinematicIntro(onComplete)
 
 		local Warn = Lib.Create("CanvasGroup", {
 			Size = UDim2.fromOffset(420, 210), Position = UDim2.new(0.5, 0, 0.5, 14), AnchorPoint = anchor, BackgroundTransparency = 1,
-			GroupTransparency = 1, ZIndex = 104, Parent = IntroGui
+			GroupTransparency = 1, ZIndex = 124, Parent = IntroGui
 		})
 		local BadgeScale = Lib.Create("UIScale", { Scale = 0.6 })
 		local Badge = Lib.Create("Frame", {
-			Size = UDim2.fromOffset(46, 46), Position = UDim2.new(0.5, 0, 0, 40), AnchorPoint = anchor, BackgroundTransparency = 1, ZIndex = 105, Parent = Warn,
+			Size = UDim2.fromOffset(46, 46), Position = UDim2.new(0.5, 0, 0, 40), AnchorPoint = anchor, BackgroundTransparency = 1, ZIndex = 125, Parent = Warn,
 			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
 			Lib.Create("UIStroke", { Color = Amber, Thickness = 1.5, Transparency = 0.35 }), BadgeScale
 		})
 		Lib.Create("TextLabel", {
-			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "!", TextColor3 = Amber, TextSize = 20, Font = Enum.Font.GothamBold, ZIndex = 106, Parent = Badge
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "!", TextColor3 = Amber, TextSize = 20, Font = Enum.Font.GothamBold, ZIndex = 126, Parent = Badge
 		})
 		local Ripple = Lib.Create("Frame", {
-			Size = UDim2.fromOffset(46, 46), Position = UDim2.new(0.5, 0, 0, 40), AnchorPoint = anchor, BackgroundTransparency = 1, ZIndex = 105, Parent = Warn,
+			Size = UDim2.fromOffset(46, 46), Position = UDim2.new(0.5, 0, 0, 40), AnchorPoint = anchor, BackgroundTransparency = 1, ZIndex = 125, Parent = Warn,
 			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
 		})
 		local RippleStroke = Lib.Create("UIStroke", { Color = Amber, Thickness = 1, Transparency = 0.6, Parent = Ripple })
@@ -41991,26 +45776,26 @@ local function PlayCinematicIntro(onComplete)
 
 		Lib.Create("TextLabel", {
 			Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 80), BackgroundTransparency = 1, Text = T("SECURITY WARNING"),
-			TextColor3 = White, TextSize = 13, Font = Enum.Font.GothamBold, ZIndex = 105, Parent = Warn
+			TextColor3 = White, TextSize = 13, Font = Enum.Font.GothamBold, ZIndex = 125, Parent = Warn
 		})
 		Lib.Create("TextLabel", {
 			Size = UDim2.fromOffset(360, 54), Position = UDim2.new(0.5, 0, 0, 104), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1,
 			Text = T("We strongly advise against using this script in games with powerful anti-cheats for the safety of your progress."),
-			TextColor3 = Color3.fromRGB(170, 170, 170), TextSize = 13, Font = Enum.Font.GothamMedium, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top,
-			ZIndex = 105, Parent = Warn
+			TextColor3 = Color3.fromRGB(184, 198, 224), TextSize = 13, Font = Enum.Font.GothamMedium, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top,
+			ZIndex = 125, Parent = Warn
 		})
 		local Timer = Lib.Create("Frame", {
 			Size = UDim2.fromOffset(140, 2), Position = UDim2.new(0.5, 0, 0, 176), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = White,
-			BackgroundTransparency = 0.9, BorderSizePixel = 0, ZIndex = 105, Parent = Warn,
+			BackgroundTransparency = 0.9, BorderSizePixel = 0, ZIndex = 125, Parent = Warn,
 			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
 		})
 		local TimerFill = Lib.Create("Frame", {
-			Size = UDim2.fromScale(1, 1), BackgroundColor3 = Amber, BorderSizePixel = 0, ZIndex = 106, Parent = Timer,
+			Size = UDim2.fromScale(1, 1), BackgroundColor3 = Amber, BorderSizePixel = 0, ZIndex = 126, Parent = Timer,
 			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
 		})
 		Lib.Create("TextLabel", {
 			Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, 188), BackgroundTransparency = 1, Text = T("Continuing automatically"),
-			TextColor3 = Dim, TextSize = 10, Font = Enum.Font.GothamMedium, ZIndex = 105, Parent = Warn
+			TextColor3 = Dim, TextSize = 10, Font = Enum.Font.GothamMedium, ZIndex = 125, Parent = Warn
 		})
 
 		Lib.Tween(Warn, 0.8, Quint, Out, { GroupTransparency = 0, Position = center })
@@ -42028,6 +45813,7 @@ local function PlayCinematicIntro(onComplete)
 	end)
 end
 
+Lib.XmasHook()
 Lib.Version.Check()
 PlayCinematicIntro(StartLoadingSequence)
 
@@ -42290,30 +46076,76 @@ do
 		if expanded then UpdateInfo() end
 	end
 
-	local snow = {}
-	local SNOW_WHITE = Color3.fromRGB(240, 248, 255)
+	local C3 = Color3.fromRGB
+	local SNOW_WHITE = C3(240, 248, 255)
+	local LINEAR, SINE, IN, INOUT = Enum.EasingStyle.Linear, Enum.EasingStyle.Sine, Enum.EasingDirection.In, Enum.EasingDirection.InOut
+	local DEF_OFF, DEF_ON, DEF_CLASSIC, DEF_BG = STROKE_OFF, STROKE_ON, C3(60, 60, 60), Color3.new(0, 0, 0)
 
-	local function BuildSnow(host, radius, count, seed, capWidth)
-		local rng = Random.new(seed)
-		local group = Lib.Create("CanvasGroup", {
-			Name = "WinterSnow", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 1, Visible = false, Parent = host,
-			Lib.Create("UICorner", { CornerRadius = radius })
+	local function MakeStyle(host, radius, capWidth, isIsland, stroke, thickness)
+		return {
+			host = host, island = isIsland, k = isIsland and 1.8 or 1, cap = capWidth, stroke = stroke, thick = thickness,
+			defOff = isIsland and DEF_OFF or DEF_CLASSIC, defOn = isIsland and DEF_ON or DEF_CLASSIC,
+			tweens = {}, extras = {},
+			clip = Lib.Create("CanvasGroup", {
+				Name = "SHDecor", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 1, Visible = false, Parent = host,
+				Lib.Create("UICorner", { CornerRadius = radius })
+			}),
+			over = Lib.Create("Frame", {
+				Name = "SHDecorTop", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 125, Visible = false, Parent = host
+			})
+		}
+	end
+
+	local styles = {
+		MakeStyle(classic, UDim.new(0, 10), 0.62, false, classic:FindFirstChildOfClass("UIStroke"), 1.5),
+		MakeStyle(island, UDim.new(0.5, 0), 0.5, true, stroke, 1)
+	}
+
+	local function N(st, n)
+		return math.max(1, math.floor(n * st.k + 0.5))
+	end
+
+	local function Loop(st, inst, time, props, delay, soft)
+		local info = soft and TweenInfo.new(time, SINE, INOUT, -1, true, delay or 0) or TweenInfo.new(time, LINEAR, IN, -1, false, delay or 0)
+		local tween = TweenService:Create(inst, info, props)
+		st.tweens[#st.tweens + 1] = tween
+		tween:Play()
+		return tween
+	end
+
+	local function Dot(parent, size, color, alpha, pos, round)
+		return Lib.Create("Frame", {
+			Size = UDim2.fromOffset(size, size), AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, BackgroundColor3 = color,
+			BackgroundTransparency = alpha, BorderSizePixel = 0, Parent = parent,
+			Lib.Create("UICorner", { CornerRadius = round == false and UDim.new(0, 1) or UDim.new(1, 0) })
 		})
-		local tweens = {}
-		for _ = 1, count do
-			local x, size = rng:NextNumber(0.1, 0.9), rng:NextInteger(2, 3)
-			local flake = Lib.Create("Frame", {
-				Size = UDim2.fromOffset(size, size), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, -0.12),
-				BackgroundColor3 = SNOW_WHITE, BackgroundTransparency = 0.1 + rng:NextNumber() * 0.4, BorderSizePixel = 0, Parent = group,
-				Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
-			})
-			tweens[#tweens + 1] = TweenService:Create(flake, TweenInfo.new(2.2 + rng:NextNumber() * 2.2, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1, false, rng:NextNumber() * 2), {
-				Position = UDim2.fromScale(math.clamp(x + rng:NextNumber(-0.14, 0.14), 0, 1), 1.12)
-			})
+	end
+
+	local function Stream(st, rng, o)
+		for _ = 1, N(st, o.count) do
+			local x = rng:NextNumber(o.x0 or 0.08, o.x1 or 0.92)
+			local dot = Dot(
+				st.clip, rng:NextInteger(o.min, o.max), o.colors[rng:NextInteger(1, #o.colors)],
+				o.alpha + rng:NextNumber() * (o.spread or 0), UDim2.fromScale(x, o.rise and 1.12 or -0.12), o.round
+			)
+			local props = { Position = UDim2.fromScale(math.clamp(x + (o.shift or 0) + rng:NextNumber(-o.drift, o.drift), 0, 1), o.rise and -0.12 or 1.12) }
+			if o.fade then props.BackgroundTransparency = 1 end
+			if o.spin then
+				dot.Rotation = rng:NextInteger(0, 90)
+				props.Rotation = dot.Rotation + (rng:NextNumber() > 0.5 and o.spin or -o.spin)
+			end
+			Loop(st, dot, o.dur[1] + rng:NextNumber() * (o.dur[2] - o.dur[1]), props, rng:NextNumber() * o.dur[2])
 		end
+	end
+
+	local function Snow(st, rng, count)
+		Stream(st, rng, { count = count, min = 2, max = 3, colors = { SNOW_WHITE }, alpha = 0.1, spread = 0.4, drift = 0.14, dur = { 2.2, 4.4 } })
+	end
+
+	local function Cap(st)
 		local cap = Lib.Create("Frame", {
-			Name = "WinterCap", Size = UDim2.new(capWidth, 0, 0, 5), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 1),
-			BackgroundColor3 = SNOW_WHITE, BorderSizePixel = 0, Visible = false, ZIndex = 125, Parent = host,
+			Name = "WinterCap", Size = UDim2.new(st.cap, 0, 0, 5), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 1),
+			BackgroundColor3 = SNOW_WHITE, BorderSizePixel = 0, ZIndex = 125, Parent = st.over,
 			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
 		})
 		for _, bump in ipairs({ { 0.2, 6 }, { 0.58, 8 }, { 0.82, 5 } }) do
@@ -42323,22 +46155,354 @@ do
 				Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
 			})
 		end
-		return { Group = group, Cap = cap, Tweens = tweens }
 	end
 
-	snow[1] = BuildSnow(classic, UDim.new(0, 10), 5, 3, 0.62)
-	snow[2] = BuildSnow(island, UDim.new(0.5, 0), 9, 8, 0.5)
-
-	function Lib.SetSHSnow(on)
-		for _, item in ipairs(snow) do
-			item.Group.Visible, item.Cap.Visible = on, on
-			for _, tween in ipairs(item.Tweens) do
-				if on then tween:Play() else tween:Cancel() end
-			end
+	local function Twinkle(st, rng, count, colors, y0, y1, size)
+		for i = 1, N(st, count) do
+			local star = Dot(
+				st.clip, size, colors[(i - 1) % #colors + 1], rng:NextNumber(0.1, 0.4),
+				UDim2.fromScale(rng:NextNumber(0.1, 0.9), rng:NextNumber(y0, y1)), false
+			)
+			star.Rotation = 45
+			Loop(st, star, rng:NextNumber(0.5, 1.2), { BackgroundTransparency = 0.95 }, rng:NextNumber() * 1.5, true)
 		end
 	end
 
-	Lib.SetSHSnow(State.CustomTheme ~= nil and (State.CustomTheme.Winter == true or State.CustomTheme.Decor == "silent" or State.CustomTheme.Decor == "christmas"))
+	local function Glow(st, color, fromTop, alpha, toAlpha, time)
+		local glow = Lib.Create("Frame", {
+			Size = UDim2.fromScale(1, 0.55), AnchorPoint = Vector2.new(0, fromTop and 0 or 1), Position = UDim2.fromScale(0, fromTop and 0 or 1),
+			BackgroundColor3 = color, BackgroundTransparency = alpha, BorderSizePixel = 0, Parent = st.clip,
+			Lib.Create("UIGradient", { Rotation = fromTop and 90 or -90, Transparency = NumberSequence.new(0, 1) })
+		})
+		Loop(st, glow, time, { BackgroundTransparency = toAlpha }, 0, true)
+	end
+
+	local function Drips(st, rng, count, color, width, hMin, hMax)
+		Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = color, BorderSizePixel = 0, Parent = st.clip })
+		local n = N(st, count)
+		for i = 1, n do
+			Lib.Create("Frame", {
+				Size = UDim2.fromOffset(width, rng:NextInteger(hMin, hMax)), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new((i - 0.5) / n, 0, 0, 1),
+				BackgroundColor3 = color, BorderSizePixel = 0, Parent = st.clip,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+		end
+	end
+
+	local function Gear(st, size, color, hole, pos, time, dir)
+		local gear = Lib.Create("Frame", {
+			Size = UDim2.fromOffset(size, size), AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, BackgroundTransparency = 1, Parent = st.clip
+		})
+		for i = 0, 3 do
+			Lib.Create("Frame", {
+				Size = UDim2.fromOffset(size, math.max(2, size * 0.28)), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+				Rotation = i * 45, BackgroundColor3 = color, BorderSizePixel = 0, Parent = gear,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 1) })
+			})
+		end
+		Dot(gear, size * 0.62, color, 0, UDim2.fromScale(0.5, 0.5))
+		Dot(gear, size * 0.3, hole, 0, UDim2.fromScale(0.5, 0.5))
+		Loop(st, gear, time, { Rotation = 360 * dir }, 0)
+	end
+
+	local function Conveyor(st, rng, colors)
+		Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 3), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1),
+			BackgroundColor3 = C3(70, 120, 108), BorderSizePixel = 0, Parent = st.clip
+		})
+		local n = N(st, 3)
+		for i = 1, n do
+			local color = colors[(i - 1) % #colors + 1]
+			local box = Lib.Create("Frame", {
+				Size = UDim2.fromOffset(6, 6), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(-0.1, 0, 1, -3),
+				BackgroundColor3 = color, BorderSizePixel = 0, Parent = st.clip
+			})
+			Lib.Create("Frame", {
+				Size = UDim2.new(1, 0, 0, 1), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5),
+				BackgroundColor3 = C3(255, 236, 170), BorderSizePixel = 0, Parent = box
+			})
+			Loop(st, box, 3.4, { Position = UDim2.new(1.1, 0, 1, -3) }, (i - 1) * (3.4 / n))
+		end
+	end
+
+	local function Garland(st, rng, count, colors)
+		Lib.Create("Frame", {
+			Size = UDim2.new(0.86, 0, 0, 2), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 3),
+			BackgroundColor3 = C3(36, 120, 78), BorderSizePixel = 0, Parent = st.clip,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local n = N(st, count)
+		for i = 1, n do
+			local bulb = Dot(st.clip, 5, colors[(i - 1) % #colors + 1], 0, UDim2.new((i - 0.5) / n, 0, 0, 8 + (i % 2) * 3))
+			Loop(st, bulb, 0.7, { BackgroundTransparency = 0.8 }, (i - 1) * 0.18, true)
+		end
+	end
+
+	local function Bubbles(st, rng, count)
+		for _ = 1, N(st, count) do
+			local x, size = rng:NextNumber(0.1, 0.9), rng:NextInteger(5, 8)
+			local bubble = Lib.Create("Frame", {
+				Size = UDim2.fromOffset(size, size), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 1.12),
+				BackgroundTransparency = 1, BorderSizePixel = 0, Parent = st.clip,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+				Lib.Create("UIStroke", { Color = C3(255, 236, 170), Thickness = 1, Transparency = 0.35 })
+			})
+			Loop(st, bubble, rng:NextNumber(2.4, 4), { Position = UDim2.fromScale(math.clamp(x + rng:NextNumber(-0.05, 0.05), 0, 1), -0.12) }, rng:NextNumber() * 2)
+		end
+	end
+
+	local DECOR = {}
+
+	DECOR.winter = {
+		build = function(st, rng)
+			Snow(st, rng, 5)
+			Cap(st)
+		end
+	}
+
+	DECOR.silent = {
+		accent = C3(142, 200, 255), bg = C3(7, 14, 32), pulse = 2.6,
+		build = function(st, rng)
+			Glow(st, C3(90, 255, 190), true, 0.84, 0.93, 2.6)
+			Twinkle(st, rng, 4, { C3(255, 255, 255), C3(255, 244, 200) }, 0.12, 0.6, 2)
+			Snow(st, rng, 5)
+			Cap(st)
+		end
+	}
+
+	DECOR.candy = {
+		accent = C3(255, 72, 92), bg = C3(26, 7, 12), thick = 2,
+		stripes = { C3(255, 72, 92), C3(255, 255, 255), C3(255, 72, 92), C3(255, 255, 255), C3(255, 72, 92), C3(255, 255, 255) },
+		build = function(st, rng)
+			Stream(st, rng, {
+				count = 4, min = 2, max = 3, colors = { C3(255, 72, 92), C3(255, 255, 255) }, alpha = 0.05, drift = 0.12,
+				dur = { 2.6, 4.4 }, spin = 360, round = false
+			})
+			Twinkle(st, rng, 2, { C3(255, 255, 255) }, 0.2, 0.8, 2)
+		end
+	}
+
+	DECOR.evergreen = {
+		accent = C3(64, 224, 132), bg = C3(5, 20, 14),
+		build = function(st, rng)
+			Garland(st, rng, 5, { C3(255, 84, 96), C3(255, 214, 90), C3(96, 190, 255), C3(255, 130, 210) })
+			Stream(st, rng, { count = 3, min = 2, max = 2, colors = { C3(46, 160, 96), C3(90, 210, 140) }, alpha = 0.2, drift = 0.1, dur = { 3, 5 }, round = false, spin = 180 })
+		end
+	}
+
+	DECOR.gingerbread = {
+		accent = C3(255, 168, 68), bg = C3(26, 15, 8),
+		build = function(st, rng)
+			Drips(st, rng, 4, C3(255, 244, 226), 4, 6, 11)
+			local colors = { C3(255, 84, 96), C3(120, 232, 146), C3(255, 214, 90) }
+			local n = N(st, 3)
+			for i = 1, n do
+				local gum = Dot(st.clip, 5, colors[(i - 1) % 3 + 1], 0.05, UDim2.new((i - 0.5) / n, 0, 1, -5))
+				Loop(st, gum, 1.1, { BackgroundTransparency = 0.6 }, (i - 1) * 0.35, true)
+			end
+		end
+	}
+
+	DECOR.christmas = {
+		accent = C3(255, 200, 84), bg = C3(17, 8, 22), pulse = 2,
+		build = function(st, rng)
+			Stream(st, rng, {
+				count = 5, min = 9, max = 15, colors = { C3(255, 200, 84), C3(255, 140, 190), C3(255, 170, 90) }, alpha = 0.82, spread = 0.08,
+				drift = 0.08, dur = { 5, 8 }, rise = true
+			})
+			Twinkle(st, rng, 3, { C3(255, 236, 170) }, 0.15, 0.85, 2)
+			Snow(st, rng, 3)
+			Cap(st)
+		end
+	}
+
+	DECOR.newyear = {
+		accent = C3(255, 214, 92), bg = C3(9, 9, 13), pulse = 1.4,
+		build = function(st, rng)
+			Stream(st, rng, {
+				count = 6, min = 2, max = 3, colors = { C3(255, 214, 92), C3(255, 84, 96), C3(80, 200, 255), C3(112, 232, 146), C3(255, 130, 210) },
+				alpha = 0.05, drift = 0.14, dur = { 2.5, 4 }, spin = 360, round = false
+			})
+			Bubbles(st, rng, 3)
+			Twinkle(st, rng, 4, { C3(255, 244, 196), C3(255, 214, 92) }, 0.1, 0.9, 3)
+		end
+	}
+
+	DECOR.hearth = {
+		accent = C3(255, 138, 56), bg = C3(22, 12, 9), pulse = 0.5,
+		build = function(st, rng)
+			Glow(st, C3(255, 110, 40), false, 0.72, 0.9, 0.9)
+			Stream(st, rng, {
+				count = 6, min = 2, max = 3, colors = { C3(255, 138, 56), C3(255, 190, 90), C3(255, 96, 40) }, alpha = 0.05,
+				drift = 0.1, dur = { 1.6, 3 }, rise = true, fade = true
+			})
+		end
+	}
+
+	DECOR.palace = {
+		accent = C3(120, 226, 255), bg = C3(8, 20, 32), pulse = 2,
+		build = function(st, rng)
+			Drips(st, rng, 5, C3(205, 240, 255), 3, 7, 13)
+			Twinkle(st, rng, 3, { C3(160, 240, 255), C3(255, 255, 255) }, 0.5, 0.9, 4)
+			Snow(st, rng, 3)
+			Cap(st)
+		end
+	}
+
+	DECOR.workshop = {
+		accent = C3(255, 98, 90), bg = C3(9, 22, 20),
+		build = function(st, rng)
+			local brass, hole = C3(255, 190, 90), C3(9, 22, 20)
+			if st.island then
+				Gear(st, 9, brass, hole, UDim2.new(0, 8, 0, 7), 4, 1)
+				Gear(st, 7, C3(255, 120, 100), hole, UDim2.new(1, -8, 0, 7), 3, -1)
+			else
+				Gear(st, 11, brass, hole, UDim2.new(0, 9, 0, 9), 4, 1)
+				Gear(st, 8, C3(255, 120, 100), hole, UDim2.new(1, -9, 0, 9), 3, -1)
+			end
+			Conveyor(st, rng, { C3(255, 98, 90), C3(96, 190, 255), C3(255, 214, 90) })
+		end
+	}
+
+	DECOR.globe = {
+		accent = C3(176, 150, 255), bg = C3(14, 12, 34), pulse = 2.2,
+		build = function(st, rng)
+			Stream(st, rng, {
+				count = 8, min = 2, max = 3, colors = { SNOW_WHITE, C3(214, 200, 255) }, alpha = 0.1, spread = 0.4,
+				drift = 0.1, shift = 0.3, x0 = 0, x1 = 0.7, dur = { 1.4, 2.6 }
+			})
+			Stream(st, rng, {
+				count = 3, min = 3, max = 4, colors = { SNOW_WHITE }, alpha = 0.3, drift = 0.08, shift = -0.2, x0 = 0.3, x1 = 1,
+				dur = { 2, 3.5 }
+			})
+			Cap(st)
+		end
+	}
+
+	DECOR.halloween = {
+		accent = C3(255, 122, 24), bg = C3(14, 9, 18), pulse = 1.6,
+		build = function(st, rng)
+			local web = C3(220, 215, 230)
+			for _, r in ipairs({ 9, 16 }) do
+				Lib.Create("Frame", {
+					Size = UDim2.fromOffset(r * 2, r * 2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(0, 0),
+					BackgroundTransparency = 1, BorderSizePixel = 0, Parent = st.clip,
+					Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+					Lib.Create("UIStroke", { Color = web, Thickness = 1, Transparency = 0.55 })
+				})
+			end
+			for _, angle in ipairs({ 8, 45, 82 }) do
+				Lib.Create("Frame", {
+					Size = UDim2.fromOffset(20, 1), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(0, 0), Rotation = angle,
+					BackgroundColor3 = web, BackgroundTransparency = 0.5, BorderSizePixel = 0, Parent = st.clip
+				})
+			end
+			Glow(st, C3(255, 122, 24), false, 0.82, 0.93, 1.3)
+			local pumpkin = Dot(st.clip, 9, C3(255, 122, 24), 0, UDim2.new(1, -9, 1, -8))
+			Dot(pumpkin, 2, C3(30, 12, 6), 0, UDim2.fromScale(0.3, 0.42), false)
+			Dot(pumpkin, 2, C3(30, 12, 6), 0, UDim2.fromScale(0.7, 0.42), false)
+			Loop(st, pumpkin, 1.2, { BackgroundTransparency = 0.35 }, 0, true)
+			Stream(st, rng, {
+				count = 4, min = 2, max = 3, colors = { C3(255, 122, 24), C3(160, 90, 255), C3(120, 255, 120) }, alpha = 0.1,
+				drift = 0.12, dur = { 2.4, 4 }, rise = true, fade = true
+			})
+		end
+	}
+
+	DECOR.gta = {
+		accent = C3(255, 72, 150), bg = C3(22, 8, 40), pulse = 1.6,
+		build = function(st, rng)
+			Glow(st, C3(255, 120, 90), false, 0.7, 0.85, 2)
+			Dot(st.clip, 14, C3(255, 154, 48), 0.25, UDim2.new(0.5, 0, 1, -1))
+			Lib.Create("Frame", {
+				Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = C3(70, 224, 236), BorderSizePixel = 0, Parent = st.clip
+			})
+			Twinkle(st, rng, 4, { C3(255, 255, 255), C3(255, 150, 220), C3(70, 224, 236) }, 0.12, 0.6, 2)
+		end
+	}
+
+	function Lib.SHDecorKind(theme)
+		if type(theme) ~= "table" then return nil end
+		if theme.Decor then return theme.Decor end
+		if theme.Winter == true then return "winter" end
+		if theme.Halloween == true then return "halloween" end
+		if theme.GTA == true then return "gta" end
+		return nil
+	end
+
+	local function StripeSequence(colors)
+		local n, points = #colors, {}
+		for i = 1, n do
+			points[#points + 1] = ColorSequenceKeypoint.new((i - 1) / n, colors[i])
+			points[#points + 1] = ColorSequenceKeypoint.new(i == n and 1 or i / n - 0.0001, colors[i])
+		end
+		return ColorSequence.new(points)
+	end
+
+	local function Clear(st)
+		for _, tween in ipairs(st.tweens) do tween:Cancel() end
+		table.clear(st.tweens)
+		for _, extra in ipairs(st.extras) do extra:Destroy() end
+		table.clear(st.extras)
+		for _, child in ipairs(st.clip:GetChildren()) do
+			if not child:IsA("UICorner") then child:Destroy() end
+		end
+		st.over:ClearAllChildren()
+		st.stroke.Transparency, st.stroke.Thickness = 0, st.thick
+	end
+
+	local function Apply(st, kind)
+		Clear(st)
+		local d = kind and DECOR[kind]
+		st.clip.Visible, st.over.Visible = d ~= nil, d ~= nil
+
+		local off, on, bg = st.defOff, st.defOn, DEF_BG
+		if d and d.stripes then
+			off, on = C3(205, 205, 205), Color3.new(1, 1, 1)
+		elseif d and d.accent then
+			off, on = d.accent:Lerp(Color3.new(0, 0, 0), 0.45), d.accent
+		end
+		if d and d.bg and st.island then bg = d.bg end
+
+		if st.island then
+			STROKE_OFF, STROKE_ON = off, on
+			st.stroke.Color = expanded and on or off
+			Lib.Tween(island, 0.3, QUAD, OUT, { BackgroundColor3 = bg })
+		else
+			st.stroke.Color = off
+		end
+
+		if not d then return end
+		if d.thick then st.stroke.Thickness = d.thick end
+		if d.stripes then
+			local gradient = Lib.Create("UIGradient", { Color = StripeSequence(d.stripes), Parent = st.stroke })
+			st.extras[#st.extras + 1] = gradient
+			Loop(st, gradient, 6, { Rotation = 360 }, 0)
+		end
+		if d.pulse then Loop(st, st.stroke, d.pulse, { Transparency = 0.6 }, 0, true) end
+		d.build(st, Random.new(st.island and 41 or 17))
+	end
+
+	local currentDecor
+
+	function Lib.SetSHDecor(kind)
+		if kind ~= nil and not DECOR[kind] then kind = nil end
+		if kind == currentDecor then return end
+		currentDecor = kind
+		for _, st in ipairs(styles) do Apply(st, kind) end
+	end
+
+	function Lib.SetSHSnow(on)
+		if on then
+			Lib.SetSHDecor("winter")
+		elseif currentDecor == "winter" then
+			Lib.SetSHDecor(nil)
+		end
+	end
+
+	do
+		Lib.SetSHDecor(Lib.SHDecorKind(State.CustomTheme))
+	end
 
 	local saved = {}
 	UI.SHToggleButton = classic
