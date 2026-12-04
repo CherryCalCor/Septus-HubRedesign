@@ -4,6 +4,20 @@
 
 ## Changelog
 
+version V4.1
+
+				"Adding the Christmas Tree event, the second part of the New Year event, as a new Home tab: from December 7 to December 30 you decorate a tree every day with one new toy per day.",
+				"The tree stands in a cosy room by a fireplace: a window onto a snowy night, a crackling fire with sparks, stockings and a wreath on the mantel, fairy lights, a rug and presents under the tree. Everything is drawn from interface elements and animates only while the tab is open.",
+				"Every day brings three daily quests: time in the hub, enabled functions, emotes, visited tabs, distance walked or flown and time by the fireplace. Finishing all of them lets you hang that day's toy, which drops onto the tree with a spark effect.",
+				"There are 23 unique toys, from balls and bells to a candy cane, a gingerbread man, a snowman and a reindeer. The final day, December 30, brings five hard quests and the Tree Star for the top of the tree.",
+				"Every toy has a tile in the collection, tapping a toy on the tree or a tile opens its quests, and the timer counts down to the next toy at 12:00 Moscow time.",
+				"Quest progress and hung toys are saved to SeptusHub_Tree.json. Missed days stay empty.",
+				"Adding rewards for the other Christmas Tree days: every day without a pet now gives a bonus reward - 4 new BETA themes, card charms, avatar orbits, cursor effects and badges. All of them stay in Settings > Appearance > Theme and Home > Account > Profile Decorations forever.",
+				"New BETA themes: Cozy Hearth with a crackling fireplace and stockings, Ice Palace with icicles and crystals, Toy Workshop with turning gears and a conveyor belt of presents, and Snow Globe with a swirling blizzard over a tiny village.",
+				"Profile decorations are now built from small objects: snowflakes and garlands on the card, holly in the corners, a pile of presents, floating lanterns, candy borders, stars and bells orbiting the avatar, and cursor trails made of several different symbols.",
+				"Redesigned the loading screen and the welcome menu in a New Year style: a night sky with falling snow, garlands, Christmas trees, presents, a wreath around the logo, a Santa hat, a New Year countdown and a festive progress bar.",
+				"Adding decorations for the SH button, in both Classic and Dynamic Island styles, for the Halloween and GTA VI themes."
+
 Version V4.0.2
 			
 				"Adding New Year models to Features > Visuals > Models: New Year Hat with four styles (Santa Hat, Christmas Tree, Elf Hat and Reindeer Antlers), a blinking garland, sparkles and glow, a pompom, bells and tips that swing when you move, rainbow and custom colors, and settings for size, height, depth, tilt and rotation.",
