@@ -4,7 +4,13 @@
 
 ## Changelog
 
-version V4.1
+Version V4.1.1
+		
+				"Fixed Marketplace: choosing Animation Packs in the filters no longer mixes emotes into the list, only animation packs are shown.",
+				"Improved sharpness of the loading screen and intro on wide and high-resolution monitors.",
+				"Marketplace: worn accessories and the active animation pack now come back after respawn.",
+
+Version V4.1
 
 				"Adding the Christmas Tree event, the second part of the New Year event, as a new Home tab: from December 7 to December 30 you decorate a tree every day with one new toy per day.",
 				"The tree stands in a cosy room by a fireplace: a window onto a snowy night, a crackling fire with sparks, stockings and a wreath on the mantel, fairy lights, a rug and presents under the tree. Everything is drawn from interface elements and animates only while the tab is open.",
