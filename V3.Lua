@@ -228,8 +228,8 @@ local Refs = App.Refs
 
 Lib.Conns = {}
 Lib.Version = {
-	Current = "4.1",
-	Display = "V4.1",
+	Current = "4.1.1",
+	Display = "V4.1.1",
 	Url = "https://raw.githubusercontent.com/CherryCalCor/Septus-HubRedesign/refs/heads/main/version.json",
 	Repo = "https://github.com/CherryCalCor/Septus-HubRedesign",
 	Status = "idle",
@@ -1786,6 +1786,9 @@ do
 		["Near maximum Panel Transparency, the Asset ID / URL field, the source selector, the current track card, saved tracks, the playlist button and name field, Config name and Search configs now get an outline so they stay visible."] = "При почти максимальной прозрачности панелей поле Asset ID / URL, выбор источника, карточка текущего трека, сохранённые треки, кнопка и название плейлиста, Config name и Search configs получают обводку и не теряются.",
 		["The highlight of the sidebar sub-tabs now slides smoothly to the selected tab instead of fading in on each button."] = "Подсветка подвкладок в боковой панели теперь плавно переезжает на выбранную вкладку, а не появляется на каждой кнопке.",
 		["GTA VI 🌴"] = "GTA VI 🌴",
+		["Fixed Marketplace: choosing Animation Packs in the filters no longer mixes emotes into the list, only animation packs are shown."] = "Исправлен Marketplace: при выборе «Паков анимаций» в фильтрах эмоции больше не смешиваются со списком, показываются только паки анимаций.",
+		["Marketplace: worn accessories and the active animation pack now come back after respawn."] = "Marketplace: надетые аксессуары и активный набор анимаций теперь возвращаются после респавна.",
+		["Improved sharpness of the loading screen and intro on wide and high-resolution monitors."] = "Улучшена чёткость загрузочного экрана и интро на широкоформатных мониторах и мониторах с высоким разрешением.",
 		["Renamed Emotes to Marketplace and added the Accessories section: browse Roblox accessories with search, sorting, price range and creator filters, plus Saved and Folders."] = "Раздел Emotes переименован в Marketplace, добавлен раздел «Аксессуары»: просмотр аксессуаров Roblox с поиском, сортировкой, фильтрами по цене и создателю, а также «Сохранённые» и папки.",
 		["Adding Try on for accessories: a preview window with your avatar slides in from the right, rotates on its own and can be turned by dragging."] = "Добавлена примерка аксессуаров: окно с вашим аватаром выезжает справа, само вращается и поворачивается перетаскиванием.",
 		["Adding the Wear button to accessory cards and to the Try on window: it puts the accessory on your character and turns into Take off, and worn accessories come back after respawn."] = "Добавлена кнопка «Надеть» на карточках аксессуаров и в окне примерки: она надевает аксессуар на персонажа и превращается в «Снять», а надетые аксессуары возвращаются после респавна.",
@@ -5211,7 +5214,7 @@ do
 
 	local Kinds = {
 		Emote = { subName = "EmoteAnimations", subId = 39, cache = "EmotesCache", prefix = "Emotes_", itemType = "Asset", fallback = "Unknown Emote" },
-		Pack = { subName = "Bundles", subId = 38, cache = "AnimationPacksCache", prefix = "Packs_", itemType = "Bundle", fallback = "Animation Pack" },
+		Pack = { subName = "AnimationBundles", subId = 38, cache = "AnimationPacksCache", prefix = "Packs_", itemType = "Bundle", fallback = "Animation Pack" },
 		Accessory = { subName = nil, subId = nil, cache = "AccessoryCache", prefix = "Accessories_", itemType = "Asset", fallback = "Accessory" }
 	}
 
@@ -5273,6 +5276,9 @@ do
 					end
 
 					for _, item in ipairs(decoded.data) do
+						local rawType = item.itemType or k.itemType
+						local wanted = (kind ~= "Pack" and kind ~= "Emote") or (kind == "Pack" and rawType == "Bundle") or (kind == "Emote" and rawType == "Asset")
+						if wanted then
 						local price = "Off Sale"
 						if item.priceStatus == "Free" or item.price == 0 then
 							price = "Free"
@@ -5287,8 +5293,14 @@ do
 							price = price,
 							thumbnailId = item.id
 						}
+						end
 					end
-					break
+					if #result.data == 0 then
+						result.success = false
+						failures[#failures + 1] = tag .. "response had no " .. (kind == "Pack" and "animation packs" or "emotes")
+					else
+						break
+					end
 				end
 			end
 		end
@@ -5377,6 +5389,7 @@ function Lib.StopCurrentEmote()
 	if State.CurrentActiveBundle then
 		RestoreCharacterAnimations(App.Player.Character)
 		State.CurrentActiveBundle = nil
+		State.ActivePackMap = nil
 	end
 
 	if State.CurrentEmoteTrack then
@@ -5437,6 +5450,7 @@ function Lib.PlayEmote(assetId, itemType, triggerBtn)
 			local success = ApplyPackToCharacter(character, packData)
 			if success then
 				State.CurrentActiveBundle = assetId
+				State.ActivePackMap = packData
 				State.CurrentPlayingAssetId = assetId
 				State.CurrentEmoteButton = triggerBtn
 
@@ -5501,9 +5515,51 @@ function Lib.PlayEmote(assetId, itemType, triggerBtn)
 	end)
 end
 
-Lib.C(App.Player.CharacterAdded, function(newChar)
+function Lib.WaitForAppearance(character, timeout)
+	local deadline = os.clock() + timeout
+	while App.Player.Character == character and os.clock() < deadline do
+		local ok, loaded = pcall(App.Player.HasAppearanceLoaded, App.Player)
+		if not ok or loaded then break end
+		task.wait(0.1)
+	end
+	return App.Player.Character == character
+end
+
+local function PackApplied(character, map)
+	local animate = character:FindFirstChild("Animate")
+	if not animate then return false end
+	for key, id in pairs(map) do
+		local container = animate:FindFirstChild(key)
+		if container then
+			local wanted = "rbxassetid://" .. tostring(id)
+			for _, anim in ipairs(container:GetChildren()) do
+				if anim:IsA("Animation") and anim.AnimationId ~= wanted then return false end
+			end
+		end
+	end
+	return true
+end
+
+local function RestorePack(character, bundleId, map)
+	local animate = character:WaitForChild("Animate", 15)
+	if not animate then return end
+	animate:WaitForChild("idle", 5)
+	Lib.WaitForAppearance(character, 8)
+	for _, delay in ipairs({ 0, 1.5, 3 }) do
+		if delay > 0 then task.wait(delay) end
+		if App.Player.Character ~= character or State.CurrentActiveBundle ~= bundleId then return end
+		if not PackApplied(character, map) then ApplyPackToCharacter(character, map) end
+	end
+end
+
+Lib.C(App.Player.CharacterAdded, function(character)
 	Refs.OriginalAnims = nil
-	Lib.StopCurrentEmote()
+	local bundleId, map = State.CurrentActiveBundle, State.ActivePackMap
+	if not (bundleId and map) then
+		Lib.StopCurrentEmote()
+		return
+	end
+	task.spawn(RestorePack, character, bundleId, map)
 end)
 
 UI.Screen = Lib.Create("ScreenGui", {
@@ -8179,7 +8235,15 @@ end
 function Lib.BuildUpdateLog(view)
 	local releases = {
 		{
-			version = "V4.1", date = "Dec 4", latest = true,
+			version = "V4.1.1", date = "Dec 5", latest = true,
+			notes = {
+				"Fixed Marketplace: choosing Animation Packs in the filters no longer mixes emotes into the list, only animation packs are shown.",
+				"Improved sharpness of the loading screen and intro on wide and high-resolution monitors.",
+				"Marketplace: worn accessories and the active animation pack now come back after respawn.",
+			}
+		},
+		{
+			version = "V4.1", date = "Dec 4",
 			notes = {
 				"Adding the Christmas Tree event, the second part of the New Year event, as a new Home tab: from December 7 to December 30 you decorate a tree every day with one new toy per day.",
 				"The tree stands in a cosy room by a fireplace: a window onto a snowy night, a crackling fire with sparks, stockings and a wreath on the mantel, fairy lights, a rug and presents under the tree. Everything is drawn from interface elements and animates only while the tab is open.",
@@ -36074,14 +36138,27 @@ do
 		return true
 	end
 
+	local pending = {}
 	Lib.C(App.Player.CharacterAdded, function(character)
-		if next(worn) == nil then return end
-		local ids = {}
-		for id in pairs(worn) do ids[#ids + 1] = id; worn[id] = nil end
+		for id in pairs(worn) do pending[id] = true; worn[id] = nil end
+		if next(pending) == nil then return end
 		wearEvent:Fire()
-		character:WaitForChild("Humanoid", 10)
-		task.wait(1.5)
-		for _, id in ipairs(ids) do task.spawn(Lib.WearAccessory, id, true) end
+		if not character:WaitForChild("Humanoid", 10) then return end
+		character:WaitForChild("Head", 10)
+		Lib.WaitForAppearance(character, 8)
+		task.wait(0.5)
+		if App.Player.Character ~= character then return end
+		local ids = pending
+		pending = {}
+		for id in pairs(ids) do
+			task.spawn(function()
+				for _ = 1, 3 do
+					if App.Player.Character ~= character or worn[id] then return end
+					if Lib.WearAccessory(id, true) then return end
+					task.wait(1)
+				end
+			end)
+		end
 	end)
 
 	local function BindWear(button, assetId)
@@ -44751,6 +44828,59 @@ function Lib.FitMenuScale(cap)
 	return math.clamp(math.min(fit, math.clamp(view.Y / 1080, 0.8, 1), cap or math.huge), 0.35, 1)
 end
 
+-- Full-screen CanvasGroups are rasterised into a size-limited texture, which turns the loading screen
+-- into mush on wide / high-resolution monitors. Above this size the root is a plain Frame instead
+-- and the fade is emulated by tweening the transparency of its descendants.
+Lib.CanvasSafeSize = Vector2.new(1920, 1080)
+
+function Lib.CreateFadeRoot(name, zIndex)
+	local view = UI.Screen.AbsoluteSize
+	local plain = view.X > Lib.CanvasSafeSize.X or view.Y > Lib.CanvasSafeSize.Y
+	local props = { Name = name, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = zIndex, Parent = UI.Screen }
+	if not plain then props.GroupTransparency = 1 end
+	local root = Lib.Create(plain and "Frame" or "CanvasGroup", props)
+
+	local function Timer(time)
+		local value = Instance.new("NumberValue")
+		local tween = Services.Tween:Create(value, TweenInfo.new(time), { Value = 1 })
+		tween.Completed:Connect(function() value:Destroy() end)
+		tween:Play()
+		return tween
+	end
+
+	local function GoalFor(inst)
+		local goal
+		local function Add(prop)
+			if inst[prop] < 1 then
+				goal = goal or {}
+				goal[prop] = 1
+			end
+		end
+		if inst:IsA("GuiObject") then Add("BackgroundTransparency") end
+		if inst:IsA("CanvasGroup") then Add("GroupTransparency") end
+		if inst:IsA("TextLabel") or inst:IsA("TextButton") or inst:IsA("TextBox") then Add("TextTransparency") end
+		if inst:IsA("ImageLabel") or inst:IsA("ImageButton") then Add("ImageTransparency") end
+		if inst:IsA("UIStroke") then Add("Transparency") end
+		return goal
+	end
+
+	local function Fade(to, time, style, dir)
+		if not plain then
+			return Lib.Tween(root, time, style, dir, { GroupTransparency = to })
+		end
+		if to < 0.5 then return Timer(time) end
+		local info = TweenInfo.new(time, style, dir)
+		for _, inst in ipairs(root:GetDescendants()) do
+			local ok, goal = pcall(GoalFor, inst)
+			if ok and goal then
+				pcall(function() Services.Tween:Create(inst, info, goal):Play() end)
+			end
+		end
+		return Timer(time)
+	end
+	return root, Fade
+end
+
 -- ===== New Year decorations shared by the loading screen and the welcome menu =====
 Lib.XmasPalette = {
 	Red = Color3.fromRGB(235, 64, 82), Gold = Color3.fromRGB(255, 214, 120), Green = Color3.fromRGB(96, 214, 128),
@@ -45189,9 +45319,7 @@ local function StartLoadingSequence(Blur)
 		return tween
 	end
 
-	local SplashModal = Lib.Create("CanvasGroup", {
-		Name = "RavenScall_Splash", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, GroupTransparency = 1, ZIndex = 50, Parent = UI.Screen
-	})
+	local SplashModal, SplashFade = Lib.CreateFadeRoot("RavenScall_Splash", 50)
 
 	local Backdrop = Lib.Create("Frame", {
 		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 50, Parent = SplashModal
@@ -45461,7 +45589,7 @@ local function StartLoadingSequence(Blur)
 	Lib.ApplyTheme(Lib.ResolveTheme(State.SelectedThemeIndex) or State.CustomTheme or State.ThemeColor)
 	if State.Language == "Русский" then Lib.SetLanguage(State.Language, true) end
 
-	Lib.Tween(SplashModal, 0.45, Enum.EasingStyle.Quad, Out, { GroupTransparency = 0 })
+	SplashFade(0, 0.45, Enum.EasingStyle.Quad, Out)
 	for _, slot in ipairs(Slots) do
 		task.delay(slot[3], function()
 			if slot[1].Parent then
@@ -45514,7 +45642,7 @@ local function StartLoadingSequence(Blur)
 		StopListening()
 		pcall(Burst)
 		Lib.Tween(Blur, 0.45, Quad, Enum.EasingDirection.In, { Size = 0 })
-		local fadeOut = Lib.Tween(SplashModal, 0.4, Quad, Out, { GroupTransparency = 1 })
+		local fadeOut = SplashFade(1, 0.4, Quad, Out)
 
 		fadeOut.Completed:Connect(function()
 			if pulse then pulse:Cancel() end
@@ -45582,10 +45710,8 @@ local function PlayCinematicIntro(onComplete)
 		return tween
 	end
 
-	local IntroGui = Lib.Create("CanvasGroup", {
-		Name = "RavenScall_CinematicIntro", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, GroupTransparency = 1, ZIndex = 100, Parent = UI.Screen
-	})
-	Lib.Tween(IntroGui, 0.5, Quad, Out, { GroupTransparency = 0 })
+	local IntroGui, IntroFade = Lib.CreateFadeRoot("RavenScall_CinematicIntro", 100)
+	IntroFade(0, 0.5, Quad, Out)
 
 	local Backdrop = Lib.Create("Frame", {
 		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 100, Parent = IntroGui
@@ -45597,7 +45723,7 @@ local function PlayCinematicIntro(onComplete)
 	Lib.XmasScene(Backdrop, 100, Loop)
 
 	task.spawn(function()
-		local Stage = Lib.Create("CanvasGroup", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 120, Parent = IntroGui })
+		local Stage = Lib.Create("CanvasGroup", { Size = UDim2.fromOffset(900, 700), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, ZIndex = 120, Parent = IntroGui })
 		local Box = Lib.Create("Frame", {
 			Size = UDim2.fromOffset(360, 290), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, ZIndex = 120, Parent = Stage
 		})
@@ -45804,7 +45930,7 @@ local function PlayCinematicIntro(onComplete)
 		Lib.Tween(TimerFill, 3.6, Linear, Out, { Size = UDim2.fromScale(0, 1) })
 		task.wait(3.9)
 
-		local fade = Lib.Tween(IntroGui, 0.5, Quad, Out, { GroupTransparency = 1 })
+		local fade = IntroFade(1, 0.5, Quad, Out)
 		fade.Completed:Connect(function()
 			for i = 1, #Loops do Loops[i]:Cancel() end
 			IntroGui:Destroy()
