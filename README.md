@@ -14,6 +14,13 @@ By RS Project x Catalyst Team
 
 </div>
 
+#### Official links:
+Scriptblox: https://scriptblox.com/script/Universal-Script-Septus-Hub-V3-237606
+
+HaxHell: https://haxhell.com/scripts/universal-script-septus-hub-v3
+
+Discord Server: https://discord.gg/BftNnxefUE
+
 ### 🌑 Обзор
 **SEPTUS-Hub Redesign** — это переосмысление классического функционала с упором на производительность и визуальную чистоту. Проект создан для тех, кто ценит минимализм и стабильность при работе в среде Roblox.
 
