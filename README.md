@@ -21,6 +21,8 @@ HaxHell: https://haxhell.com/scripts/universal-script-septus-hub-v3
 
 Discord Server: https://discord.gg/BftNnxefUE
 
+Website: https://septushub.sx-api.workers.dev/
+
 ### 🌑 Обзор
 **SEPTUS-Hub Redesign** — это переосмысление классического функционала с упором на производительность и визуальную чистоту. Проект создан для тех, кто ценит минимализм и стабильность при работе в среде Roblox.
 
