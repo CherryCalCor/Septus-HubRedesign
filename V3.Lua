@@ -61,11 +61,14 @@ local App = {
 	},
 
 	State = {
+		ThemeAuto = false,
 		Minimized = false, Maximized = false,
 		ActiveMain = "",
 		CurrentTab = "", CurrentScriptsTab = "", CurrentEmotesTab = "", CurrentFeaturesTab = "", CurrentSettingsTab = "",
 		OriginalSize = UDim2.fromOffset(800, 540),
 		MenuAnim = "Standard",
+		ThemeAnim = "Wave",
+		NewYearIntro = true,
 		SHStyle = "Classic",
 		NavStyle = "Classic",
 		CornerRadius = 10,
@@ -75,6 +78,10 @@ local App = {
 		WindowTransparency = 0,
 		PanelTransparency = 0,
 		HideLogo = false,
+		MenuBlur = false,
+		MenuBlurSize = 14,
+		FrostedLook = false,
+		FrostIntensity = 50,
 		HideName = false,
 		LightTheme = false,
 		CustomTheme = nil,
@@ -98,7 +105,7 @@ local App = {
 		PlayerNotifsEnabled = true,
 
 		ScriptsPage = 1, ScriptsTotalPages = 1, ScriptsLoading = false, ScriptsCache = {}, ScriptsGen = 0, ScriptsCount = 0, ScriptsBackoff = 0,
-		ScriptsSources = { Rscripts = true }, ScriptsSort = "Relevance", ScriptsShow = "New", ScriptsOrder = "Descending", ScriptsGame = "", ScriptsQuery = "",
+		ScriptsSources = { Rscripts = true }, ScriptsSort = "Relevance", ScriptsShow = "New", ScriptsOrder = "Descending", ScriptsMode = "All", ScriptsKey = "All", ScriptsGame = "", ScriptsQuery = "",
 
 		EmotesPage = 1, EmotesTotalPages = 1, EmotesLoading = false,
 		EmotesCache = {},
@@ -111,6 +118,10 @@ local App = {
 		MarketplaceSection = "Emotes",
 		AccessoryMinPrice = "", AccessoryMaxPrice = "", AccessoryCreator = "",
 		AccessoryCache = {}, AccessoryGen = 0, AccessorySortLabel = "Most Popular", AccessoriesLoading = false, AccessoriesPage = 1, AccessoriesTotalPages = 1,
+		ClothingCategory = "Shirts", ClothingSortLabel = "Most Popular", ClothingMinPrice = "", ClothingMaxPrice = "", ClothingCreator = "",
+		ClothingCache = {}, ClothingGen = 0, ClothingLoading = false, ClothingPage = 1, ClothingTotalPages = 1,
+		BodyType = "Hair", BodySortLabel = "Most Popular", BodyMinPrice = "", BodyMaxPrice = "", BodyCreator = "",
+		BodyCache = {}, BodyGen = 0, BodyLoading = false, BodyPage = 1, BodyTotalPages = 1,
 		EmotesGen = 0,
 
 		CurrentEmoteTrack = nil,
@@ -119,6 +130,7 @@ local App = {
 		CurrentEmoteButton = nil,
 
 		BoostFPS = false,
+		BoostPreset = "Medium",
 		HideAccessories = false,
 		HidePlayers = false,
 		FullBright = false,
@@ -163,6 +175,21 @@ local App = {
 		StalkOffsetY = 0,
 		StalkOffsetZ = 3,
 		StalkDisableMovement = false,
+		StalkMode = "Snap",
+		StalkPreset = "Custom",
+		StalkDistance = 4,
+		StalkFacing = "Target Direction",
+		StalkSmooth = 8,
+		StalkOrbitRadius = 8,
+		StalkOrbitSpeed = 1.5,
+		StalkOrbitHeight = 0,
+		StalkCatchUp = true,
+		StalkResume = true,
+		StalkHud = true,
+		StalkHudPos = "Top",
+		StalkWallGuard = true,
+		StalkVoidGuard = true,
+		StalkPathing = true,
 
 		FakeLagSuspension = false,
 		FakeLagUsual = false,
@@ -228,14 +255,18 @@ local Refs = App.Refs
 
 Lib.Conns = {}
 Lib.Version = {
-	Current = "4.1.1",
-	Display = "V4.1.1",
+	Current = "4.2",
+	Display = "V4.2",
 	Url = "https://raw.githubusercontent.com/CherryCalCor/Septus-HubRedesign/refs/heads/main/version.json",
 	Repo = "https://github.com/CherryCalCor/Septus-HubRedesign",
 	Status = "idle",
 	Listeners = {}
 }
 Refs.OrigFOV = App.Camera and App.Camera.FieldOfView or 70
+
+pcall(function()
+	if isfile and readfile and isfile("SeptusHub_Intro.txt") and readfile("SeptusHub_Intro.txt") == "off" then State.NewYearIntro = false end
+end)
 
 function Lib.C(signal, callback)
 	local connection = signal:Connect(callback)
@@ -551,6 +582,43 @@ Lib.GTATheme = {
 	SwitchOff = Color3.fromRGB(72, 36, 100)
 }
 
+Lib.TimeThemes = {
+	[-3] = {
+		Name = "Morning", Label = "Morning 🌅", Decor = "tod_morning",
+		Background = Color3.fromRGB(255, 243, 230), Surface = Color3.fromRGB(255, 251, 245), Item = Color3.fromRGB(255, 233, 214),
+		Text = Color3.fromRGB(74, 44, 32), Muted = Color3.fromRGB(150, 110, 92), Accent = Color3.fromRGB(255, 140, 66), SwitchOff = Color3.fromRGB(238, 214, 196)
+	},
+	[-4] = {
+		Name = "Day", Label = "Day ☀", Decor = "tod_day",
+		Background = Color3.fromRGB(216, 236, 255), Surface = Color3.fromRGB(242, 249, 255), Item = Color3.fromRGB(194, 222, 250),
+		Text = Color3.fromRGB(16, 40, 72), Muted = Color3.fromRGB(78, 108, 148), Accent = Color3.fromRGB(30, 136, 255), SwitchOff = Color3.fromRGB(186, 210, 236)
+	},
+	[-5] = {
+		Name = "Evening", Label = "Evening 🌆", Decor = "tod_evening",
+		Background = Color3.fromRGB(40, 22, 52), Surface = Color3.fromRGB(58, 32, 66), Item = Color3.fromRGB(82, 44, 78),
+		Text = Color3.fromRGB(255, 236, 222), Muted = Color3.fromRGB(216, 160, 150), Accent = Color3.fromRGB(255, 118, 74), SwitchOff = Color3.fromRGB(98, 54, 86)
+	},
+	[-6] = {
+		Name = "Night", Label = "Night 🌙", Decor = "tod_night",
+		Background = Color3.fromRGB(6, 8, 22), Surface = Color3.fromRGB(13, 16, 38), Item = Color3.fromRGB(22, 27, 58),
+		Text = Color3.fromRGB(226, 232, 255), Muted = Color3.fromRGB(122, 134, 180), Accent = Color3.fromRGB(150, 160, 255), SwitchOff = Color3.fromRGB(30, 36, 70)
+	}
+}
+
+function Lib.TimeThemeIndex()
+	local hour = DateTime.now():ToLocalTime().Hour
+	if hour >= 6 and hour < 11 then return -3 end
+	if hour >= 11 and hour < 17 then return -4 end
+	if hour >= 17 and hour < 22 then return -5 end
+	return -6
+end
+
+function Lib.ApplyTimeTheme()
+	if not State.ThemeAuto or State.Unloaded then return end
+	local index = Lib.TimeThemeIndex()
+	if index ~= State.SelectedThemeIndex and Lib.SelectTheme then Lib.SelectTheme(index, true) end
+end
+
 function Lib.ThemeColor(factor)
 	if factor == 0.5 then return Lib.Theme.Card end
 	if factor == 0.7 then return Lib.Theme.Item end
@@ -568,6 +636,8 @@ end
 function Lib.ResolveTheme(index)
 	if index and index <= -100 then return Lib.Advent and Lib.Advent.ThemeSpec(-100 - index) end
 	if index == 0 then return Lib.HalloweenTheme end
+	local timed = Lib.TimeThemes[index]
+	if timed then return timed end
 	if index == -1 then return Lib.WinterTheme end
 	if index == -2 then return Lib.GTATheme end
 	local presets = Lib.ThemePresets
@@ -883,6 +953,96 @@ function Lib.ApplyTheme(spec, instant)
 	end
 end
 
+function Lib.ThemeTransition(spec, apply)
+	local main, style = UI.Main, State.ThemeAnim
+	if style == "Off" or not main or not main.Visible or State.MenuHiding or State.Minimized or not Lib.CascadeReady then
+		apply()
+		return
+	end
+	if Lib.ThemeFx then Lib.ThemeFx.Finish() end
+
+	local isTable = typeof(spec) == "table"
+	local fill = isTable and spec.Background or spec
+	if not isTable and Lib.Luma(fill) < 0.65 then fill = fill:Lerp(Color3.new(0, 0, 0), 0.55) end
+	local accent = isTable and spec.Accent or spec
+
+	local scale = Lib.UIScaleOf(main)
+	local size = main.AbsoluteSize / scale
+	local mouse = Services.UserInputService:GetMouseLocation()
+	local inset = UI.Screen.IgnoreGuiInset and 0 or Services.GuiService:GetGuiInset().Y
+	local origin = (Vector2.new(mouse.X, mouse.Y - inset) - main.AbsolutePosition) / scale
+	if origin.X < 0 or origin.Y < 0 or origin.X > size.X or origin.Y > size.Y then origin = size / 2 end
+
+	local layer = Lib.Create("CanvasGroup", {
+		Name = "ThemeFx", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 400, Interactable = false, Parent = main,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, State.CornerRadius) })
+	})
+	local Quint, Quad, Sine = Enum.EasingStyle.Quint, Enum.EasingStyle.Quad, Enum.EasingStyle.Sine
+	local Out, InOut = Enum.EasingDirection.Out, Enum.EasingDirection.InOut
+	local mid, fade, total
+
+	if style == "Sweep" then
+		local function Band(color, points, z)
+			Lib.Create("Frame", {
+				Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = z, Parent = layer,
+				Lib.Create("UIGradient", { Name = "Band", Rotation = 18, Offset = Vector2.new(-1, 0), Transparency = NumberSequence.new(points) })
+			})
+		end
+		Band(accent, {
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1), NumberSequenceKeypoint.new(0.47, 0.35),
+			NumberSequenceKeypoint.new(0.5, 1), NumberSequenceKeypoint.new(1, 1)
+		}, 401)
+		Band(fill, {
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.28, 1), NumberSequenceKeypoint.new(0.44, 0.08),
+			NumberSequenceKeypoint.new(0.56, 0.08), NumberSequenceKeypoint.new(0.72, 1), NumberSequenceKeypoint.new(1, 1)
+		}, 402)
+		for _, band in ipairs(layer:GetDescendants()) do
+			if band.Name == "Band" then
+				Lib.Tween(band, 0.85, Sine, InOut, { Offset = Vector2.new(1, 0) })
+			end
+		end
+		mid, fade, total = 0.4, 0.8, 0.95
+	else
+		local reach = math.sqrt(math.max(origin.X, size.X - origin.X) ^ 2 + math.max(origin.Y, size.Y - origin.Y) ^ 2) * 2 + 40
+		local function Disc(color, transparency, z)
+			return Lib.Create("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(origin.X, origin.Y), Size = UDim2.fromOffset(0, 0),
+				BackgroundColor3 = color, BackgroundTransparency = transparency, BorderSizePixel = 0, ZIndex = z, Parent = layer,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+		end
+		local lead, body = Disc(accent, 0.5, 401), Disc(fill, 0.1, 402)
+		Lib.Tween(lead, 0.6, Quint, Out, { Size = UDim2.fromOffset(reach, reach) })
+		task.delay(0.07, function()
+			if body.Parent then Lib.Tween(body, 0.6, Quint, Out, { Size = UDim2.fromOffset(reach, reach) }) end
+		end)
+		mid, fade, total = 0.3, 0.55, 1.05
+	end
+
+	local fx = { applied = false, done = false }
+	function fx.Apply()
+		if fx.applied then return end
+		fx.applied = true
+		apply()
+	end
+	function fx.Finish()
+		if fx.done then return end
+		fx.done = true
+		fx.Apply()
+		layer:Destroy()
+		if Lib.ThemeFx == fx then Lib.ThemeFx = nil end
+	end
+	Lib.ThemeFx = fx
+
+	task.delay(mid, function()
+		if not fx.done then fx.Apply() end
+	end)
+	task.delay(fade, function()
+		if not fx.done then Lib.Tween(layer, total - fade, Quad, Out, { GroupTransparency = 1 }) end
+	end)
+	task.delay(total, fx.Finish)
+end
+
 do
 	local users = 0
 
@@ -969,6 +1129,40 @@ end
 do
 	local LANG_FILE = "SeptusHub_Language.txt"
 	local Dict = {
+		["Starting up"] = "Запуск",
+		["Loading modules"] = "Загрузка модулей",
+		["Preparing interface"] = "Подготовка интерфейса",
+		["Almost ready"] = "Почти готово",
+		["Ready"] = "Готово",
+		["New Year Loading Screen"] = "Новогодний загрузочный экран",
+		["Keeps the New Year decorations on the intro and welcome screen; turn off for a clean look at the next start"] = "Показывает праздничное интро и новогоднее приветствие при следующем запуске хаба",
+		["Startup"] = "Запуск",
+		["Theme Animation"] = "Анимация темы",
+		["Theme Transition"] = "Смена темы",
+		["Sweep"] = "Полоса",
+		["Player Filter"] = "Фильтр игроков",
+		["ESP Player Filter"] = "Фильтр игроков ESP",
+		["ESP Selected Players"] = "Выбранные игроки ESP",
+		["Choose which players get ESP"] = "Выберите игроков, для которых включается ESP",
+		["All Players"] = "Все игроки",
+		["Only Selected"] = "Только выбранные",
+		["All Except Selected"] = "Все, кроме выбранных",
+		["All Items"] = "Все предметы",
+		["Item Filter Mode"] = "Режим фильтра предметов",
+		["Selected Items"] = "Выбранные предметы",
+		["Choose which items get ESP"] = "Выберите предметы, для которых включается ESP",
+		["Choose..."] = "Выбрать...",
+		["Search..."] = "Поиск...",
+		["Nothing found"] = "Ничего не найдено",
+		["Not in server"] = "Нет на сервере",
+		["Not found nearby"] = "Не найден поблизости",
+		["Not available"] = "Недоступно",
+		["No other players in the server"] = "На сервере нет других игроков",
+		["No items found yet"] = "Предметы пока не найдены",
+		["Adding a choice to turn off the New Year decorations of the loading screen: Settings > Appearance > Interface > Startup now has a New Year Loading Screen switch that keeps the intro and welcome screen but removes the snow, tree, wreath, hat, countdown and festive colors."] = "Добавлена возможность отключить новогоднее оформление загрузочного экрана: в Settings > Appearance > Interface > Startup появился переключатель New Year Loading Screen, который оставляет интро и приветствие, но убирает снег, ёлку, венок, шапку, таймер и праздничные цвета.",
+		["Adding a theme change animation: a Wave that spreads from the cursor or a Sweep that glides across the window, with a Theme Transition choice in Appearance > Theme."] = "Добавлена анимация смены темы: Волна, расходящаяся от курсора, или Полоса, скользящая по окну, с выбором Theme Transition в Appearance > Theme.",
+		["Adding player selection to ESP: choose Only Selected or All Except Selected players in ESP settings and pick the players from a list with avatars, search, All and Clear."] = "В ESP добавлен выбор игроков: в настройках ESP можно выбрать режим Only Selected или All Except Selected и отметить игроков в списке с аватарами, поиском и кнопками All и Clear.",
+		["Adding item selection to Item ESP: choose Only Selected or All Except Selected items and pick them from a live list of found items grouped by name."] = "В Item ESP добавлен выбор предметов: режимы Only Selected и All Except Selected, а предметы выбираются из живого списка найденных предметов, сгруппированных по названию.",
 		["Dec 7 - 30"] = "7 - 30 дек",
 		["Pets"] = "Питомцы",
 		["Pet Settings"] = "Настройки питомцев",
@@ -1222,6 +1416,15 @@ do
 		["All Themes"] = "Все темы",
 		["Built-in"] = "Встроенные",
 		["Add Custom Theme"] = "Добавить свою тему",
+		["Adding four time-of-day themes to Settings > Appearance > Theme: Morning, Day, Evening and Night. Each one has its own palette and animated scenery: a rising sun with drifting clouds, a bright sky with hills, a sunset with a setting sun and first stars, and a night sky with a moon, twinkling stars and meteors."] = "Добавлены четыре темы по времени суток в «Настройки > Внешний вид > Тема»: Утро, День, Вечер и Ночь. У каждой своя палитра и анимированное оформление: восходящее солнце с плывущими облаками, яркое небо с холмами, закат с заходящим солнцем и первыми звёздами, ночное небо с луной, мерцающими звёздами и метеорами.",
+		["Adding the Time of Day Theme switch to Appearance > Theme: the hub changes the theme by itself by your local time (Morning 06-11, Day 11-17, Evening 17-22, Night 22-06) with the Theme Transition animation. Choosing a theme by hand turns it off, and the setting is saved in configs."] = "Добавлен переключатель «Тема по времени суток» в «Внешний вид > Тема»: хаб сам меняет тему по вашему местному времени (Утро 06–11, День 11–17, Вечер 17–22, Ночь 22–06) с анимацией Theme Transition. Выбор темы вручную выключает его, а настройка сохраняется в конфигах.",
+		["Morning 🌅"] = "Утро 🌅",
+		["Day ☀"] = "День ☀",
+		["Evening 🌆"] = "Вечер 🌆",
+		["Night 🌙"] = "Ночь 🌙",
+		["Time of Day"] = "Время суток",
+		["Time of Day Theme"] = "Тема по времени суток",
+		["Switches Morning, Day, Evening and Night themes automatically by your local time"] = "Автоматически меняет темы Утро, День, Вечер и Ночь по вашему местному времени",
 		["Dark"] = "Тёмная",
 		["Crimson"] = "Малиновая",
 		["Blue"] = "Синяя",
@@ -1298,10 +1501,68 @@ do
 		["Behavior"] = "Поведение",
 		["Boost FPS"] = "Повышение FPS",
 		["Boost FPS & World"] = "Повышение FPS и мир",
+		["Adding undo to Part Deleted: Ctrl+Z brings back the last deleted part, and a Deleted Parts window (gear next to Part Deleted) lists the deleted parts with Restore for each one, Restore All and Forget All. Parts are now hidden instead of destroyed, the list keeps the latest 100. Commands: undelete [all]."] = "Добавлена отмена удаления в Part Deleted: Ctrl+Z возвращает последнюю удалённую деталь, а окно «Удалённые детали» (шестерёнка рядом с Part Deleted) показывает список удалённых деталей с кнопкой «Вернуть» для каждой, «Вернуть всё» и «Забыть всё». Детали теперь скрываются, а не уничтожаются, список хранит последние 100. Команда: undelete [all].",
+		["Adding three Boost FPS presets (Low, Medium, Extreme) and a result line that shows your FPS before and after enabling. The map is now processed in parts, so enabling it no longer freezes the game, and Boost FPS can be set with the command boost [low | medium | extreme]."] = "Добавлены три пресета Boost FPS (Low, Medium, Extreme) и строка результата с FPS до и после включения. Карта теперь обрабатывается частями, поэтому включение больше не подвешивает игру, а Boost FPS можно задать командой boost [low | medium | extreme].",
+		["Lowers graphics quality for extra FPS, choose a preset below"] = "Снижает качество графики для прироста FPS, пресет выбирается ниже",
+		["Deletes clicked parts locally, Ctrl+Z brings them back"] = "Локально удаляет детали по клику, Ctrl+Z возвращает их",
+		["Boost Preset"] = "Пресет Boost FPS",
+		["Low"] = "Низкий",
+		["Medium"] = "Средний",
+		["Extreme"] = "Экстремальный",
+		["Shadows, particles and reflections off"] = "Без теней, частиц и отражений",
+		["Low + plain materials, no post effects, flat water"] = "Low + простые материалы, без пост-эффектов, плоская вода",
+		["Medium + no decals, simple meshes, no fog"] = "Medium + без декалей, простые меши, без тумана",
+		["FPS Result"] = "Результат FPS",
+		["Measuring..."] = "Замер...",
+		["Deleted Parts"] = "Удалённые детали",
+		["Undo Last"] = "Отменить последнее",
+		["Brings back the last deleted part, Ctrl+Z"] = "Возвращает последнюю удалённую деталь, Ctrl+Z",
+		["Restore All"] = "Вернуть всё",
+		["Brings back every deleted part"] = "Возвращает все удалённые детали",
+		["Forget All"] = "Забыть всё",
+		["Clears the list, the parts stay deleted for good"] = "Очищает список, детали остаются удалёнными навсегда",
+		["Nothing deleted yet"] = "Пока ничего не удалено",
+		["Restore"] = "Вернуть",
+		["Part Restored"] = "Деталь возвращена",
+		["Bring back deleted parts"] = "Вернуть удалённые детали",
 		["Bring Parts"] = "Притягивание деталей",
 		["Browse"] = "Обзор",
 		["Marketplace"] = "Маркетплейс",
 		["Accessories"] = "Аксессуары",
+		["Clothing"] = "Одежда",
+		["Shirts"] = "Рубашки",
+		["T-shirts"] = "Футболки",
+		["Sweaters"] = "Свитера",
+		["Jackets"] = "Куртки",
+		["Pants"] = "Штаны",
+		["Dresses & Skirts"] = "Платья и юбки",
+		["Bodysuits"] = "Боди",
+		["Shorts"] = "Шорты",
+		["Shoes"] = "Обувь",
+		["Classic Shirts"] = "Классические рубашки",
+		["Classic T-Shirts"] = "Классические футболки",
+		["Classic Pants"] = "Классические штаны",
+		["Category"] = "Категория",
+		["Most Popular"] = "Самые популярные",
+		["Most Favorited"] = "Чаще в избранном",
+		["Price: Low to High"] = "Цена: по возрастанию",
+		["Price: High to Low"] = "Цена: по убыванию",
+		["Clothing Filters"] = "Фильтры одежды",
+		["Pick a category, sorting, price range and creator"] = "Выберите категорию, сортировку, диапазон цен и создателя",
+		["Sort clothing by"] = "Сортировка одежды",
+		["Price range (Robux)"] = "Диапазон цен (Robux)",
+		["Creator username"] = "Ник создателя",
+		["Enter creator username"] = "Введите ник создателя",
+		["Min"] = "Мин",
+		["Max"] = "Макс",
+		["Search clothing..."] = "Поиск одежды...",
+		["Loading clothing..."] = "Загрузка одежды...",
+		["Failed to load clothing"] = "Не удалось загрузить одежду",
+		["Clothing equipped"] = "Одежда надета",
+		["Could not read the contents of this bundle"] = "Не удалось прочитать состав набора",
+		["No saved clothing yet\nTap the star on a clothing card to save it"] = "Пока нет сохранённой одежды\nНажмите на звёздочку на карточке одежды, чтобы сохранить",
+		["No saved accessories yet\nTap the star on an accessory card to save it"] = "Пока нет сохранённых аксессуаров\nНажмите на звёздочку на карточке аксессуара, чтобы сохранить",
+		["Adding the Clothing section to Marketplace: shirts, T-shirts, sweaters, jackets, pants, dresses and skirts, bodysuits, shorts, shoes and classic clothing with search, Try on, Wear, Saved and filters by category, price, popularity, favorites, newness and creator."] = "Добавлен раздел «Одежда» в Marketplace: рубашки, футболки, свитера, куртки, штаны, платья и юбки, боди, шорты, обувь и классическая одежда с поиском, примеркой, кнопкой «Надеть», сохранёнными и фильтрами по категории, цене, популярности, избранному, новизне и создателю.",
 		["Bunny Hop"] = "Банни-хоп",
 		["Call Tracing"] = "Трассировка вызовов",
 		["Call code copied"] = "Код вызова скопирован",
@@ -1477,6 +1738,15 @@ do
 		["Max Speed"] = "Макс. скорость",
 		["Maximum horizontal speed in studs per second"] = "Максимальная горизонтальная скорость в стадах в секунду",
 		["Menu Animation"] = "Анимация меню",
+		["Glass & Blur"] = "Стекло и размытие",
+		["Menu Backdrop Blur"] = "Размытие сцены за меню",
+		["Softly blurs the game scene behind the menu while it is open"] = "Мягко размывает игровую сцену за меню, пока оно открыто",
+		["Backdrop Blur Strength"] = "Сила размытия сцены",
+		["How strong the scene blur behind the menu is"] = "Насколько сильно размывается сцена за меню",
+		["Frosted Look"] = "Матовое стекло",
+		["Adds a soft frosted-glass sheen and a light glass edge to the main window"] = "Добавляет окну мягкий матовый блик и светлую стеклянную кромку",
+		["Frost Intensity"] = "Интенсивность матовости",
+		["How visible the frosted sheen and glass edge are"] = "Насколько заметны матовый блик и стеклянная кромка",
 		["SH Button Style"] = "Стиль кнопки SH",
 		["Merges looped and repeated calls into one entry"] = "Объединяет повторяющиеся вызовы в одну запись",
 		["Message Types"] = "Типы сообщений",
@@ -3464,6 +3734,238 @@ do
 		["Blacklisted Player Joined"] = "Игрок из чёрного списка зашёл",
 		["Blacklisted Player Left"] = "Игрок из чёрного списка вышел",
 		["Blacklisted Player In Server"] = "Игрок из чёрного списка на сервере",
+		["Outfits"] = "Образы",
+		["Wheel"] = "Колесо",
+		["Outfit name"] = "Название образа",
+		["Save current look"] = "Сохранить текущий образ",
+		["Paste an outfit code"] = "Вставьте код образа",
+		["Applying..."] = "Применение...",
+		["Applied"] = "Применён",
+		["Update"] = "Обновить",
+		["Code"] = "Код",
+		["Sure?"] = "Точно?",
+		["Close"] = "Закрыть",
+		["Click"] = "Клик",
+		["Emote"] = "Эмоция",
+		["No outfits yet\nWear accessories or an animation pack, then press Save current look"] = "Образов пока нет\nНадейте аксессуары или пак анимаций и нажмите «Сохранить текущий образ»",
+		["Emote Wheel"] = "Колесо эмоций",
+		["Wheel Design"] = "Дизайн колеса",
+		["Radial"] = "Радиальное",
+		["Taskbar"] = "Панель задач",
+		["Radial Selection"] = "Выбор в радиальном колесе",
+		["Release key"] = "Отпустить клавишу",
+		["Keybind"] = "Клавиша",
+		["Assign a key to Emote Wheel in Settings > Binds"] = "Назначьте клавишу для колеса эмоций в Настройки > Бинды",
+		["Quick access to your favourite emotes without opening the hub"] = "Быстрый доступ к любимым эмоциям без открытия хаба",
+		["Wheel Slots"] = "Слоты колеса",
+		["Fill from Saved"] = "Заполнить из сохранённых",
+		["Use your first eight saved emotes"] = "Использовать первые восемь сохранённых эмоций",
+		["Clear all slots"] = "Очистить все слоты",
+		["Empty every slot of the wheel and the taskbar"] = "Освободить все слоты колеса и панели задач",
+		["Look and Behaviour"] = "Внешний вид и поведение",
+		["Wheel Size"] = "Размер колеса",
+		["Size of the radial wheel"] = "Размер радиального колеса",
+		["Taskbar Offset"] = "Отступ панели задач",
+		["Distance between the taskbar and the bottom edge of the screen"] = "Расстояние от панели задач до нижнего края экрана",
+		["Taskbar Auto-hide"] = "Автоскрытие панели задач",
+		["The taskbar slides away and returns when the cursor goes to the bottom edge"] = "Панель уезжает вниз и возвращается, когда курсор у нижнего края",
+		["Wheel Button"] = "Кнопка колеса",
+		["A draggable on-screen button that opens the radial wheel, handy on touch devices"] = "Перетаскиваемая кнопка на экране, открывающая колесо; удобна на сенсорных устройствах",
+		["Clear slot"] = "Очистить слот",
+		["Choose an emote"] = "Выберите эмоцию",
+		["Empty slot"] = "Пустой слот",
+		["Assign it in Marketplace > Wheel"] = "Назначьте в Маркетплейс > Колесо",
+		["Release to play"] = "Отпустите, чтобы запустить",
+		["Click to play"] = "Нажмите, чтобы запустить",
+		["Pick emotes for the taskbar"] = "Выберите эмоции для панели задач",
+		["Stop emote"] = "Остановить эмоцию",
+		["This emote could not be played"] = "Не удалось воспроизвести эмоцию",
+		["Could not build the wheel"] = "Не удалось создать колесо",
+		["Could not build the taskbar"] = "Не удалось создать панель задач",
+		["Turn it on in Marketplace > Wheel"] = "Включите в Маркетплейс > Колесо",
+		["Outfit applied"] = "Образ применён",
+		["Outfit applied, some items failed to load"] = "Образ применён, но часть предметов не загрузилась",
+		["Outfit could not be applied"] = "Не удалось применить образ",
+		["No saved outfits yet"] = "Сохранённых образов пока нет",
+		["Accessories taken off"] = "Аксессуары сняты",
+		["Nothing to save: wear an accessory or an animation pack first"] = "Нечего сохранять: сначала наденьте аксессуар или пак анимаций",
+		["Outfit updated"] = "Образ обновлён",
+		["Could not create a code"] = "Не удалось создать код",
+		["Outfit code copied"] = "Код образа скопирован",
+		["Code placed in the field above"] = "Код помещён в поле выше",
+		["Outfit limit reached"] = "Достигнут лимит образов",
+		["Outfit saved"] = "Образ сохранён",
+		["This is not an outfit code"] = "Это не код образа",
+		["Outfit imported"] = "Образ импортирован",
+		["Save emotes with the star in Marketplace first"] = "Сначала сохраните эмоции звёздочкой в Маркетплейсе",
+		["Opens the emote wheel or shows and hides the emote taskbar"] = "Открывает колесо эмоций или показывает и скрывает панель эмоций",
+		["Outfit: Next"] = "Образ: следующий",
+		["Applies the next saved outfit"] = "Применяет следующий сохранённый образ",
+		["Outfit: Previous"] = "Образ: предыдущий",
+		["Applies the previous saved outfit"] = "Применяет предыдущий сохранённый образ",
+		["Outfit: Take Off All"] = "Образ: снять всё",
+		["Takes off every accessory put on from the hub"] = "Снимает все аксессуары, надетые через хаб",
+		["Adding Outfits to Marketplace: save your worn accessories and the active animation pack as a named outfit, apply it in one click, update it with your current look, share it as a code and import codes from others."] = "Добавлены образы в Marketplace: сохраняйте надетые аксессуары и активный пак анимаций как именной образ, применяйте его в один клик, обновляйте текущим видом, делитесь кодом и импортируйте чужие коды.",
+		["Adding Emote Wheel with two designs: a Radial wheel that opens on a keybind (hold and release the key or click an emote) and a Windows 11 style Taskbar at the bottom center of the screen, outside the hub window."] = "Добавлено колесо эмоций с двумя дизайнами: радиальное колесо, которое открывается по бинду (удерживайте и отпустите клавишу или нажмите на эмоцию), и панель задач в стиле Windows 11 внизу по центру экрана, вне окна хаба.",
+		["Adding the Wheel tab to Marketplace: assign up to eight emotes from Saved and Recent, switch the design, set the wheel size, taskbar offset and auto-hide, and turn on a draggable on-screen button for touch devices."] = "Добавлена вкладка «Колесо» в Marketplace: назначайте до восьми эмоций из сохранённых и недавних, переключайте дизайн, настраивайте размер колеса, отступ и автоскрытие панели задач и включайте перетаскиваемую кнопку на экране для сенсорных устройств.",
+		["Adding Emote Wheel, Outfit: Next, Outfit: Previous and Outfit: Take Off All to Settings > Binds."] = "Добавлены бинды «Колесо эмоций», «Образ: следующий», «Образ: предыдущий» и «Образ: снять всё» в Настройки > Бинды.",
+		["Your skin, accessories and animation pack in one look"] = "Ваш скин, аксессуары и пак анимаций в одном образе",
+		["Worn"] = "Надето",
+		["Pack only"] = "Только пак",
+		["1 item"] = "1 предмет",
+		["Packs"] = "Паки",
+		["Load more"] = "Загрузить ещё",
+		["Searching Marketplace..."] = "Поиск в Marketplace...",
+		["No results found"] = "Ничего не найдено",
+		["No matches in this list"] = "В этом списке ничего нет",
+		["Nothing played recently yet"] = "Недавно ничего не воспроизводилось",
+		["Search emotes and animation packs in Marketplace..."] = "Поиск эмоций и паков анимаций в Marketplace...",
+		["Fixed Classic Shirts, Classic T-Shirts and Classic Pants in Marketplace > Clothing: Wear no longer fails with the Roblox did not allow this asset to load error, and the Try on preview no longer scatters the avatar into parts flying far away."] = "Исправлены классические рубашки, футболки и штаны в Marketplace > Одежда: кнопка «Надеть» больше не выдаёт ошибку «Roblox не разрешил загрузить этот предмет», а в примерке аватар больше не разлетается на части.",
+		["Redesigned the Outfits tab: every outfit now shows a full copy of your skin wearing its accessories and plays the animation pack saved in it, rotates on hover and marks the outfit that is worn right now."] = "Переработана вкладка «Образы»: каждый образ теперь показывает полную копию вашего скина с надетыми аксессуарами и проигрывает сохранённый в нём пак анимаций, вращается при наведении и отмечает образ, который надет сейчас.",
+		["Redesigned the slot menu of the Emote Wheel: a grid with Saved, Recent and Marketplace tabs, search for emotes and animation packs straight from the Marketplace and All, Emotes and Packs filters."] = "Переработано меню выбора слота колеса эмоций: сетка с вкладками «Сохранённые», «Недавние» и «Marketplace», поиск эмоций и паков анимаций прямо из Marketplace и фильтры «Все», «Эмоции» и «Паки».",
+		["Clothing Folders"] = "Папки одежды",
+		["Body"] = "Тело",
+		["Body Folders"] = "Папки тела",
+		["Emotes Folders"] = "Папки эмоций",
+		["Body Filters"] = "Фильтры тела",
+		["Pick a type, sorting, price range and creator"] = "Выберите тип, сортировку, диапазон цен и создателя",
+		["Type"] = "Тип",
+		["Hair"] = "Волосы",
+		["Heads"] = "Головы",
+		["Full Bodies"] = "Тела целиком",
+		["Full body"] = "Тело целиком",
+		["Head"] = "Голова",
+		["Best Selling"] = "Лидеры продаж",
+		["Sort body by"] = "Сортировка тела",
+		["Search body..."] = "Поиск по телу...",
+		["Loading body..."] = "Загрузка тела...",
+		["Failed to load body"] = "Не удалось загрузить тело",
+		["Heads and bodies need an R15 avatar"] = "Головам и телам нужен R15 аватар",
+		["Could not load this body"] = "Не удалось загрузить это тело",
+		["Unable to load this body"] = "Не удалось загрузить это тело",
+		["Head equipped"] = "Голова надета",
+		["Body equipped"] = "Тело надето",
+		["Adding the Body section to Marketplace: Hair, Heads and Full Bodies with an All switch, Preview, Wear, search, Saved and Body Folders, plus filters by type, popularity, favorites, price, creator, newness and best selling."] = "Добавлен раздел «Тело» в Marketplace: волосы, головы и тела целиком с переключателем «Все», предпросмотром, кнопкой «Надеть», поиском, сохранёнными и папками тела, а также фильтрами по типу, популярности, избранному, цене, создателю, новизне и продажам.",
+		["Adding Best Selling sorting to Emotes, Accessories and Clothing, and renaming Collections in Marketplace to Emotes Folders."] = "Добавлена сортировка «Лидеры продаж» в эмоции, аксессуары и одежду, а «Коллекции» в Marketplace переименованы в «Папки эмоций».",
+		["Player Inspector"] = "Инспектор игрока",
+		["Mode"] = "Режим",
+		["Key system"] = "Система ключей",
+		["Free"] = "Бесплатные",
+		["Paid"] = "Платные",
+		["No key"] = "Без ключа",
+		["Key only"] = "Только с ключом",
+		["Adding the Mode (All, Free, Paid) and Key system (All, No key, Key only) filters to Scripts > Filters: they work with every connected service, and paid scripts now get a Paid badge."] = "Добавлены фильтры Режим (Все, Бесплатные, Платные) и Система ключей (Все, Без ключа, Только с ключом) в Скрипты > Фильтры: они работают со всеми подключёнными сервисами, а у платных скриптов появился значок Paid.",
+		["Fixed the Advent Calendar and Christmas Tree themes from the previous update showing up without decorations on accounts that never claimed them: their saves and custom themes are now stored separately for each account, and copies of unclaimed themes are removed."] = "Исправлено появление тем адвент-календаря и ёлки из прошлого обновления без украшений у аккаунтов, которые их не забирали: сохранения и кастомные темы теперь хранятся отдельно для каждого аккаунта, а копии неполученных тем удаляются.",
+		["Inspector Panel"] = "Панель инспектора",
+		["Opens a side menu when you press a player in the list"] = "Открывает боковое меню при нажатии на игрока в списке",
+		["Click To Inspect"] = "Осмотр по клику",
+		["Press a player in the world to select them and open the menu"] = "Нажмите на игрока в мире, чтобы выбрать его и открыть меню",
+		["Clear Inspector ESP"] = "Сбросить ESP инспектора",
+		["Turns off the personal ESP of every player"] = "Выключает личный ESP всех игроков",
+		["Restore My Look"] = "Вернуть мой вид",
+		["Returns your own clothing and accessories after copying a skin"] = "Возвращает вашу одежду и аксессуары после копирования скина",
+		["Tag"] = "Метка",
+		["Track"] = "Слежка",
+		["Clipboard"] = "Буфер обмена",
+		["Player ESP"] = "ESP игрока",
+		["Personal highlight and info tag for this player"] = "Личная подсветка и информация для этого игрока",
+		["Info Tag"] = "Информация",
+		["Copy Skin"] = "Копировать скин",
+		["Clothing, colors, face and accessories"] = "Одежда, цвета, лицо и аксессуары",
+		["Bring your own outfit back"] = "Вернуть ваш собственный образ",
+		["View the world through their camera"] = "Смотреть через камеру игрока",
+		["Follow"] = "Следовать",
+		["Stay locked next to this player"] = "Держаться рядом с игроком",
+		["Teleport To"] = "Телепорт к игроку",
+		["Move next to this player"] = "Переместиться к игроку",
+		["Spin-fling this player"] = "Отбросить игрока вращением",
+		["Alert when they join or leave"] = "Оповещать, когда игрок заходит или выходит",
+		["Blacklist"] = "Чёрный список",
+		["Mark and warn when they join"] = "Пометить и предупредить при входе",
+		["Username"] = "Ник",
+		["Profile"] = "Профиль",
+		["Copy parts"] = "Копировать части",
+		["Body Colors"] = "Цвета тела",
+		["Face"] = "Лицо",
+		["Copy Everything"] = "Копировать всё",
+		["Same as Copy Skin"] = "То же, что «Копировать скин»",
+		["No accessories visible"] = "Аксессуаров не видно",
+		["Tag text"] = "Текст метки",
+		["Tag color"] = "Цвет метки",
+		["Apply Tag"] = "Применить метку",
+		["Shown above the head and in the list"] = "Показывается над головой и в списке",
+		["Remove Tag"] = "Убрать метку",
+		["Clear the tag of this player"] = "Очистить метку этого игрока",
+		["Only you can see tags. They are saved and come back when the player joins again."] = "Метки видите только вы. Они сохраняются и возвращаются, когда игрок заходит снова.",
+		["Character is not loaded"] = "Персонаж не загружен",
+		["Nothing to restore"] = "Нечего возвращать",
+		["Your look was restored"] = "Ваш вид возвращён",
+		["Copied to clipboard"] = "Скопировано в буфер",
+		["Accessory is no longer available"] = "Аксессуар больше недоступен",
+		["Type a tag first"] = "Сначала введите метку",
+		["Tag removed"] = "Метка убрана",
+		["Favorite"] = "Избранное",
+		["Animations"] = "Анимации",
+		["Idle animation"] = "Анимация покоя",
+		["Walk animation"] = "Анимация ходьбы",
+		["Run animation"] = "Анимация бега",
+		["Jump animation"] = "Анимация прыжка",
+		["Fall animation"] = "Анимация падения",
+		["Climb animation"] = "Анимация лазания",
+		["Swim animation"] = "Анимация плавания",
+		["Tap a row to preview it, wear any animation separately"] = "Нажмите на строку для предпросмотра, надевайте любую анимацию отдельно",
+		["Loading animations..."] = "Загрузка анимаций...",
+		["Could not apply this animation"] = "Не удалось применить анимацию",
+		["Added to Emote Wheel"] = "Добавлено в колесо эмоций",
+		["Removed from Emote Wheel"] = "Убрано из колеса эмоций",
+		["Emote Wheel is full"] = "Колесо эмоций заполнено",
+		["Adding a details menu to Marketplace > Emotes and Animation Packs: press a card to open a window with a copy of your avatar playing the emote or pack and the Wheel, Collections and Favorite buttons. For animation packs you can preview every animation (idle, walk, run, jump, fall, climb, swim) and wear each of them separately instead of the whole pack."] = "Добавлено меню деталей в Marketplace > Эмоции и Паки анимаций: нажмите на карточку, чтобы открыть окно с копией вашего аватара, который проигрывает эмоцию или пак, и кнопками «Колесо», «Коллекции» и «Избранное». У паков анимаций можно посмотреть каждую анимацию (idle, walk, run, jump, fall, climb, swim) и надеть любую из них отдельно, а не весь пак целиком.",
+		["Adding Clothing Folders to Marketplace: create folders and save clothing into them with the folder button on any clothing card."] = "Добавлены папки одежды в Marketplace: создавайте папки и сохраняйте в них одежду кнопкой папки на любой карточке одежды.",
+		["Adding Player Inspector to Features > Players: press a player in the list to open a side menu with Copy Skin, copying single accessories, personal ESP, tags above the head, Spectate, Follow, Teleport and more, plus Click To Inspect to open it by pressing a player in the world."] = "Добавлен Инспектор игрока в Features > Players: нажмите на игрока в списке, и справа откроется меню с копированием скина, копированием отдельных аксессуаров, личным ESP, метками над головой, слежкой, преследованием, телепортом и другим, а режим «Click To Inspect» открывает его при нажатии на игрока в мире.",
+		["Fixed Features > Players: the avatar of the selected player is now shown in Selected Player."] = "Исправлено Features > Players: аватар выбранного игрока теперь отображается в блоке Selected Player.",
+		["Reworked Follow in Features > Players: four modes (Snap, Smooth, Walk and Orbit), position presets (Behind, Front, Left, Right, Above), a facing option, and Follow now resumes by itself when the player you follow leaves and rejoins. Everything is in Follow Settings and Follow Mode Tuning."] = "Переработан Follow в Features > Players: четыре режима (Snap, Smooth, Walk и Orbit), пресеты позиции (Behind, Front, Left, Right, Above), параметр поворота, а также Follow теперь сам продолжается, когда игрок, за которым вы следуете, выходит и заходит снова. Все настройки находятся в Follow Settings и Follow Mode Tuning.",
+		["Fixed Home > Account: playtime, first launch and activity are now stored separately for every Roblox account, so switching to another account and back no longer resets them. The data of the account that used the hub last is carried over automatically."] = "Исправлен Home > Account: время игры, первый запуск и активность теперь хранятся отдельно для каждого аккаунта Roblox, поэтому переключение на другой аккаунт и обратно больше не обнуляет их. Данные аккаунта, который использовал хаб последним, переносятся автоматически.",
+		["Follow Mode"] = "Режим слежения",
+		["Follow Position Preset"] = "Пресет позиции слежения",
+		["Follow Preset Distance"] = "Дистанция пресета",
+		["Distance used by the Behind, Front, Left, Right and Above presets"] = "Расстояние для пресетов Behind, Front, Left, Right и Above",
+		["Follow Facing"] = "Поворот при слежении",
+		["Same As Target"] = "Как у цели",
+		["Face Target"] = "К цели лицом",
+		["Keep Mine"] = "Свой поворот",
+		["Follow Resume On Rejoin"] = "Продолжать при возвращении",
+		["Starts following again when the player you followed rejoins the game"] = "Снова начинает следовать, когда игрок, за которым вы следовали, возвращается в игру",
+		["Follow Mode Tuning"] = "Настройка режимов слежения",
+		["Follow Smooth Speed"] = "Скорость плавного слежения",
+		["How fast Smooth mode catches up, higher is faster"] = "Как быстро режим Smooth догоняет цель, больше — быстрее",
+		["Follow Orbit Radius"] = "Радиус орбиты",
+		["Distance from the selected player while orbiting"] = "Расстояние до выбранного игрока при облёте",
+		["Follow Orbit Speed"] = "Скорость орбиты",
+		["Orbit rotation speed, negative reverses the direction"] = "Скорость вращения по орбите, отрицательное значение меняет направление",
+		["Follow Orbit Height"] = "Высота орбиты",
+		["Height above or below the selected player while orbiting"] = "Высота над выбранным игроком или под ним при облёте",
+		["Follow Walk Catch-Up"] = "Догонять в режиме Walk",
+		["Follow HUD"] = "Карточка слежения",
+		["Shows a compact card with the followed player, distance and a Stop button"] = "Показывает компактную карточку с игроком, расстоянием и кнопкой остановки",
+		["Follow HUD Position"] = "Позиция карточки слежения",
+		["Follow Smart Pathing"] = "Умный поиск пути",
+		["Walk mode goes around walls and gaps using pathfinding"] = "Режим Walk обходит стены и провалы с помощью поиска пути",
+		["Follow Wall Guard"] = "Защита от стен",
+		["Keeps you out of walls by pulling the spot next to the player back to the wall surface"] = "Не даёт зайти в стены: точка рядом с игроком сдвигается к поверхности стены",
+		["Follow Void Guard"] = "Защита от пустоты",
+		["Stops you from following over the void: the spot moves back toward the player or Follow pauses"] = "Не даёт следовать над пустотой: точка сдвигается к игроку или слежение приостанавливается",
+		["Following"] = "Слежение",
+		["Waiting for target"] = "Ожидание цели",
+		["Finding a way"] = "Поиск пути",
+		["No path found"] = "Путь не найден",
+		["Void guard"] = "Защита от пустоты",
+		["studs"] = "стад.",
+		["Walk mode teleports next to the player when you get stuck or they are far away"] = "Режим Walk телепортирует к игроку, если вы застряли или он далеко",
+		["Snap"] = "Мгновенно",
+		["Walk"] = "Пешком",
+		["Behind"] = "Сзади",
+		["Front"] = "Спереди",
+		["Above"] = "Сверху",
 	}
 	local Prefixes = {
 		{ "Pet: ", "Питомец: " },
@@ -3473,6 +3975,8 @@ do
 		{ "New version: ", "Новая версия: " },
 		{ "Items: ", "Элементов: " },
 		{ "Collection ", "Коллекция " },
+		{ "Skin copied from ", "Скин скопирован у " },
+		{ "Tag applied to ", "Метка применена к " },
 		{ "Animation: ", "Анимация: " },
 		{ "Position: ", "Позиция: " },
 		{ "Applying fling on ", "Флинг на игроке " },
@@ -3521,9 +4025,12 @@ do
 		{ "Custom ", "Свой " },
 		{ "Asset ", "Asset " },
 		{ "Failed to launch: ", "Не удалось запустить: " },
+		{ "Wheel slot ", "Слот колеса " },
+		{ "Pack  \u{2022}  ", "Пак  \u{2022}  " },
 	}
 	local Months = { Jan = "янв", Feb = "фев", Mar = "мар", Apr = "апр", May = "мая", Jun = "июн", Jul = "июл", Aug = "авг", Sep = "сен", Oct = "окт", Nov = "ноя", Dec = "дек" }
 	local Rules = {
+		{ "^(%d+) selected$", "Выбрано: %1" },
 		{ "^Badge %- Tree day (%d+)$", "Значок - день ёлки %1" },
 		{ "^Cursor Effect %- Tree day (%d+)$", "Эффект курсора - день ёлки %1" },
 		{ "^Card Charms %- Tree day (%d+)$", "Подвески карточки - день ёлки %1" },
@@ -3553,6 +4060,8 @@ do
 		{ "^Key (.+) at ([%d%.]+)s$", "Клавиша %1, %2 с" },
 		{ "^([%d%.]+)s  \u{2022}  (%d+) clicks  \u{2022}  (%d+) keys  \u{2022}  trim ([%d%.]+)%-([%d%.]+)s$", "%1 с  \u{2022}  %2 кликов  \u{2022}  %3 клавиш  \u{2022}  обрезка %4-%5 с" },
 		{ "^Installed: (.-)  ·  Latest: (.+)$", "Установлена: %1  ·  Последняя: %2" },
+		{ "^(.+) left, Follow resumes if they rejoin$", "%1 вышел, Follow продолжится, если игрок вернётся" },
+		{ "^Following (.+) again$", "Снова следование за %1" },
 		{ "^Recorded ([%d%.]+)s %((%d+) frames%)$", "Записано %1 с (%2 кадров)" },
 		{ "^Recording saved in memory %(([%d%.]+)s%)$", "Запись сохранена в памяти (%1 с)" },
 		{ "^Recording%.%.%. ([%d%.]+)s$", "Запись... %1 с" },
@@ -3571,7 +4080,13 @@ do
 		{ "^Collected (%d+) / (%d+)$", "Собрано: %1 / %2" },
 		{ "^Day (%d+) reward claimed!$", "Награда за день %1 получена!" },
 		{ "^(%d+)d (%d+:%d+:%d+)$", "%1д %2" },
-		{ "^Auto%-load for (.-): (.+)$", "Автозагрузка для %1: %2" }
+		{ "^Auto%-load for (.-): (.+)$", "Автозагрузка для %1: %2" },
+		{ "^Accessories: (%d+)$", "Аксессуаров: %1" },
+		{ "^Accessories: (%d+) %+ pack$", "Аксессуаров: %1 + пак" },
+		{ "^Choose an emote for slot (%d+)$", "Выберите эмоцию для слота %1" },
+		{ "^(%d+) items$", "%1 предм." },
+		{ "^Search \"(.+)\" in Marketplace$", "Искать «%1» в Marketplace" },
+		{ "^Could not reach Marketplace\n(.+)$", "Не удалось связаться с Marketplace\n%1" }
 	}
 	local Orig = setmetatable({}, { __mode = "k" })
 	local OrigHolder = setmetatable({}, { __mode = "k" })
@@ -4559,7 +5074,7 @@ function API.HTTPRequest(url, accept, extra)
 					Note(host, "empty response")
 				elseif res.StatusCode and (res.StatusCode < 200 or res.StatusCode >= 300) then
 					local body = Accept(host, res.Body)
-					if body then Note(host, "HTTP " .. res.StatusCode) end
+					if body then Note(host, "HTTP " .. res.StatusCode .. " " .. body:sub(1, 90)) end
 				else
 					local body = Accept(host, res.Body)
 					if body then return body end
@@ -4826,9 +5341,11 @@ do
 end
 
 do
-	local PLAYTIME_FILE = "SeptusHub_Playtime.txt"
-	local ACH_FILE = "SeptusHub_Achievements.json"
-	local FIRST_FILE = "SeptusHub_FirstLaunch.txt"
+	local UID = tostring(App.Player.UserId)
+	local PLAYTIME_FILE = "SeptusHub_Playtime_" .. UID .. ".txt"
+	local ACH_FILE = "SeptusHub_Achievements_" .. UID .. ".json"
+	local FIRST_FILE = "SeptusHub_FirstLaunch_" .. UID .. ".txt"
+	local LEGACY_PLAYTIME, LEGACY_ACH, LEGACY_FIRST, LEGACY_ACTIVITY = "SeptusHub_Playtime.txt", "SeptusHub_Achievements.json", "SeptusHub_FirstLaunch.txt", "SeptusHub_Activity.json"
 
 	local SECRET_SALT = 8492019
 
@@ -4836,6 +5353,18 @@ do
 		local num = tonumber(val) or 0
 		local h = (num * 31 + SECRET_SALT + App.Player.UserId) % 999999937
 		return string.format("%08x", math.floor(h))
+	end
+
+	local function MigrateLegacy(newFile, oldFile, byLength)
+		if not (isfile and readfile and writefile) or isfile(newFile) or not isfile(oldFile) then return end
+		pcall(function()
+			local raw = readfile(oldFile)
+			local split = raw:find("||", 1, true)
+			if not split then return end
+			local body = raw:sub(1, split - 1)
+			local key = byLength and #body or (tonumber(body) or 0)
+			if raw:sub(split + 2) == HashIntegrity(key) then writefile(newFile, raw) end
+		end)
 	end
 
 	function Lib.GetFirstLaunch()
@@ -4859,7 +5388,7 @@ do
 		return date
 	end
 
-	local ACTIVITY_FILE = "SeptusHub_Activity.json"
+	local ACTIVITY_FILE = "SeptusHub_Activity_" .. UID .. ".json"
 	local Activity = { Days = {}, Dirty = false }
 	Lib.Activity = Activity
 	local activityKey, activityEntry
@@ -4983,6 +5512,10 @@ do
 		Activity.Save()
 	end
 
+	MigrateLegacy(PLAYTIME_FILE, LEGACY_PLAYTIME, false)
+	MigrateLegacy(ACH_FILE, LEGACY_ACH, true)
+	MigrateLegacy(FIRST_FILE, LEGACY_FIRST, true)
+	MigrateLegacy(ACTIVITY_FILE, LEGACY_ACTIVITY, true)
 	Lib.LoadPlaytimeData()
 	Activity.Load()
 
@@ -5202,21 +5735,55 @@ end
 
 do
 	local SortQueries = {
-		["Most Popular"] = "SortType=2&SortAggregation=5",
+		["Most Popular"] = "SortType=0&SortAggregation=5",
+		["Best Selling"] = "SortType=2&SortAggregation=5",
 		["Most Favorited"] = "SortType=1&SortAggregation=5",
 		["Most Viewed"] = "sortType=2&sortAggregation=5",
 		["Least Viewed"] = "sortType=2&sortAggregation=1",
 		["Most Liked"] = "sortType=1&sortAggregation=5",
 		["Least Liked"] = "sortType=1&sortAggregation=1",
 		["Newest"] = "sortType=3",
-		["Oldest"] = "sortType=0"
+		["Oldest"] = "sortType=0",
+		["Price: Low to High"] = "SortType=4",
+		["Price: High to Low"] = "SortType=5"
 	}
 
 	local Kinds = {
 		Emote = { subName = "EmoteAnimations", subId = 39, cache = "EmotesCache", prefix = "Emotes_", itemType = "Asset", fallback = "Unknown Emote" },
 		Pack = { subName = "AnimationBundles", subId = 38, cache = "AnimationPacksCache", prefix = "Packs_", itemType = "Bundle", fallback = "Animation Pack" },
-		Accessory = { subName = nil, subId = nil, cache = "AccessoryCache", prefix = "Accessories_", itemType = "Asset", fallback = "Accessory" }
+		Accessory = { subName = nil, subId = nil, cache = "AccessoryCache", prefix = "Accessories_", itemType = "Asset", fallback = "Accessory" },
+		Clothing = { subName = nil, subId = nil, cache = "ClothingCache", prefix = "Clothing_", itemType = "Asset", fallback = "Clothing" }
 	}
+
+	local ClothingList = { "Shirts", "T-shirts", "Sweaters", "Jackets", "Pants", "Dresses & Skirts", "Bodysuits", "Shorts", "Shoes", "Classic Shirts", "Classic T-Shirts", "Classic Pants" }
+	local ClothingSubs = { Shirts = 59, ["T-shirts"] = 58, Sweaters = 62, Jackets = 61, Pants = 60, ["Dresses & Skirts"] = 65, Shorts = 63, Shoes = 64, ["Classic Shirts"] = 56, ["Classic T-Shirts"] = 55, ["Classic Pants"] = 57 }
+	local subsResolved = false
+	API.ClothingList = ClothingList
+
+	local function ResolveSubcategories()
+		if subsResolved then return end
+		subsResolved = true
+		for _, url in ipairs({ "https://catalog.roproxy.com/v1/subcategories", "https://catalog.roblox.com/v1/subcategories" }) do
+			local ok, body = API.HTTPRequest(url)
+			local decOk, decoded = false, nil
+			if ok then decOk, decoded = pcall(Services.HttpService.JSONDecode, Services.HttpService, body) end
+			if decOk and type(decoded) == "table" then
+				for key, value in pairs(decoded.subcategories or decoded.data or decoded) do
+					local id, label
+					if type(value) == "number" then
+						id, label = value, tostring(key)
+					elseif type(value) == "table" then
+						id, label = tonumber(value.subcategoryId or value.id), tostring(value.subcategory or value.name or "")
+					end
+					if id and label:lower():find("bodysuit", 1, true) then
+						ClothingSubs.Bodysuits = id
+						break
+					end
+				end
+				if ClothingSubs.Bodysuits then return end
+			end
+		end
+	end
 
 	local function Fetch(kind, page, sortType)
 		local k = Kinds[kind]
@@ -5230,8 +5797,25 @@ do
 			if maxPrice then sortQuery ..= "&MaxPrice=" .. math.max(0, math.floor(maxPrice)) end
 			if State.AccessoryCreator ~= "" then sortQuery ..= "&CreatorName=" .. Services.HttpService:UrlEncode(State.AccessoryCreator) end
 		end
+		local narrowed = State.EmotesQuery ~= ""
+		local clothingBase
+		if kind == "Clothing" then
+			local minPrice, maxPrice = tonumber(State.ClothingMinPrice), tonumber(State.ClothingMaxPrice)
+			if minPrice and maxPrice and minPrice > maxPrice then minPrice, maxPrice = maxPrice, minPrice end
+			if minPrice then sortQuery ..= "&MinPrice=" .. math.max(0, math.floor(minPrice)) end
+			if maxPrice then sortQuery ..= "&MaxPrice=" .. math.max(0, math.floor(maxPrice)) end
+			if State.ClothingCreator ~= "" then sortQuery ..= "&CreatorName=" .. Services.HttpService:UrlEncode(State.ClothingCreator) end
+			if State.ClothingCategory == "Bodysuits" then ResolveSubcategories() end
+			local sub = ClothingSubs[State.ClothingCategory]
+			clothingBase = "Category=3" .. (sub and ("&Subcategory=" .. sub) or "")
+			if not sub then
+				local keyword = "bodysuit" .. (State.EmotesQuery ~= "" and (" " .. State.EmotesQuery) or "")
+				sortQuery = (sortQuery:gsub("&Keyword=[^&]*", "")) .. "&Keyword=" .. Services.HttpService:UrlEncode(keyword)
+			end
+			narrowed = narrowed or minPrice ~= nil or maxPrice ~= nil or State.ClothingCreator ~= ""
+		end
 		local cache = State[k.cache]
-		local cursorKey = k.prefix .. tostring(sortType) .. "_cursor_"
+		local cursorKey = k.prefix .. (kind == "Clothing" and (State.ClothingCategory .. "_") or "") .. tostring(sortType) .. "_cursor_"
 		local cursor = cache[cursorKey .. page] or ""
 
 		local urls
@@ -5239,6 +5823,11 @@ do
 			urls = {
 				"https://catalog.roproxy.com/v1/search/items/details?Category=11&Subcategory=19&Limit=30&" .. sortQuery,
 				"https://catalog.roblox.com/v1/search/items/details?Category=11&Subcategory=19&Limit=30&" .. sortQuery
+			}
+		elseif kind == "Clothing" then
+			urls = {
+				"https://catalog.roproxy.com/v1/search/items/details?" .. clothingBase .. "&Limit=30&" .. sortQuery,
+				"https://catalog.roblox.com/v1/search/items/details?" .. clothingBase .. "&Limit=30&" .. sortQuery
 			}
 		else
 			urls = {
@@ -5262,7 +5851,7 @@ do
 					failures[#failures + 1] = tag .. "API error: " .. tostring(decoded.errors[1].message or decoded.errors[1].code)
 				elseif not decoded.data or #decoded.data == 0 then
 					failures[#failures + 1] = tag .. "API returned no items"
-					if State.EmotesQuery ~= "" then
+					if narrowed then
 						result.empty = true
 						break
 					end
@@ -5312,6 +5901,193 @@ do
 	function API.FetchEmotes(page, sortType) return Fetch("Emote", page, sortType) end
 	function API.FetchAnimationPacks(page, sortType) return Fetch("Pack", page, sortType) end
 	function API.FetchAccessories(page, sortType) return Fetch("Accessory", page, sortType) end
+	function API.FetchClothing(page, sortType) return Fetch("Clothing", page, sortType) end
+
+	;(function()
+	local BodySources = {
+		Hair = { query = "Category=18&Subcategory=20", kind = "Hair", itemType = "Asset" },
+		Heads = { query = "Category=18&Subcategory=66", kind = "Head", itemType = "Bundle" },
+		["Full Bodies"] = { query = "Category=18&Subcategory=37", kind = "Body", itemType = "Bundle" }
+	}
+	API.BodyList = { "Hair", "Heads", "Full Bodies" }
+
+	local function Limited(text)
+		text = tostring(text):lower()
+		return text:find("too many", 1, true) ~= nil or text:find("429", 1, true) ~= nil or text:find("throttl", 1, true) ~= nil
+	end
+
+	local function BodyRequest(source, sortQuery, cursor, limit)
+		local tail = "&Limit=" .. limit .. "&" .. sortQuery .. (cursor ~= "" and ("&cursor=" .. cursor) or "")
+		local function Try(host)
+			local ok, body, reason = API.HTTPRequest(host .. "/v1/search/items/details?" .. source.query .. tail)
+			if not ok then return nil, tostring(reason or "request failed") end
+			local decOk, decoded = pcall(Services.HttpService.JSONDecode, Services.HttpService, body)
+			if not decOk or type(decoded) ~= "table" then return nil, "response is not valid JSON" end
+			if decoded.errors and decoded.errors[1] then return nil, "API error: " .. tostring(decoded.errors[1].message or decoded.errors[1].code) end
+			return decoded
+		end
+		local decoded, err
+		for attempt = 1, 3 do
+			decoded, err = Try("https://catalog.roproxy.com")
+			if decoded or not Limited(err) then break end
+			task.wait(1.5 * attempt)
+		end
+		if decoded then return decoded end
+		local fallback, fallbackErr = Try("https://catalog.roblox.com")
+		if fallback then return fallback end
+		return nil, "roproxy: " .. err:sub(1, 140) .. "\nroblox: " .. fallbackErr:sub(1, 140)
+	end
+
+	local function BodyItem(item, source)
+		local price = "Off Sale"
+		if item.priceStatus == "Free" or item.price == 0 then
+			price = "Free"
+		elseif item.price then
+			price = tostring(item.price) .. " Robux"
+		end
+		return {
+			id = item.id,
+			itemType = item.itemType or source.itemType,
+			name = item.name or "Body item",
+			creator = (item.creator and (item.creator.name or item.creatorName)) or item.creatorName or "Unknown creator",
+			price = price,
+			priceValue = tonumber(item.price),
+			thumbnailId = item.id,
+			bodyKind = source.kind
+		}
+	end
+
+	function API.FetchBody(page, sortType)
+		local result = { success = false, data = {}, totalPages = 1 }
+		local sortQuery = SortQueries[sortType] or SortQueries["Most Popular"]
+		if State.EmotesQuery ~= "" then sortQuery ..= "&Keyword=" .. Services.HttpService:UrlEncode(State.EmotesQuery) end
+		local minPrice, maxPrice = tonumber(State.BodyMinPrice), tonumber(State.BodyMaxPrice)
+		if minPrice and maxPrice and minPrice > maxPrice then minPrice, maxPrice = maxPrice, minPrice end
+		if minPrice then sortQuery ..= "&MinPrice=" .. math.max(0, math.floor(minPrice)) end
+		if maxPrice then sortQuery ..= "&MaxPrice=" .. math.max(0, math.floor(maxPrice)) end
+		if State.BodyCreator ~= "" then sortQuery ..= "&CreatorName=" .. Services.HttpService:UrlEncode(State.BodyCreator) end
+		local narrowed = State.EmotesQuery ~= "" or minPrice ~= nil or maxPrice ~= nil or State.BodyCreator ~= ""
+		local names = { BodySources[State.BodyType] and State.BodyType or "Hair" }
+		local limit = 30
+		local cache = State.BodyCache
+		local function CursorKey(name) return "Body_" .. name .. "_" .. tostring(sortType) .. "_cursor_" end
+
+		local outcomes = {}
+		for _, name in ipairs(names) do
+			local cursor = cache[CursorKey(name) .. page] or ""
+			if cursor ~= "END" then
+				local decoded, err = BodyRequest(BodySources[name], sortQuery, cursor, limit)
+				outcomes[name] = { decoded = decoded, err = err }
+			end
+		end
+
+		local lists, errors, more = {}, {}, false
+		for _, name in ipairs(names) do
+			local outcome = outcomes[name]
+			if outcome then
+				if outcome.decoded then
+					local list = {}
+					for _, item in ipairs(outcome.decoded.data or {}) do list[#list + 1] = BodyItem(item, BodySources[name]) end
+					lists[#lists + 1] = list
+					if outcome.decoded.nextPageCursor then
+						cache[CursorKey(name) .. (page + 1)] = outcome.decoded.nextPageCursor
+						more = true
+					else
+						cache[CursorKey(name) .. (page + 1)] = "END"
+					end
+				else
+					errors[#errors + 1] = "[" .. name .. "] " .. tostring(outcome.err)
+				end
+			end
+		end
+
+		local merged = {}
+		if sortType == "Price: Low to High" or sortType == "Price: High to Low" then
+			local asc = sortType == "Price: Low to High"
+			for _, list in ipairs(lists) do
+				for _, item in ipairs(list) do merged[#merged + 1] = item end
+			end
+			local fallback = asc and math.huge or -1
+			table.sort(merged, function(a, b)
+				local x, y = a.priceValue or fallback, b.priceValue or fallback
+				if x == y then return tostring(a.id) < tostring(b.id) end
+				if asc then return x < y end
+				return x > y
+			end)
+		else
+			local index = 1
+			while true do
+				local added = false
+				for _, list in ipairs(lists) do
+					if list[index] then
+						merged[#merged + 1] = list[index]
+						added = true
+					end
+				end
+				if not added then break end
+				index += 1
+			end
+		end
+
+		if #merged > 0 then
+			result.success = true
+			result.data = merged
+			result.totalPages = more and (page + 1) or page
+		elseif #errors == 0 then
+			result.empty = narrowed
+			result.error = "API returned no items"
+		else
+			result.error = table.concat(errors, "\n")
+		end
+		return result
+	end
+
+	local outfitIds = {}
+	function API.FetchBundleOutfit(bundleId)
+		bundleId = tonumber(bundleId)
+		if not bundleId then return nil end
+		if outfitIds[bundleId] then return outfitIds[bundleId] end
+		for _, host in ipairs({ "https://catalog.roproxy.com", "https://catalog.roblox.com" }) do
+			local ok, body = API.HTTPRequest(host .. "/v1/bundles/" .. bundleId .. "/details")
+			if ok then
+				local decOk, decoded = pcall(Services.HttpService.JSONDecode, Services.HttpService, body)
+				if decOk and type(decoded) == "table" and type(decoded.items) == "table" then
+					for _, item in ipairs(decoded.items) do
+						if item.type == "UserOutfit" and tonumber(item.id) then
+							outfitIds[bundleId] = tonumber(item.id)
+							return outfitIds[bundleId]
+						end
+					end
+				end
+			end
+		end
+		return nil
+	end
+	end)()
+
+	local bundleItems = {}
+	function API.FetchBundleItems(bundleId)
+		bundleId = tonumber(bundleId)
+		if not bundleId then return nil end
+		if bundleItems[bundleId] then return bundleItems[bundleId] end
+		for _, host in ipairs({ "https://catalog.roproxy.com", "https://catalog.roblox.com" }) do
+			local ok, body = API.HTTPRequest(host .. "/v1/bundles/" .. bundleId .. "/details")
+			if ok then
+				local decOk, decoded = pcall(Services.HttpService.JSONDecode, Services.HttpService, body)
+				if decOk and type(decoded) == "table" and type(decoded.items) == "table" then
+					local ids = {}
+					for _, item in ipairs(decoded.items) do
+						if item.type == "Asset" and tonumber(item.id) then ids[#ids + 1] = tonumber(item.id) end
+					end
+					if #ids > 0 then
+						bundleItems[bundleId] = ids
+						return ids
+					end
+				end
+			end
+		end
+		return nil
+	end
 end
 
 local function BackupCharacterAnimations(character)
@@ -5385,11 +6161,95 @@ local function ApplyPackToCharacter(character, animMap)
 	return true
 end
 
+Lib.PackEvent = Instance.new("BindableEvent")
+
+function Lib.SyncPlayButton(button, assetId)
+	local text = Lib.OrigText(button)
+	if text == "Resolving..." or text == "Failed" then return end
+	local playing = State.CurrentPlayingAssetId ~= nil and tostring(State.CurrentPlayingAssetId) == tostring(assetId)
+	button.Text = playing and "Stop" or "Play"
+	button.BackgroundColor3 = playing and Color3.fromRGB(220, 50, 50) or Color3.fromRGB(255, 255, 255)
+	button.TextColor3 = playing and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(0, 0, 0)
+end
+
+do
+	local function CopyMap()
+		local copy = {}
+		for key, id in pairs(State.ActivePackMap or {}) do copy[key] = id end
+		return copy
+	end
+
+	local function SeedParts()
+		if State.PackParts then return end
+		local parts, bundle = {}, State.CurrentActiveBundle
+		if bundle and State.ActivePackMap then
+			for key in pairs(State.ActivePackMap) do parts[key] = bundle end
+		end
+		State.PackParts = parts
+	end
+
+	local function StopTracks(character)
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+		if not animator then return end
+		for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+			pcall(track.Stop, track, 0.1)
+		end
+	end
+
+	function Lib.PackPartWorn(key, packId)
+		local parts = State.PackParts
+		if parts then return parts[key] ~= nil and tostring(parts[key]) == tostring(packId) end
+		local map, bundle = State.ActivePackMap, State.CurrentActiveBundle
+		return map ~= nil and map[key] ~= nil and bundle ~= nil and tostring(bundle) == tostring(packId)
+	end
+
+	function Lib.ApplyPackPart(key, animId, packId)
+		local character = App.Player.Character
+		if not (character and animId and ApplyPackToCharacter(character, { [key] = animId })) then return false end
+		SeedParts()
+		local map = CopyMap()
+		map[key] = animId
+		State.ActivePackMap = map
+		State.PackParts[key] = packId
+		State.CurrentActiveBundle = "custom"
+		Lib.PackEvent:Fire()
+		return true
+	end
+
+	function Lib.RemovePackPart(key)
+		if not (State.ActivePackMap and State.ActivePackMap[key]) then return end
+		SeedParts()
+		local map = CopyMap()
+		map[key] = nil
+		State.PackParts[key] = nil
+		local character = App.Player.Character
+		local animate = character and character:FindFirstChild("Animate")
+		local container = animate and animate:FindFirstChild(key)
+		local backup = Refs.OriginalAnims
+		if container and backup then
+			for _, anim in ipairs(container:GetChildren()) do
+				local original = backup[anim]
+				if original then pcall(function() anim.AnimationId = original end) end
+			end
+		end
+		StopTracks(character)
+		if next(map) then
+			State.ActivePackMap = map
+			State.CurrentActiveBundle = "custom"
+			Lib.PackEvent:Fire()
+		else
+			Lib.StopCurrentEmote()
+		end
+	end
+end
+
 function Lib.StopCurrentEmote()
 	if State.CurrentActiveBundle then
 		RestoreCharacterAnimations(App.Player.Character)
 		State.CurrentActiveBundle = nil
 		State.ActivePackMap = nil
+		State.PackParts = nil
 	end
 
 	if State.CurrentEmoteTrack then
@@ -5408,6 +6268,7 @@ function Lib.StopCurrentEmote()
 
 	State.CurrentPlayingAssetId = nil
 	State.CurrentEmoteButton = nil
+	Lib.PackEvent:Fire()
 end
 
 function Lib.PlayEmote(assetId, itemType, triggerBtn)
@@ -5457,6 +6318,7 @@ function Lib.PlayEmote(assetId, itemType, triggerBtn)
 				triggerBtn.Text = "Stop"
 				triggerBtn.BackgroundColor3 = Color3.fromRGB(220, 50, 50)
 				triggerBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+				Lib.PackEvent:Fire()
 			else
 				triggerBtn.Text = "Failed"
 				task.delay(1.5, function()
@@ -5500,6 +6362,7 @@ function Lib.PlayEmote(assetId, itemType, triggerBtn)
 			triggerBtn.Text = "Stop"
 			triggerBtn.BackgroundColor3 = Color3.fromRGB(220, 50, 50)
 			triggerBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+			Lib.PackEvent:Fire()
 
 			track.Stopped:Connect(function()
 				if State.CurrentPlayingAssetId == assetId then
@@ -5923,10 +6786,27 @@ do
 			loops[#loops + 1] = Tweens:Create(inst, TweenInfo.new(seconds, Linear, Out, -1), { Rotation = inst.Rotation + 360 })
 		end
 
-		function S.Cycle(inst, seconds, goal)
+		function S.Cycle(inst, seconds, goal, wait)
 			local origin = {}
 			for key in pairs(goal) do origin[key] = inst[key] end
-			cycles[#cycles + 1] = { inst = inst, origin = origin, tween = Tweens:Create(inst, TweenInfo.new(seconds, Linear, Out, -1), goal) }
+			cycles[#cycles + 1] = { inst = inst, origin = origin, tween = Tweens:Create(inst, TweenInfo.new(seconds, Linear, Out, -1, false, wait or 0), goal) }
+		end
+
+		function S.Drift(inst, x, y, seconds, back)
+			local origin = UDim2.fromScale(x, y)
+			local startX, endX = back and 1.25 or -0.25, back and -0.25 or 1.25
+			local goal = { Position = UDim2.fromScale(endX, y) }
+			local restart = UDim2.fromScale(startX, y)
+			local first = Tweens:Create(inst, TweenInfo.new(seconds * math.abs(endX - x) / 1.5, Linear), goal)
+			local loop = Tweens:Create(inst, TweenInfo.new(seconds, Linear, Out, -1), goal)
+			inst.Position = origin
+			first.Completed:Connect(function(state)
+				if state == Enum.PlaybackState.Completed then
+					inst.Position = restart
+					loop:Play()
+				end
+			end)
+			falls[#falls + 1] = { inst = inst, origin = origin, first = first, loop = loop }
 		end
 
 		function S.Fall(inst, x, y, drift, seconds, up)
@@ -6696,6 +7576,140 @@ do
 		end
 	end
 
+	local Sky = {}
+
+	function Sky.Wash(S, bottom, height, c0, c1, a0, a1)
+		return S.Frame({
+			Name = "Wash", Size = UDim2.fromScale(1, height), AnchorPoint = Vector2.new(0, bottom and 1 or 0), Position = UDim2.fromScale(0, bottom and 1 or 0),
+			BackgroundColor3 = White, Interactable = false,
+			Lib.Create("UIGradient", { Rotation = 90, Color = ColorSequence.new(c0, c1), Transparency = NumberSequence.new(a0, a1) })
+		})
+	end
+
+	function Sky.Sun(S, o)
+		local size = o.size
+		local span = size * 3.4
+		local holder = S.Frame({ Name = "Rays", Size = UDim2.fromOffset(span, span), AnchorPoint = Anchor, Position = UDim2.fromScale(o.x, o.y), BackgroundTransparency = 1 })
+		for i = 0, o.rays - 1 do
+			S.Frame({
+				Name = "Ray", Parent = holder, Size = UDim2.fromOffset(size * 0.14, span), AnchorPoint = Anchor, Position = UDim2.fromScale(0.5, 0.5),
+				Rotation = i * 180 / o.rays, BackgroundColor3 = o.ray,
+				Lib.Create("UIGradient", {
+					Rotation = 90,
+					Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.8), NumberSequenceKeypoint.new(1, 1) })
+				})
+			})
+		end
+		S.Spin(holder, o.spin)
+		local outer = S.Dot({ size = size * 2.1, x = o.x, y = o.y, color = o.glow, alpha = 0.9 })
+		local inner = S.Dot({ size = size * 1.5, x = o.x, y = o.y, color = o.glow, alpha = 0.78 })
+		local core = S.Dot({ size = size, x = o.x, y = o.y, color = White, alpha = 0.04 })
+		Lib.Create("UIGradient", { Rotation = 90, Color = ColorSequence.new(o.core, o.mid), Parent = core })
+		S.Loop(outer, 4, { BackgroundTransparency = 0.96 })
+		S.Loop(inner, 3.2, { Size = UDim2.fromOffset(size * 1.62, size * 1.62) })
+		return core
+	end
+
+	function Sky.Cloud(S, x, y, w, color, shade, alpha, seconds, back, flat)
+		local h = w * (flat or 0.42)
+		local group = Lib.Create("CanvasGroup", {
+			Name = "Cloud", Size = UDim2.fromOffset(w, h), AnchorPoint = Anchor, BackgroundTransparency = 1, GroupTransparency = alpha, Parent = S.root
+		})
+		Piece(group, { w = w, h = h * 0.5, x = w * 0.5, y = h * 0.74, color = shade, r = true })
+		Piece(group, { w = h * 0.9, h = h * 0.9, x = w * 0.3, y = h * 0.52, color = color, r = true })
+		Piece(group, { w = h * 1.1, h = h * 1.1, x = w * 0.55, y = h * 0.4, color = color, r = true })
+		Piece(group, { w = h * 0.7, h = h * 0.7, x = w * 0.8, y = h * 0.6, color = color, r = true })
+		S.Drift(group, x, y, seconds, back)
+		return group
+	end
+
+	function Sky.Meteor(S, x, y, rot, wait)
+		local streak = S.Frame({ Name = "Meteor", Size = UDim2.fromOffset(120, 2), AnchorPoint = Anchor, Position = UDim2.fromScale(x, y), Rotation = rot, BackgroundColor3 = White })
+		local trail = Lib.Create("UIGradient", {
+			Offset = Vector2.new(-1, 0), Parent = streak,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 1), NumberSequenceKeypoint.new(0.5, 0.55),
+				NumberSequenceKeypoint.new(0.58, 0), NumberSequenceKeypoint.new(0.62, 1), NumberSequenceKeypoint.new(1, 1)
+			})
+		})
+		S.Cycle(trail, 0.9, { Offset = Vector2.new(1, 0) }, wait)
+	end
+
+	function Sky.Twinkle(S, count, top, color, low, high)
+		local rng = S.rng
+		for _ = 1, count do
+			local dot = S.Dot({ size = rng:NextInteger(2, 3), x = rng:NextNumber(0.02, 0.98), y = rng:NextNumber(0.02, top), color = color, alpha = rng:NextNumber(low, high) })
+			S.Loop(dot, 1 + rng:NextNumber() * 2, { BackgroundTransparency = 0.92 })
+		end
+	end
+
+	Kinds.tod_morning = function(S)
+		local rng = S.rng
+		Sky.Wash(S, false, 0.28, C3(255, 200, 160), C3(255, 238, 220), 0.8, 1)
+		Sky.Wash(S, true, 0.62, C3(255, 226, 170), C3(255, 148, 96), 1, 0.66)
+		Sky.Sun(S, { x = 0.1, y = 1.02, size = 120, core = C3(255, 247, 196), mid = C3(255, 176, 84), glow = C3(255, 196, 120), ray = C3(255, 214, 130), rays = 6, spin = 140 })
+		local puff, base = C3(255, 232, 220), C3(255, 204, 184)
+		Sky.Cloud(S, 0.3, 0.09, 150, puff, base, 0.45, 95)
+		Sky.Cloud(S, 0.78, 0.22, 110, puff, base, 0.55, 70)
+		Sky.Cloud(S, 0.55, 0.05, 80, puff, base, 0.6, 120)
+		for _ = 1, 9 do
+			local mote = S.Dot({ size = rng:NextInteger(2, 4), color = C3(255, 214, 120), alpha = rng:NextNumber(0.35, 0.7) })
+			S.Fall(mote, rng:NextNumber(0.02, 0.55), rng:NextNumber(), rng:NextNumber(0.02, 0.06), 12 + rng:NextNumber() * 8, true)
+		end
+	end
+
+	Kinds.tod_day = function(S)
+		local rng = S.rng
+		Sky.Wash(S, false, 0.42, C3(104, 182, 255), C3(216, 236, 255), 0.68, 1)
+		Sky.Sun(S, { x = 0.9, y = 0.06, size = 84, core = C3(255, 252, 214), mid = C3(255, 212, 80), glow = C3(255, 236, 150), ray = C3(255, 240, 170), rays = 6, spin = 120 })
+		local puff, base = C3(255, 255, 255), C3(222, 236, 252)
+		Sky.Cloud(S, 0.2, 0.1, 140, puff, base, 0.35, 90)
+		Sky.Cloud(S, 0.6, 0.18, 170, puff, base, 0.42, 130)
+		Sky.Cloud(S, 0.85, 0.3, 100, puff, base, 0.5, 75)
+		Sky.Cloud(S, 0.4, 0.34, 80, puff, base, 0.55, 105, true)
+		S.Dot({ size = 320, x = 0.04, y = 1.1, color = C3(112, 200, 132), alpha = 0.7 })
+		S.Dot({ size = 280, x = 0.97, y = 1.1, color = C3(92, 186, 122), alpha = 0.7 })
+		for _ = 1, 7 do
+			local speck = S.Dot({ size = rng:NextInteger(2, 3), color = White, alpha = rng:NextNumber(0.3, 0.6) })
+			S.Fall(speck, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(-0.05, 0.05), 14 + rng:NextNumber() * 8, true)
+		end
+	end
+
+	Kinds.tod_evening = function(S)
+		Sky.Wash(S, false, 0.3, C3(30, 18, 60), C3(70, 34, 90), 0.72, 1)
+		Sky.Wash(S, true, 0.7, C3(176, 70, 130), C3(255, 120, 60), 1, 0.62)
+		Sky.Twinkle(S, 9, 0.32, White, 0.3, 0.6)
+		Sky.Sun(S, { x = 0.86, y = 0.98, size = 130, core = C3(255, 232, 150), mid = C3(255, 98, 60), glow = C3(255, 120, 70), ray = C3(255, 150, 90), rays = 5, spin = 160 })
+		local streak, base = C3(255, 150, 120), C3(236, 110, 120)
+		Sky.Cloud(S, 0.25, 0.56, 260, streak, base, 0.6, 140, false, 0.16)
+		Sky.Cloud(S, 0.7, 0.66, 300, streak, base, 0.65, 170, false, 0.14)
+		Sky.Cloud(S, 0.5, 0.4, 200, C3(220, 120, 160), C3(190, 90, 140), 0.68, 120, false, 0.16)
+		S.Dot({ size = 360, x = 0.14, y = 1.15, color = C3(30, 14, 44), alpha = 0.45 })
+		S.Dot({ size = 300, x = 0.55, y = 1.14, color = C3(36, 18, 52), alpha = 0.45 })
+	end
+
+	Kinds.tod_night = function(S)
+		local rng = S.rng
+		Sky.Wash(S, true, 0.5, C3(40, 60, 150), C3(70, 80, 190), 1, 0.8)
+		Sky.Twinkle(S, 20, 0.6, White, 0.2, 0.6)
+		for _ = 1, 4 do
+			local glint = S.Glyph({ text = "\u{2726}", size = rng:NextInteger(9, 14), x = rng:NextNumber(0.04, 0.9), y = rng:NextNumber(0.04, 0.5), color = C3(200, 212, 255), alpha = 0.35 })
+			S.Loop(glint, 1.4 + rng:NextNumber() * 1.6, { TextTransparency = 0.88, Rotation = 45 })
+		end
+		local halo = S.Dot({ size = 118, x = 0.93, y = 0.17, color = C3(150, 170, 255), alpha = 0.93 })
+		S.Dot({ size = 84, x = 0.93, y = 0.17, color = C3(170, 186, 255), alpha = 0.85 })
+		S.Loop(halo, 5, { BackgroundTransparency = 0.97 })
+		local moon = S.Dot({ size = 50, x = 0.93, y = 0.17, color = C3(240, 244, 255), alpha = 0.04 })
+		for _, c in ipairs({ { 9, 0.32, 0.36 }, { 6, 0.66, 0.5 }, { 5, 0.42, 0.72 } }) do
+			S.Dot({ size = c[1], x = c[2], y = c[3], color = C3(196, 206, 238), alpha = 0.4, parent = moon })
+		end
+		Sky.Meteor(S, 0.4, 0.12, 24, 4)
+		Sky.Meteor(S, 0.65, 0.3, 28, 9)
+		local puff, base = C3(26, 32, 80), C3(20, 26, 66)
+		Sky.Cloud(S, 0.6, 0.15, 150, puff, base, 0.55, 150)
+		Sky.Cloud(S, 0.2, 0.3, 110, puff, base, 0.62, 190)
+	end
+
 	local scenes, current = {}, nil
 
 	function Lib.SetAdventDecor(kind)
@@ -6966,6 +7980,7 @@ end
 
 function Lib.ApplyWindowState()
 	local minimized = State.Minimized
+	Lib.MenuBlurSet(UI.Main.Visible and not State.MenuHiding)
 	State.WindowAnimId = (State.WindowAnimId or 0) + 1
 	local id = State.WindowAnimId
 	local size, position = Lib.MainLayout()
@@ -6988,6 +8003,83 @@ function Lib.ApplyWindowState()
 	end
 end
 
+Lib.MenuBlur = { Effect = nil, Token = 0 }
+
+function Lib.MenuBlurSet(open)
+	local blur = Lib.MenuBlur
+	local want = open and State.MenuBlur and not State.Minimized and not State.Unloaded
+	blur.Token = blur.Token + 1
+	local token = blur.Token
+	local effect = blur.Effect
+	if want then
+		if not effect or not effect.Parent then
+			effect = Instance.new("BlurEffect")
+			effect.Name = "RavenScall_MenuBlur"
+			effect.Size = 0
+			effect.Enabled = true
+			effect.Parent = Services.Lighting
+			blur.Effect = effect
+		end
+		effect.Enabled = true
+		Lib.Tween(effect, 0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Size = State.MenuBlurSize })
+	elseif effect and effect.Parent then
+		Lib.Tween(effect, 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Size = 0 })
+		task.delay(0.34, function()
+			if blur.Token == token and effect.Parent then effect.Enabled = false end
+		end)
+	end
+end
+
+function Lib.StopMenuBlur()
+	local blur = Lib.MenuBlur
+	blur.Token = blur.Token + 1
+	if blur.Effect then
+		pcall(blur.Effect.Destroy, blur.Effect)
+		blur.Effect = nil
+	end
+end
+
+function Lib.ApplyFrost()
+	local frost = Lib.Frost
+	if not frost then
+		if not State.FrostedLook then return end
+		local function Round(parent)
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, State.CornerRadius)
+			corner.Parent = parent
+			Lib.BoundCorners[corner] = true
+		end
+		local root = Lib.Create("Frame", {
+			Name = "SeptusFrost", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, Active = false, ZIndex = 100, Visible = false, Parent = UI.Main
+		})
+		Round(root)
+		local sheen = Lib.Create("Frame", {
+			Name = "Sheen", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0, BorderSizePixel = 0, Active = false, ZIndex = 100, Parent = root
+		})
+		Round(sheen)
+		local sheenGradient = Lib.Create("UIGradient", { Rotation = 35, Parent = sheen })
+		Lib.Create("UIStroke", { Name = "Rim", Thickness = 1.2, Color = Color3.new(1, 1, 1), ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = root })
+		local rimGradient = Lib.Create("UIGradient", { Rotation = 45, Parent = root.Rim })
+		local specular = Lib.Create("Frame", {
+			Name = "Specular", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 1), Size = UDim2.new(1, -56, 0, 1), BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 0, BorderSizePixel = 0, Active = false, ZIndex = 101, Parent = root
+		})
+		local specularGradient = Lib.Create("UIGradient", { Parent = specular })
+		frost = { Root = root, Sheen = sheenGradient, Rim = rimGradient, Specular = specularGradient }
+		Lib.Frost = frost
+	end
+	local i = math.clamp(State.FrostIntensity / 100, 0, 1)
+	local function Seq(a, b, c)
+		return NumberSequence.new({ NumberSequenceKeypoint.new(0, 1 - a * i), NumberSequenceKeypoint.new(0.5, 1 - b * i), NumberSequenceKeypoint.new(1, 1 - c * i) })
+	end
+	frost.Sheen.Transparency = Seq(0.14, 0.03, 0.08)
+	frost.Rim.Transparency = Seq(0.6, 0.1, 0.35)
+	frost.Specular.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 1 - 0.5 * i), NumberSequenceKeypoint.new(1, 1)
+	})
+	frost.Root.Visible = State.FrostedLook
+end
+
 function Lib.ToggleMenu(force)
 	local show = force
 	if show == nil then show = (not UI.Main.Visible) or State.MenuHiding end
@@ -6996,6 +8088,7 @@ function Lib.ToggleMenu(force)
 	local scale, button, main = UI.MainScale, UI.SHToggleButton, UI.Main
 	if not scale or not button then
 		main.Visible = show
+		Lib.MenuBlurSet(show)
 		return
 	end
 	local base = Lib.MenuBaseScale or 1
@@ -7024,6 +8117,7 @@ function Lib.ToggleMenu(force)
 
 	if show then
 		State.MenuHiding = false
+		Lib.MenuBlurSet(true)
 		if not State.Minimized then UI.ContentArea.Visible = true end
 		if mode == "Slide Up" then
 			scale.Scale = base * 0.9
@@ -7049,6 +8143,7 @@ function Lib.ToggleMenu(force)
 	end
 
 	State.MenuHiding = true
+	Lib.MenuBlurSet(false)
 	UI.ContentArea.Visible = false
 	if mode == "Slide Up" then
 		Lib.WindowTween = Lib.Tween(main, 0.45, quint, Enum.EasingDirection.In, { Position = below })
@@ -8235,7 +9330,35 @@ end
 function Lib.BuildUpdateLog(view)
 	local releases = {
 		{
-			version = "V4.1.1", date = "Dec 5", latest = true,
+			version = "V4.2", date = "Dec 9", latest = true,
+			notes = {
+				"Adding four time-of-day themes to Settings > Appearance > Theme: Morning, Day, Evening and Night. Each one has its own palette and animated scenery: a rising sun with drifting clouds, a bright sky with hills, a sunset with a setting sun and first stars, and a night sky with a moon, twinkling stars and meteors.",
+				"Adding the Time of Day Theme switch to Appearance > Theme: the hub changes the theme by itself by your local time (Morning 06-11, Day 11-17, Evening 17-22, Night 22-06) with the Theme Transition animation. Choosing a theme by hand turns it off, and the setting is saved in configs.",
+				"Adding a choice to turn off the New Year decorations of the loading screen: Settings > Appearance > Interface > Startup now has a New Year Loading Screen switch that keeps the intro and welcome screen but removes the snow, tree, wreath, hat, countdown and festive colors.",
+				"Adding a theme change animation: a Wave that spreads from the cursor or a Sweep that glides across the window, with a Theme Transition choice in Appearance > Theme.",
+				"Adding player selection to ESP: choose Only Selected or All Except Selected players in ESP settings and pick the players from a list with avatars, search, All and Clear.",
+				"Adding item selection to Item ESP: choose Only Selected or All Except Selected items and pick them from a live list of found items grouped by name.",
+				"Adding the Body section to Marketplace: Hair, Heads and Full Bodies with an All switch, Preview, Wear, search, Saved and Body Folders, plus filters by type, popularity, favorites, price, creator, newness and best selling.",
+				"Adding Best Selling sorting to Emotes, Accessories and Clothing, and renaming Collections in Marketplace to Emotes Folders.",
+				"Adding a details menu to Marketplace > Emotes and Animation Packs: press a card to open a window with a copy of your avatar playing the emote or pack and the Wheel, Collections and Favorite buttons. For animation packs you can preview every animation (idle, walk, run, jump, fall, climb, swim) and wear each of them separately instead of the whole pack.",
+				"Adding undo to Part Deleted: Ctrl+Z brings back the last deleted part, and a Deleted Parts window (gear next to Part Deleted) lists the deleted parts with Restore for each one, Restore All and Forget All. Parts are now hidden instead of destroyed, the list keeps the latest 100. Commands: undelete [all].",
+				"Adding three Boost FPS presets (Low, Medium, Extreme) and a result line that shows your FPS before and after enabling. The map is now processed in parts, so enabling it no longer freezes the game, and Boost FPS can be set with the command boost [low | medium | extreme].",
+				"Adding Clothing Folders to Marketplace: create folders and save clothing into them with the folder button on any clothing card.",
+				"Adding Player Inspector to Features > Players: press a player in the list to open a side menu with Copy Skin, copying single accessories, personal ESP, tags above the head, Spectate, Follow, Teleport and more, plus Click To Inspect to open it by pressing a player in the world.",
+				"Fixed Features > Players: the avatar of the selected player is now shown in Selected Player.",
+				"Adding Outfits to Marketplace: save your worn accessories and the active animation pack as a named outfit, apply it in one click, update it with your current look, share it as a code and import codes from others.",
+				"Adding Emote Wheel with two designs: a Radial wheel that opens on a keybind (hold and release the key or click an emote) and a Windows 11 style Taskbar at the bottom center of the screen, outside the hub window.",
+				"Adding the Wheel tab to Marketplace: assign up to eight emotes from Saved and Recent, switch the design, set the wheel size, taskbar offset and auto-hide, and turn on a draggable on-screen button for touch devices.",
+				"Adding Emote Wheel, Outfit: Next, Outfit: Previous and Outfit: Take Off All to Settings > Binds.",
+				"Adding the Clothing section to Marketplace: shirts, T-shirts, sweaters, jackets, pants, dresses and skirts, bodysuits, shorts, shoes and classic clothing with search, Try on, Wear, Saved and filters by category, price, popularity, favorites, newness and creator.",
+				"Reworked Follow in Features > Players: four modes (Snap, Smooth, Walk and Orbit), position presets (Behind, Front, Left, Right, Above), a facing option, and Follow now resumes by itself when the player you follow leaves and rejoins. Everything is in Follow Settings and Follow Mode Tuning.",
+				"Fixed Home > Account: playtime, first launch and activity are now stored separately for every Roblox account, so switching to another account and back no longer resets them. The data of the account that used the hub last is carried over automatically.",
+				"Adding the Mode (All, Free, Paid) and Key system (All, No key, Key only) filters to Scripts > Filters: they work with every connected service, and paid scripts now get a Paid badge.",
+				"Fixed the Advent Calendar and Christmas Tree themes from the previous update showing up without decorations on accounts that never claimed them: their saves and custom themes are now stored separately for each account, and copies of unclaimed themes are removed.",
+			}
+		},
+		{
+			version = "V4.1.1", date = "Dec 5",
 			notes = {
 				"Fixed Marketplace: choosing Animation Packs in the filters no longer mixes emotes into the list, only animation packs are shown.",
 				"Improved sharpness of the loading screen and intro on wide and high-resolution monitors.",
@@ -11174,7 +12297,8 @@ function Lib.SetupAdvent()
 	local Center, Left, Right = Enum.TextXAlignment.Center, Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 	local Tweens, Http, Input = Services.Tween, Services.HttpService, Services.UserInputService
 	local START, DAYS, DAY = 1796115600, 31, 86400
-	local FILE = "SeptusHub_Advent.json"
+	local FILE = "SeptusHub_Advent_" .. tostring(App.Player.UserId) .. ".json"
+	local LEGACY_FILE = "SeptusHub_Advent.json"
 	local TEST_USERS = { cherrycalcor = true }
 	local GOLD, GREEN, WHITE, BLACK = C3(255, 214, 120), C3(120, 232, 160), Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 	local SWATCH = { "Background", "Surface", "Item", "Accent" }
@@ -11371,7 +12495,16 @@ function Lib.SetupAdvent()
 	end
 
 	local function Load()
-		if not (isfile and readfile and isfile(FILE)) then return end
+		if not (isfile and readfile) then return end
+		if not isfile(FILE) and writefile and isfile(LEGACY_FILE) then
+			-- the old shared file is copied only into the account whose signature it carries
+			pcall(function()
+				local raw = readfile(LEGACY_FILE)
+				local cut = raw:find("||", 1, true)
+				if cut and raw:sub(cut + 2) == Sign(raw:sub(1, cut - 1)) then writefile(FILE, raw) end
+			end)
+		end
+		if not isfile(FILE) then return end
 		pcall(function()
 			local raw = readfile(FILE)
 			local cut = raw:find("||", 1, true)
@@ -11733,6 +12866,25 @@ function Lib.SetupAdvent()
 	function Adv.ThemeSpec(day)
 		local reward = Rewards[day]
 		if reward and ThemeKinds[reward.kind] and IsOwned(day) then return reward.spec end
+	end
+
+	-- true when a custom theme is just a colour copy of an Advent / Tree theme this account has not claimed
+	function Adv.IsLockedCopy(theme)
+		if type(theme) ~= "table" or not Lib.DeriveTheme then return false end
+		for i = 1, #Ids do
+			local id = Ids[i]
+			local reward = Rewards[id]
+			if reward and ThemeKinds[reward.kind] and reward.spec and not IsOwned(id) then
+				local c = Lib.DeriveTheme(reward.spec)
+				local same = true
+				for key, value in pairs({ Background = c.Main, Surface = c.Card, Text = c.Primary, Accent = c.SwitchOn, Item = c.Item, Muted = c.Secondary, SwitchOff = c.SwitchOff }) do
+					local mine = theme[key]
+					if typeof(mine) ~= "Color3" or mine:ToHex() ~= value:ToHex() then same = false break end
+				end
+				if same then return true end
+			end
+		end
+		return false
 	end
 
 	function Adv.Notify()
@@ -13971,7 +15123,8 @@ function Lib.SetupXmas()
 	local C3 = Color3.fromRGB
 	local Http = Services.HttpService
 	local START, DAYS, DAY = 1796634000, 24, 86400
-	local FILE = "SeptusHub_Tree.json"
+	local FILE = "SeptusHub_Tree_" .. tostring(App.Player.UserId) .. ".json"
+	local LEGACY_FILE = "SeptusHub_Tree.json"
 	local X = {
 		Owned = {}, P = {}, Force = {}, Seen = {}, Day = 0, Ticks = 0, Listeners = {}, START = START, DAYS = DAYS, DAY = DAY,
 		Test = ({ cherrycalcor = true })[App.Player.Name:lower()] == true
@@ -14094,7 +15247,14 @@ function Lib.SetupXmas()
 	end
 
 	pcall(function()
-		if not (isfile and readfile and isfile(FILE)) then return end
+		if not (isfile and readfile) then return end
+		if not isfile(FILE) and writefile and isfile(LEGACY_FILE) then
+			-- the old shared file is copied only into the account whose signature it carries
+			local old = readfile(LEGACY_FILE)
+			local at = old:find("||", 1, true)
+			if at and old:sub(at + 2) == Sign(old:sub(1, at - 1)) then writefile(FILE, old) end
+		end
+		if not isfile(FILE) then return end
 		local raw = readfile(FILE)
 		local cut = raw:find("||", 1, true)
 		if not cut then return end
@@ -18622,54 +19782,326 @@ do
 		ShadowSoftness = Services.Lighting.ShadowSoftness
 	}
 
-	function Lib.ApplyBoostFPS()
-		local lighting = Services.Lighting
-		pcall(function() Refs.BoostTech = gethiddenproperty(lighting, "Technology") end)
-		pcall(function() sethiddenproperty(lighting, "Technology", 2) end)
-		lighting.GlobalShadows = false
-		lighting.FogEnd = 9e9
+	function Lib.InstallBoostFPS()
+		local Lighting, Workspace = Services.Lighting, Services.Workspace
+		local weak = { __mode = "k" }
+		local saved = {
+			Material = setmetatable({}, weak),
+			Reflect = setmetatable({}, weak),
+			Fidelity = setmetatable({}, weak),
+			Decal = setmetatable({}, weak),
+			Effect = setmetatable({}, weak),
+			Post = setmetatable({}, weak),
+			Atmos = setmetatable({}, weak)
+		}
+		local EFFECT = { ParticleEmitter = true, Trail = true, Smoke = true, Fire = true, Sparkles = true }
+		local POST = { BloomEffect = true, BlurEffect = true, SunRaysEffect = true, DepthOfFieldEffect = true }
+		local TIERS = {
+			{ "Shadows", "Reflect", "Effects", "Terrain" },
+			{ "Tech", "Plastic", "Post", "Water" },
+			{ "Decals", "Mesh", "Fog" }
+		}
+		local LEVEL = { Low = 1, Medium = 2, Extreme = 3 }
+		local QUALITY = { Enum.QualityLevel.Level05, Enum.QualityLevel.Level01 }
+		local Boost = { Status = "Off", Before = 0, After = 0 }
+		local env = {}
+		local history, cursor = { 0, 0, 0 }, 0
+		local token, active, baseline, probe = 0, false, 0, nil
+		Refs.Boost = Boost
 
-		local parts, materials, reflectances, decals, transparencies, effects = {}, {}, {}, {}, {}, {}
-		Refs.BoostSaved = { parts, materials, reflectances, decals, transparencies, effects }
+		local function Flags(preset)
+			local level = LEVEL[preset] or 2
+			local flags = { Quality = QUALITY[level - 1] }
+			for tier = 1, level do
+				for _, name in ipairs(TIERS[tier]) do flags[name] = true end
+			end
+			return flags
+		end
 
-		for _, v in ipairs(Services.Workspace:GetDescendants()) do
-			if v:IsA("BasePart") and not v:IsA("MeshPart") then
-				local n = #parts + 1
-				parts[n], materials[n], reflectances[n] = v, v.Material, v.Reflectance
-				v.Material = Enum.Material.SmoothPlastic
-				v.Reflectance = 0
-			elseif v:IsA("Decal") or v:IsA("Texture") then
-				local n = #decals + 1
-				decals[n], transparencies[n] = v, v.Transparency
-				v.Transparency = 1
-			elseif v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") then
-				if v.Enabled then effects[#effects + 1] = v end
-				v.Enabled = false
+		local function Changed()
+			local hook = Boost.Changed
+			if hook then hook() end
+		end
+
+		local function Average()
+			local sum, count = 0, 0
+			for i = 1, 3 do
+				if history[i] > 0 then
+					sum += history[i]
+					count += 1
+				end
+			end
+			return count > 0 and math.floor(sum / count + 0.5) or 0
+		end
+
+		local function Set(obj, prop, value)
+			obj[prop] = value
+		end
+
+		local function Handle(v, flags)
+			local class = v.ClassName
+			if EFFECT[class] then
+				if flags.Effects and v.Enabled then
+					saved.Effect[v] = true
+					v.Enabled = false
+				end
+			elseif class == "Decal" or class == "Texture" then
+				if flags.Decals and v.Transparency < 1 then
+					saved.Decal[v] = v.Transparency
+					v.Transparency = 1
+				end
+			elseif class ~= "Terrain" and v:IsA("BasePart") then
+				if flags.Reflect and v.Reflectance ~= 0 then
+					saved.Reflect[v] = v.Reflectance
+					v.Reflectance = 0
+				end
+				if class == "MeshPart" then
+					if flags.Mesh and v.RenderFidelity ~= Enum.RenderFidelity.Performance then
+						saved.Fidelity[v] = v.RenderFidelity
+						v.RenderFidelity = Enum.RenderFidelity.Performance
+					end
+				elseif flags.Plastic and v.Material ~= Enum.Material.SmoothPlastic then
+					saved.Material[v] = v.Material
+					v.Material = Enum.Material.SmoothPlastic
+				end
 			end
 		end
-	end
 
-	function Lib.RevertBoostFPS()
-		local saved = Refs.BoostSaved
-		if not saved then return end
-		Refs.BoostSaved = nil
-		local lighting = Services.Lighting
-		if Refs.BoostTech then pcall(sethiddenproperty, lighting, "Technology", Refs.BoostTech) end
-		lighting.GlobalShadows = Refs.OrigLighting.GlobalShadows
-		lighting.FogEnd = Refs.OrigLighting.FogEnd
-		local parts, materials, reflectances, decals, transparencies, effects = table.unpack(saved)
-		for i = 1, #parts do
-			local part = parts[i]
-			if part.Parent then part.Material, part.Reflectance = materials[i], reflectances[i] end
+		local function Environment(flags)
+			local terrain = Workspace.Terrain
+			if flags.Tech then
+				pcall(function() env.Tech = gethiddenproperty(Lighting, "Technology") end)
+				pcall(sethiddenproperty, Lighting, "Technology", Enum.Technology.Compatibility)
+			end
+			if flags.Terrain then
+				pcall(function() env.Decoration = gethiddenproperty(terrain, "Decoration") end)
+				pcall(sethiddenproperty, terrain, "Decoration", false)
+			end
+			if flags.Water then
+				env.Water = { terrain.WaterWaveSize, terrain.WaterWaveSpeed, terrain.WaterReflectance }
+				terrain.WaterWaveSize, terrain.WaterWaveSpeed, terrain.WaterReflectance = 0, 0, 0
+			end
+			if flags.Post then
+				for _, holder in ipairs({ Lighting, Workspace.CurrentCamera }) do
+					local children = holder:GetChildren()
+					for i = 1, #children do
+						local child = children[i]
+						if POST[child.ClassName] and child.Enabled and not child.Name:find("^RavenScall") then
+							saved.Post[child] = true
+							child.Enabled = false
+						end
+					end
+				end
+			end
+			if flags.Fog then
+				local children = Lighting:GetChildren()
+				for i = 1, #children do
+					local child = children[i]
+					if child.ClassName == "Atmosphere" then
+						saved.Atmos[child] = child.Density
+						child.Density = 0
+					end
+				end
+			end
+			if flags.Quality then
+				pcall(function()
+					local rendering = settings().Rendering
+					env.Quality = rendering.QualityLevel
+					rendering.QualityLevel = flags.Quality
+				end)
+			end
+			local light = {}
+			if flags.Shadows then light.GlobalShadows = false end
+			if flags.Fog then light.FogEnd = 9e9 end
+			Refs.LightBoost = light
+			Lib.SyncLighting()
 		end
-		for i = 1, #decals do
-			local decal = decals[i]
-			if decal.Parent then decal.Transparency = transparencies[i] end
+
+		local function Restore(tbl, prop)
+			for obj, value in pairs(tbl) do
+				tbl[obj] = nil
+				pcall(Set, obj, prop, value)
+			end
 		end
-		for i = 1, #effects do
-			local effect = effects[i]
-			if effect.Parent then effect.Enabled = true end
+
+		local function Enable(tbl)
+			for obj in pairs(tbl) do
+				tbl[obj] = nil
+				pcall(Set, obj, "Enabled", true)
+			end
 		end
+
+		local function Release()
+			token += 1
+			if not active then return end
+			active = false
+			Restore(saved.Material, "Material")
+			Restore(saved.Reflect, "Reflectance")
+			Restore(saved.Fidelity, "RenderFidelity")
+			Restore(saved.Decal, "Transparency")
+			Restore(saved.Atmos, "Density")
+			Enable(saved.Effect)
+			Enable(saved.Post)
+			Refs.LightBoost = nil
+			Lib.SyncLighting()
+			local terrain = Workspace.Terrain
+			if env.Tech ~= nil then pcall(sethiddenproperty, Lighting, "Technology", env.Tech) end
+			if env.Decoration ~= nil then pcall(sethiddenproperty, terrain, "Decoration", env.Decoration) end
+			local water = env.Water
+			if water then
+				pcall(function() terrain.WaterWaveSize, terrain.WaterWaveSpeed, terrain.WaterReflectance = water[1], water[2], water[3] end)
+			end
+			if env.Quality ~= nil then pcall(function() settings().Rendering.QualityLevel = env.Quality end) end
+			table.clear(env)
+		end
+
+		function Lib.ApplyBoostFPS(keep)
+			Release()
+			local flags = Flags(State.BoostPreset)
+			local mine = token
+			active = true
+			if not keep or baseline <= 0 then baseline = Average() end
+			probe = nil
+			Boost.Status = "Applying"
+			Changed()
+			pcall(Environment, flags)
+			task.spawn(function()
+				local all = Workspace:GetDescendants()
+				for index = 1, #all do
+					if token ~= mine then return end
+					pcall(Handle, all[index], flags)
+					if index % 2500 == 0 then task.wait() end
+				end
+				if token ~= mine then return end
+				probe = { Skip = 2, Sum = 0, Count = 0 }
+				Boost.Status = "Measuring"
+				Changed()
+			end)
+		end
+
+		function Lib.RevertBoostFPS()
+			Release()
+			probe, baseline = nil, 0
+			Boost.Status = "Off"
+			Changed()
+		end
+
+		local function Tick()
+			cursor = cursor % 3 + 1
+			history[cursor] = Lib.Stats.FPS
+			local current = probe
+			if not current then return end
+			if current.Skip > 0 then
+				current.Skip -= 1
+				return
+			end
+			current.Sum += history[cursor]
+			current.Count += 1
+			if current.Count < 3 then return end
+			probe = nil
+			Boost.Before = baseline
+			Boost.After = math.floor(current.Sum / 3 + 0.5)
+			Boost.Status = "Done"
+			Changed()
+			local gain = baseline > 0 and math.floor((Boost.After - baseline) / baseline * 100 + 0.5) or 0
+			Lib.Notify({
+				Title = "Boost FPS",
+				Text = string.format("%s: %d → %d FPS (%+d%%)", State.BoostPreset, baseline, Boost.After, gain),
+				Duration = 4
+			})
+		end
+
+		task.spawn(function()
+			while not Lib.StatsTick do task.wait(0.25) end
+			local ticks = Lib.StatsTick
+			ticks[#ticks + 1] = Tick
+		end)
+	end
+	Lib.InstallBoostFPS()
+
+	function Lib.InstallPartDeleted()
+		local UIS, Workspace = Services.UserInputService, Services.Workspace
+		local MAX = 100
+		local list, seq = {}, 0
+		local Deleted = { List = list }
+		Refs.Deleted = Deleted
+
+		local function SetParent(obj, parent)
+			obj.Parent = parent
+		end
+
+		local function Changed()
+			local hook = Deleted.Changed
+			if hook then hook() end
+		end
+
+		local function Place(entry)
+			local part, parent = entry.Part, entry.Parent
+			if parent ~= Workspace and not parent:IsDescendantOf(Workspace) then parent = Workspace end
+			return pcall(SetParent, part, parent) and part.Parent == parent
+		end
+
+		function Deleted.Remove(part)
+			local parent = part.Parent
+			if not parent or not pcall(SetParent, part, nil) then return false end
+			seq += 1
+			list[#list + 1] = { Id = seq, Part = part, Parent = parent, Name = part.Name, Class = part.ClassName, Where = parent.Name }
+			if #list > MAX then
+				local old = table.remove(list, 1)
+				pcall(old.Part.Destroy, old.Part)
+			end
+			Changed()
+			return true
+		end
+
+		function Deleted.Restore(entry)
+			local index = table.find(list, entry)
+			if not index then return false end
+			table.remove(list, index)
+			local ok = Place(entry)
+			Changed()
+			return ok
+		end
+
+		function Deleted.Undo()
+			local restored
+			while not restored and #list > 0 do
+				local entry = table.remove(list)
+				if Place(entry) then restored = entry end
+			end
+			Changed()
+			return restored
+		end
+
+		function Deleted.RestoreAll()
+			local count = 0
+			for index = #list, 1, -1 do
+				if Place(list[index]) then count += 1 end
+				list[index] = nil
+			end
+			Changed()
+			return count
+		end
+
+		function Deleted.Clear()
+			for index = #list, 1, -1 do
+				local entry = list[index]
+				pcall(entry.Part.Destroy, entry.Part)
+				list[index] = nil
+			end
+			Changed()
+		end
+
+		Lib.C(UIS.InputBegan, function(input, processed)
+			if input.KeyCode ~= Enum.KeyCode.Z or processed or not State.Tool_PartDeleted then return end
+			if not (UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.RightControl) or UIS:IsKeyDown(Enum.KeyCode.LeftMeta) or UIS:IsKeyDown(Enum.KeyCode.RightMeta)) then return end
+			local entry = Deleted.Undo()
+			if entry then
+				Lib.Notify({ Title = "Part Restored", Text = entry.Name, Duration = 1.5 })
+			else
+				Lib.Notify({ Title = "Part Deleted", Text = "Nothing to restore", Duration = 1.5 })
+			end
+		end)
 	end
 
 	function Lib.InstallBoostHide()
@@ -18781,6 +20213,7 @@ do
 		end)
 	end
 	Lib.InstallBoostHide()
+	Lib.InstallPartDeleted()
 	Refs.HoverBox = Lib.Create("SelectionBox", {
 		Name = "Septus_HoverSelection",
 		LineThickness = 0.04,
@@ -18817,7 +20250,7 @@ do
 			if toolType == "PartDeleted" then
 				if not target:IsDescendantOf(App.Player.Character) and not target:IsA("Terrain") then
 					Refs.HoverBox.Adornee = nil
-					pcall(function() target:Destroy() end)
+					Refs.Deleted.Remove(target)
 				end
 			elseif toolType == "RemoveTexture" then
 				pcall(function()
@@ -19036,6 +20469,7 @@ do
 			local value = Refs.LightWorld and Refs.LightWorld[prop]
 			if value == nil and Refs.LightFB then value = Refs.LightFB[prop] end
 			if value == nil and Refs.LightShader then value = Refs.LightShader[prop] end
+			if value == nil and Refs.LightBoost then value = Refs.LightBoost[prop] end
 			if value ~= nil then
 				Refs.LightApplied[prop] = true
 				if lighting[prop] ~= value then lighting[prop] = value end
@@ -20431,6 +21865,177 @@ do
 	end
 end
 
+function Lib.BuildPartDeleted(group)
+	local Deleted = Refs.Deleted
+	local Quad, Out = Enum.EasingStyle.Quad, Enum.EasingDirection.Out
+	local modal = Lib.CreateModal("Deleted Parts", 360, 440)
+
+	local actions = Lib.CreateFeatureGroup(modal.Content, "Actions", 1)
+	Lib.CreateSettingButtonItem(actions, "Undo Last", "Brings back the last deleted part, Ctrl+Z", function()
+		Deleted.Undo()
+	end)
+	Lib.CreateSettingButtonItem(actions, "Restore All", "Brings back every deleted part", function()
+		Deleted.RestoreAll()
+	end)
+	Lib.CreateSettingButtonItem(actions, "Forget All", "Clears the list, the parts stay deleted for good", function()
+		Deleted.Clear()
+	end, true)
+
+	local listGroup = Lib.CreateFeatureGroup(modal.Content, "Deleted Parts", 2)
+	local counter = Lib.Create("TextLabel", {
+		Size = UDim2.fromOffset(60, 20), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 0), BackgroundTransparency = 1, Text = "0",
+		TextColor3 = Color3.fromRGB(130, 130, 130), TextSize = 12, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Right, Parent = listGroup.Parent
+	})
+	Lib.RegisterThemeText(counter, "Secondary")
+	local empty = Lib.Create("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, Text = "Nothing deleted yet", TextColor3 = Color3.fromRGB(130, 130, 130),
+		TextSize = 12, Font = Enum.Font.GothamMedium, Parent = listGroup
+	})
+	Lib.RegisterThemeText(empty, "Secondary")
+
+	local rows, dirty = {}, true
+
+	local function Row(entry)
+		local row = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, LayoutOrder = -entry.Id, Parent = listGroup })
+		local name = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, -90, 0, 18), Position = UDim2.fromOffset(14, 6), BackgroundTransparency = 1, Text = entry.Name, TextColor3 = Color3.fromRGB(240, 240, 240),
+			TextSize = 12, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row
+		})
+		Lib.RegisterThemeText(name, "Primary")
+		local sub = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, -90, 0, 14), Position = UDim2.fromOffset(14, 24), BackgroundTransparency = 1, Text = entry.Class .. "  ·  " .. entry.Where,
+			TextColor3 = Color3.fromRGB(130, 130, 130), TextSize = 10, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd, Parent = row
+		})
+		Lib.RegisterThemeText(sub, "Secondary")
+		local button = Lib.Create("TextButton", {
+			Size = UDim2.fromOffset(62, 24), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), BackgroundColor3 = Lib.Palette.SwitchOff,
+			AutoButtonColor = false, Text = "Restore", TextColor3 = Color3.new(1, 1, 1), TextSize = 11, Font = Enum.Font.GothamMedium, Parent = row,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+		})
+		Lib.Create("Frame", {
+			Size = UDim2.new(1, -28, 0, 1), Position = UDim2.new(0, 14, 1, -1), BackgroundColor3 = Color3.fromRGB(25, 25, 25), BorderSizePixel = 0, Parent = row
+		})
+		button.MouseEnter:Connect(function()
+			Lib.Tween(button, 0.12, Quad, Out, { BackgroundColor3 = Lib.Palette.SwitchOn })
+		end)
+		button.MouseLeave:Connect(function()
+			Lib.Tween(button, 0.12, Quad, Out, { BackgroundColor3 = Lib.Palette.SwitchOff })
+		end)
+		button.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			Deleted.Restore(entry)
+		end)
+		return row
+	end
+
+	local function Sync()
+		dirty = false
+		local list, live = Deleted.List, {}
+		for index = 1, #list do live[list[index]] = true end
+		for entry, row in pairs(rows) do
+			if not live[entry] then
+				row:Destroy()
+				rows[entry] = nil
+			end
+		end
+		for index = 1, #list do
+			local entry = list[index]
+			if not rows[entry] then rows[entry] = Row(entry) end
+		end
+		empty.Visible = #list == 0
+		counter.Text = tostring(#list)
+	end
+
+	Deleted.Changed = function()
+		if modal.IsOpen() then Sync() else dirty = true end
+	end
+
+	local item = Lib.CreateSettingToggleItem(group, "Part Deleted", "Deletes clicked parts locally, Ctrl+Z brings them back", State.Tool_PartDeleted, function(val)
+		State.Tool_PartDeleted = val
+		if val then Refs.Tools.PartDeletedTool.Parent = App.Player.Backpack else pcall(function() Refs.Tools.PartDeletedTool.Parent = nil end) end
+	end, true)
+	local gear = Lib.Create("ImageButton", {
+		Size = UDim2.fromOffset(28, 28), Position = UDim2.new(1, -98, 0.5, -14), BackgroundColor3 = Color3.fromRGB(22, 22, 22), AutoButtonColor = false,
+		Image = "rbxassetid://119430435918970", ImageColor3 = Color3.fromRGB(180, 180, 180), ScaleType = Enum.ScaleType.Fit, Parent = item,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
+		Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5) })
+	})
+	Lib.RegisterThemeElement(gear, "BackgroundColor3", 0.7)
+	gear.MouseButton1Click:Connect(function()
+		Lib.PlayClick()
+		if dirty then Sync() end
+		modal.Open()
+	end)
+end
+
+function Lib.BuildBoostFPS(group)
+	local Boost = Refs.Boost
+	local GREEN = Color3.fromRGB(46, 213, 115)
+	local DESC = {
+		Low = "Shadows, particles and reflections off",
+		Medium = "Low + plain materials, no post effects, flat water",
+		Extreme = "Medium + no decals, simple meshes, no fog"
+	}
+	local descLabel
+
+	Lib.CreateSettingToggleItem(group, "Boost FPS", "Lowers graphics quality for extra FPS, choose a preset below", State.BoostFPS, function(val)
+		State.BoostFPS = val
+		if val then Lib.ApplyBoostFPS() else Lib.RevertBoostFPS() end
+	end)
+	Lib.CreateSettingChoiceItem(group, "Boost Preset", { "Low", "Medium", "Extreme" }, State.BoostPreset, function(name)
+		State.BoostPreset = name
+		if descLabel then descLabel.Text = DESC[name] end
+		if State.BoostFPS then Lib.ApplyBoostFPS(true) end
+	end)
+
+	local row = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 50), BackgroundTransparency = 1, Parent = group })
+	local title = Lib.Create("TextLabel", {
+		Size = UDim2.new(1, -170, 0, 20), Position = UDim2.new(0, 14, 0, 7), BackgroundTransparency = 1, Text = "FPS Result", TextColor3 = Color3.fromRGB(240, 240, 240),
+		TextSize = 13, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = row
+	})
+	Lib.RegisterThemeText(title, "Primary")
+	descLabel = Lib.Create("TextLabel", {
+		Size = UDim2.new(1, -170, 0, 16), Position = UDim2.new(0, 14, 0, 26), BackgroundTransparency = 1, Text = DESC[State.BoostPreset] or DESC.Medium,
+		TextColor3 = Color3.fromRGB(130, 130, 130), TextSize = 11, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd, Parent = row
+	})
+	Lib.RegisterThemeText(descLabel, "Secondary")
+	local value = Lib.Create("TextLabel", {
+		Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), BackgroundTransparency = 1,
+		Text = "—", TextColor3 = Lib.Palette.Secondary, TextSize = 13, Font = Enum.Font.GothamBold, Parent = row
+	})
+	Lib.Create("Frame", {
+		Size = UDim2.new(1, -28, 0, 1), Position = UDim2.new(0, 14, 1, -1), BackgroundColor3 = Color3.fromRGB(25, 25, 25), BorderSizePixel = 0, Parent = row
+	})
+
+	Boost.Changed = function()
+		local status = Boost.Status
+		if status == "Done" then
+			local before, after = Boost.Before, Boost.After
+			local gain = before > 0 and math.floor((after - before) / before * 100 + 0.5) or 0
+			value.Text = string.format("%s → %d FPS  %+d%%", before > 0 and tostring(before) or "—", after, gain)
+			value.TextColor3 = gain > 0 and GREEN or Lib.Palette.Secondary
+		elseif status == "Off" then
+			value.Text = "—"
+			value.TextColor3 = Lib.Palette.Secondary
+		else
+			value.Text = status == "Applying" and "Applying..." or "Measuring..."
+			value.TextColor3 = Lib.Palette.Secondary
+		end
+	end
+
+	Lib.ConfigExtras.Boost = {
+		Dump = function()
+			return { Preset = State.BoostPreset }
+		end,
+		Apply = function(data)
+			local control = Lib.ChoiceControls["Boost Preset"]
+			if control and DESC[data.Preset] then control.Set(data.Preset) end
+		end
+	}
+end
+
 function Lib.BuildBunnyHop(group)
 	local UIS = Services.UserInputService
 	local momentum = 0
@@ -21641,6 +23246,8 @@ function Lib.CreateEspCore()
 		Targets = {["Player"] = true},
 		MaxDistance = 2000,
 		TeamCheck = false,
+		PlayerFilter = {Mode = "All Players"},
+		PlayerSel = {},
 		Self = {Enabled = false, HideFirstPerson = true},
 		Text = {Font = 2, Bold = true},
 		Visible = {
@@ -22201,7 +23808,14 @@ function Lib.CreateEspCore()
 	end
 
 	local function teamBlocked(pl)
-		return cfg.TeamCheck and lp.Team ~= nil and pl.Team == lp.Team
+		if cfg.TeamCheck and lp.Team ~= nil and pl.Team == lp.Team then
+			return true
+		end
+		local mode = cfg.PlayerFilter.Mode
+		if mode == "All Players" then
+			return false
+		end
+		return (cfg.PlayerSel[tostring(pl.UserId)] ~= nil) ~= (mode == "Only Selected")
 	end
 
 	local function collectTargets()
@@ -24350,8 +25964,168 @@ function Lib.CreateEspCore()
 	return {cfg = cfg, sync = sync, stop = stop, fonts = fonts}
 end
 
+function Lib.PlayerPickerSource()
+	local list = {}
+	for _, player in ipairs(Services.Players:GetPlayers()) do
+		if player ~= App.Player then
+			list[#list + 1] = {
+				key = tostring(player.UserId), label = player.DisplayName, sub = "@" .. player.Name,
+				image = "rbxthumb://type=AvatarHeadShot&id=" .. player.UserId .. "&w=60&h=60"
+			}
+		end
+	end
+	table.sort(list, function(a, b) return a.label:lower() < b.label:lower() end)
+	return list
+end
+
+function Lib.CreatePicker(row, onChange)
+	local Quad, Out = Enum.EasingStyle.Quad, Enum.EasingDirection.Out
+	local modal = Lib.CreateModal(row.title, 380, 450)
+	local window, content, set = modal.Window, modal.Content, row.set
+	content.Position, content.Size = UDim2.fromOffset(12, 88), UDim2.new(1, -24, 1, -98)
+	content:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, 6)
+
+	local search = Lib.Create("TextBox", {
+		Size = UDim2.new(1, -164, 0, 30), Position = UDim2.fromOffset(12, 46), BackgroundColor3 = Color3.fromRGB(22, 22, 22),
+		PlaceholderText = "Search...", PlaceholderColor3 = Color3.fromRGB(110, 110, 110), TextColor3 = Color3.fromRGB(240, 240, 240),
+		TextSize = 12, Font = Enum.Font.GothamMedium, Text = "", ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 32, Parent = window,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
+		Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) })
+	})
+	Lib.RegisterThemeElement(search, "BackgroundColor3", 0.7, true)
+	Lib.RegisterThemeText(search, "Primary")
+
+	local function Pill(text, x)
+		local pill = Lib.Create("TextButton", {
+			Size = UDim2.fromOffset(64, 30), Position = UDim2.new(1, x, 0, 46), BackgroundColor3 = Color3.fromRGB(22, 22, 22), Text = text,
+			TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 12, Font = Enum.Font.GothamBold, AutoButtonColor = false, ZIndex = 32, Parent = window,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+		})
+		Lib.RegisterThemeElement(pill, "BackgroundColor3", 0.7, true)
+		Lib.RegisterThemeText(pill, "Primary")
+		return pill
+	end
+	local allButton, clearButton = Pill("All", -146), Pill("Clear", -76)
+
+	local rows, shown, signature = {}, {}, nil
+	local Build
+
+	local function Paint(box, check, on)
+		local color = Lib.GetActiveSwitchColor()
+		Lib.Tween(box, 0.15, Quad, Out, { BackgroundTransparency = on and 0 or 1, BackgroundColor3 = color })
+		check.TextColor3 = Lib.Luma(color) > 0.5 and Color3.new(0, 0, 0) or Color3.new(1, 1, 1)
+		check.Visible = on
+	end
+
+	Build = function(force)
+		local query = search.Text:lower()
+		local entries, seen, keys = row.provider(), {}, { query }
+		for _, entry in ipairs(entries) do seen[entry.key] = true end
+		local absent = {}
+		for key, name in pairs(set) do
+			if not seen[key] then absent[#absent + 1] = { key = key, label = name, sub = row.absent or "Not available" } end
+		end
+		table.sort(absent, function(a, b) return a.label:lower() < b.label:lower() end)
+		for _, entry in ipairs(absent) do entries[#entries + 1] = entry end
+		for i = 1, #entries do keys[#keys + 1] = entries[i].key .. entries[i].sub end
+		local current = table.concat(keys, "|")
+		if not force and current == signature then return end
+		signature = current
+
+		for i = #rows, 1, -1 do
+			rows[i]:Destroy()
+			rows[i] = nil
+		end
+		table.clear(shown)
+
+		for _, entry in ipairs(entries) do
+			if query == "" or (entry.label:lower() .. " " .. entry.sub:lower()):find(query, 1, true) then
+				shown[#shown + 1] = entry
+				local button = Lib.Create("TextButton", {
+					Size = UDim2.new(1, 0, 0, 42), BackgroundColor3 = Color3.fromRGB(22, 22, 22), Text = "", AutoButtonColor = false,
+					LayoutOrder = #shown, ZIndex = 33, Parent = content, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) })
+				})
+				Lib.RegisterThemeElement(button, "BackgroundColor3", 0.7, true)
+				local x = 12
+				if entry.image then
+					x = 48
+					Lib.Create("ImageLabel", {
+						Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(10, 7), BackgroundColor3 = Color3.fromRGB(40, 40, 40), Image = entry.image,
+						ZIndex = 34, Parent = button, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+					})
+				end
+				local name = Lib.Create("TextLabel", {
+					Size = UDim2.new(1, -(x + 46), 0, 18), Position = UDim2.fromOffset(x, 5), BackgroundTransparency = 1, Text = entry.label,
+					TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 12, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left,
+					TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 34, Parent = button
+				})
+				Lib.RegisterThemeText(name, "Primary")
+				local sub = Lib.Create("TextLabel", {
+					Size = UDim2.new(1, -(x + 46), 0, 14), Position = UDim2.fromOffset(x, 23), BackgroundTransparency = 1, Text = entry.sub,
+					TextColor3 = Color3.fromRGB(150, 150, 150), TextSize = 10, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left,
+					TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 34, Parent = button
+				})
+				Lib.RegisterThemeText(sub, "Secondary")
+				local box = Lib.Create("Frame", {
+					Size = UDim2.fromOffset(20, 20), Position = UDim2.new(1, -32, 0.5, -10), BackgroundTransparency = 1, ZIndex = 34, Parent = button,
+					Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
+					Lib.Create("UIStroke", { Color = Color3.fromRGB(130, 130, 130), Thickness = 1.2 })
+				})
+				local check = Lib.Create("TextLabel", {
+					Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "✓", TextSize = 12, Font = Enum.Font.GothamBold,
+					Visible = false, ZIndex = 35, Parent = box
+				})
+				Paint(box, check, set[entry.key] ~= nil)
+				button.MouseButton1Click:Connect(function()
+					Lib.PlayClick()
+					local on = set[entry.key] == nil
+					set[entry.key] = on and entry.label or nil
+					Paint(box, check, on)
+					onChange()
+				end)
+				rows[#rows + 1] = button
+			end
+		end
+
+		if #shown == 0 then
+			rows[1] = Lib.Create("TextLabel", {
+				Size = UDim2.new(1, 0, 0, 60), BackgroundTransparency = 1, Text = row.empty or "Nothing found", TextColor3 = Color3.fromRGB(150, 150, 150),
+				TextSize = 12, Font = Enum.Font.GothamMedium, ZIndex = 33, Parent = content
+			})
+		end
+	end
+
+	Lib.C(search:GetPropertyChangedSignal("Text"), function() Build() end)
+	Lib.C(allButton.MouseButton1Click, function()
+		Lib.PlayClick()
+		for _, entry in ipairs(shown) do set[entry.key] = entry.label end
+		Build(true)
+		onChange()
+	end)
+	Lib.C(clearButton.MouseButton1Click, function()
+		Lib.PlayClick()
+		table.clear(set)
+		Build(true)
+		onChange()
+	end)
+
+	local token = 0
+	return function()
+		token += 1
+		local mine = token
+		Build(true)
+		modal.Open()
+		task.spawn(function()
+			while mine == token and modal.IsOpen() and not State.Unloaded do
+				task.wait(1.5)
+				if mine == token and modal.IsOpen() then Build() end
+			end
+		end)
+	end
+end
+
 function Lib.CreateRowKit(sync)
-	local reg, colorControls, inputControls = {}, {}, {}
+	local reg, colorControls, inputControls, listControls = {}, {}, {}, {}
 	local Kit = {}
 
 	local function Round(value)
@@ -24376,6 +26150,10 @@ function Lib.CreateRowKit(sync)
 
 	function Kit.I(title, placeholder, tbl, key)
 		return { k = "I", title = title, placeholder = placeholder, tbl = tbl, key = key }
+	end
+
+	function Kit.L(title, desc, set, provider, empty, absent)
+		return { k = "L", title = title, desc = desc, set = set, provider = provider, empty = empty, absent = absent }
 	end
 
 	function Kit.M(title, options, get, set)
@@ -24431,6 +26209,41 @@ function Lib.CreateRowKit(sync)
 		end)
 	end
 
+	local function ListItem(group, row, last)
+		local item = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 50), BackgroundTransparency = 1, Parent = group })
+		local label = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, -190, 1, 0), Position = UDim2.fromOffset(14, 0), BackgroundTransparency = 1, Text = row.title,
+			TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 13, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = item
+		})
+		Lib.RegisterThemeText(label, "Primary")
+		local button = Lib.Create("TextButton", {
+			Size = UDim2.fromOffset(150, 28), Position = UDim2.new(1, -164, 0.5, -14), BackgroundColor3 = Color3.fromRGB(22, 22, 22),
+			Text = "", AutoButtonColor = false, Parent = item, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+		})
+		Lib.RegisterThemeElement(button, "BackgroundColor3", 0.7, true)
+		local caption = Lib.Create("TextLabel", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", TextColor3 = Color3.fromRGB(240, 240, 240),
+			TextSize = 12, Font = Enum.Font.GothamMedium, Parent = button
+		})
+		Lib.RegisterThemeText(caption, "Primary")
+		local function Refresh()
+			local count = 0
+			for _ in pairs(row.set) do count += 1 end
+			caption.Text = count == 0 and "Choose..." or (count .. " selected")
+		end
+		Refresh()
+		listControls[row.title] = Refresh
+		local open
+		button.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			open = open or Lib.CreatePicker(row, Refresh)
+			open()
+		end)
+		if not last then
+			Lib.Create("Frame", { Size = UDim2.new(1, -28, 0, 1), Position = UDim2.new(0, 14, 1, -1), BackgroundColor3 = Color3.fromRGB(25, 25, 25), BorderSizePixel = 0, Parent = item })
+		end
+	end
+
 	local function BuildRows(modal, rows)
 		local group, order = nil, 0
 		for i, row in ipairs(rows) do
@@ -24452,6 +26265,8 @@ function Lib.CreateRowKit(sync)
 					ColorItem(group, row.title, tbl, key, last)
 				elseif kind == "I" then
 					InputItem(group, row, last)
+				elseif kind == "L" then
+					ListItem(group, row, last)
 				else
 					Lib.CreateSettingChoiceItem(group, row.title, row.options, row.get(), row.set, last, true)
 				end
@@ -24495,6 +26310,10 @@ function Lib.CreateRowKit(sync)
 					if kind == "K" then
 						local color = tbl[key]
 						dump[row.title] = { math.round(color.R * 255), math.round(color.G * 255), math.round(color.B * 255) }
+					elseif kind == "L" then
+						local copy = {}
+						for key, name in pairs(row.set) do copy[key] = name end
+						dump[row.title] = copy
 					elseif kind == "M" then
 						local control = Lib.ChoiceControls[row.title]
 						dump[row.title] = control and control.Get() or row.get()
@@ -24525,6 +26344,11 @@ function Lib.CreateRowKit(sync)
 							local color = Color3.fromRGB(math.clamp(tonumber(value[1]) or 0, 0, 255), math.clamp(tonumber(value[2]) or 0, 0, 255), math.clamp(tonumber(value[3]) or 0, 0, 255))
 							local control = colorControls[title]
 							if control then control(color) else tbl[key] = color end
+						elseif kind == "L" and type(value) == "table" then
+							table.clear(row.set)
+							for key, name in pairs(value) do row.set[tostring(key)] = tostring(name) end
+							local control = listControls[title]
+							if control then control() end
 						elseif kind == "M" and type(value) == "table" then
 							local control = Lib.ChoiceControls[title]
 							if control then
@@ -24557,6 +26381,8 @@ function Lib.BuildItemEsp(group)
 		Enabled = false,
 		Sources = { Tools = true, Prompts = true },
 		Filter = "",
+		ItemMode = "All Items",
+		ItemSel = {},
 		MaxDistance = 1000,
 		Name = true,
 		Distance = true,
@@ -24605,6 +26431,25 @@ function Lib.BuildItemEsp(group)
 			term = term:match("^%s*(.-)%s*$")
 			if #term > 0 then terms[#terms + 1] = term end
 		end
+	end
+
+	local UNESCAPE = { amp = "&", lt = "<", gt = ">", quot = '"', apos = "'" }
+
+	local function ItemSource()
+		local groups, list = {}, {}
+		for _, entry in pairs(entries) do
+			local group = groups[entry.label]
+			if group then
+				group.n += 1
+			else
+				group = { key = entry.label, label = (entry.label:gsub("&(%a+);", UNESCAPE)), kind = entry.kind, n = 1 }
+				groups[entry.label] = group
+				list[#list + 1] = group
+			end
+		end
+		table.sort(list, function(a, b) return a.label:lower() < b.label:lower() end)
+		for _, group in ipairs(list) do group.sub = group.kind .. " × " .. group.n end
+		return list
 	end
 
 	local function Hit(text)
@@ -24747,7 +26592,7 @@ function Lib.BuildItemEsp(group)
 		local camera = Workspace.CurrentCamera
 		if not camera then return end
 		local origin = camera.CFrame.Position
-		local limit = data.MaxDistance
+		local limit, mode, selected = data.MaxDistance, data.ItemMode, data.ItemSel
 		table.clear(near)
 		for source, entry in pairs(entries) do
 			local part = entry.part
@@ -24756,7 +26601,12 @@ function Lib.BuildItemEsp(group)
 			else
 				local distance = (part.Position - origin).Magnitude
 				entry.d = distance
-				if distance <= limit then
+				local visible = mode == "All Items" or (selected[entry.label] ~= nil) == (mode == "Only Selected")
+				if entry.visible ~= visible then
+					entry.visible = visible
+					entry.gui.Enabled = visible
+				end
+				if visible and distance <= limit then
 					near[#near + 1] = entry
 					local rounded = math.floor(distance + 0.5)
 					if rounded ~= entry.shown then
@@ -24864,6 +26714,8 @@ function Lib.BuildItemEsp(group)
 			cfg.Sources = set
 		end),
 		I("Item Name Filter", "key, coin, chest...", cfg, "Filter"),
+		Kit.C("Item Filter Mode", cfg, "ItemMode", { "All Items", "Only Selected", "All Except Selected" }),
+		Kit.L("Selected Items", "Choose which items get ESP", data.ItemSel, ItemSource, "No items found yet", "Not found nearby"),
 		S("Item Max Distance", "Maximum distance of items", cfg, "MaxDistance", 50, 5000, 50, "m"),
 		"Labels",
 		T("Item Names", "Shows the item name", cfg, "Name"),
@@ -27572,6 +29424,9 @@ function Lib.BuildEsp(scroll)
 		T("ESP Team Check", "Skips players from your own team", cfg, "TeamCheck"),
 		T("Self ESP", "Draws ESP on your own character", cfg.Self, "Enabled"),
 		T("Self ESP Hide In First Person", "Hides your own ESP in first person", cfg.Self, "HideFirstPerson"),
+		"Player Filter",
+		C("ESP Player Filter", cfg.PlayerFilter, "Mode", { "All Players", "Only Selected", "All Except Selected" }),
+		Kit.L("ESP Selected Players", "Choose which players get ESP", cfg.PlayerSel, Lib.PlayerPickerSource, "No other players in the server", "Not in server"),
 		"Text",
 		C("ESP Font", cfg.Text, "Font", { { "Plex", 2 }, { "UI", 0 }, { "System", 1 }, { "Monospace", 3 } }),
 		T("ESP Bold Text", "Makes ESP text thicker", cfg.Text, "Bold"),
@@ -31102,7 +32957,7 @@ do
 	local FILE, ROOT = "SeptusHub/PlayersHub.json", "SeptusHub"
 	local RED, AMBER, GREEN = Color3.fromRGB(214, 96, 96), Color3.fromRGB(235, 170, 60), Color3.fromRGB(46, 213, 115)
 	local DOT = "\u{2022}"
-	local Data = { Watch = {}, Block = {}, Notes = {}, Names = {}, Alerts = true, AlertAll = false }
+	local Data = { Watch = {}, Block = {}, Notes = {}, Names = {}, Tags = {}, Alerts = true, AlertAll = false }
 	local Hub = { Selected = nil, Query = "", Rows = {}, Conn = {} }
 	local Syncing, SaveToken = false, 0
 
@@ -31117,8 +32972,13 @@ do
 			end
 		end)
 		if not ok or type(decoded) ~= "table" then return end
-		for _, key in ipairs({ "Watch", "Block", "Notes", "Names" }) do
+		for _, key in ipairs({ "Watch", "Block", "Notes", "Names", "Tags" }) do
 			if type(decoded[key]) == "table" then Data[key] = decoded[key] end
+		end
+		for id, tag in pairs(Data.Tags) do
+			local c = type(tag) == "table" and tag.Color
+			local valid = type(tag) == "table" and type(tag.Text) == "string" and type(c) == "table" and type(c[1]) == "number" and type(c[2]) == "number" and type(c[3]) == "number"
+			if not valid then Data.Tags[id] = nil end
 		end
 		if type(decoded.Alerts) == "boolean" then Data.Alerts = decoded.Alerts end
 		if type(decoded.AlertAll) == "boolean" then Data.AlertAll = decoded.AlertAll end
@@ -31272,26 +33132,397 @@ do
 		end)
 	end
 
+	local FollowCore = {
+		Resume = nil, Walking = false, Epoch = 0, Dist = 0, Angle = 0, Pulse = 0, Stuck = 0, Scan = 0, HudClock = 0, HudToken = 0,
+		Planning = false, Waypoints = nil, Index = 2, JumpedFor = 0, PathGoal = nil, PathTime = 0, NoPath = false, Direct = true,
+		Params = nil, ParamsTime = 0, Hud = nil,
+		PathService = game:GetService("PathfindingService"), PlayersService = game:GetService("Players"),
+		Colors = {
+			Following = Color3.fromRGB(52, 199, 89), Waiting = Color3.fromRGB(255, 184, 77), Detour = Color3.fromRGB(96, 165, 250),
+			NoPath = Color3.fromRGB(235, 87, 87), Void = Color3.fromRGB(255, 184, 77)
+		},
+		Labels = { Following = "Following", Waiting = "Waiting for target", Detour = "Finding a way", NoPath = "No path found", Void = "Void guard" }
+	}
+
+	function FollowCore.Offset()
+		local d, preset = State.StalkDistance, State.StalkPreset
+		if preset == "Behind" then return 0, 0, d end
+		if preset == "Front" then return 0, 0, -d end
+		if preset == "Left" then return -d, 0, 0 end
+		if preset == "Right" then return d, 0, 0 end
+		if preset == "Above" then return 0, d, 0 end
+		return State.StalkOffsetX, State.StalkOffsetY, State.StalkOffsetZ
+	end
+
+	function FollowCore.Pose(pos, targetCF, root, orbit)
+		local facing = State.StalkFacing
+		if orbit and facing == "Target Direction" then facing = "Look At Target" end
+		if facing == "Look At Target" then
+			local look = Vector3.new(targetCF.Position.X, pos.Y, targetCF.Position.Z)
+			if (look - pos).Magnitude > 0.05 then return CFrame.lookAt(pos, look) end
+		elseif facing == "Keep Mine" then
+			return CFrame.new(pos) * (root.CFrame - root.CFrame.Position)
+		end
+		return CFrame.new(pos) * (targetCF - targetCF.Position)
+	end
+
+	function FollowCore.GetParams()
+		local now = os.clock()
+		if FollowCore.Params and now - FollowCore.ParamsTime < 1 then return FollowCore.Params end
+		local list = {}
+		for _, player in ipairs(FollowCore.PlayersService:GetPlayers()) do
+			if player.Character then list[#list + 1] = player.Character end
+		end
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = list
+		params.RespectCanCollide = true
+		FollowCore.Params, FollowCore.ParamsTime = params, now
+		return params
+	end
+
+	function FollowCore.HasGround(pos)
+		if pos.Y < workspace.FallenPartsDestroyHeight + 10 then return false end
+		return workspace:Raycast(pos + Vector3.new(0, 4, 0), Vector3.new(0, -500, 0), FollowCore.GetParams()) ~= nil
+	end
+
+	function FollowCore.GroundPoint(pos)
+		local hit = workspace:Raycast(pos + Vector3.new(0, 4, 0), Vector3.new(0, -60, 0), FollowCore.GetParams())
+		return hit and hit.Position or pos
+	end
+
+	function FollowCore.Safe(goal, anchor)
+		local why
+		if State.StalkWallGuard then
+			local ray = goal - anchor
+			if ray.Magnitude > 0.5 then
+				local hit = workspace:Raycast(anchor, ray, FollowCore.GetParams())
+				if hit then
+					goal = hit.Position + hit.Normal * 1.5
+					why = "Wall"
+				end
+			end
+		end
+		if State.StalkVoidGuard and not FollowCore.HasGround(goal) then
+			local found
+			for _, factor in ipairs({ 0.66, 0.33, 0 }) do
+				local point = anchor + (goal - anchor) * factor
+				if FollowCore.HasGround(point) then
+					found = point
+					break
+				end
+			end
+			if not found then return nil, "Void" end
+			goal = found
+			why = "Void"
+		end
+		return goal, why
+	end
+
+	function FollowCore.CanWalkDirect(from, to)
+		local delta = to - from
+		if math.abs(delta.Y) > 4 then return false end
+		local params = FollowCore.GetParams()
+		if workspace:Raycast(from, delta, params) then return false end
+		for _, factor in ipairs({ 0.25, 0.5, 0.75, 1 }) do
+			if not workspace:Raycast(from + delta * factor, Vector3.new(0, -15, 0), params) then return false end
+		end
+		return true
+	end
+
+	function FollowCore.Plan(from, goal)
+		FollowCore.Planning = true
+		local epoch = FollowCore.Epoch
+		task.spawn(function()
+			local destination = FollowCore.GroundPoint(goal)
+			local path = FollowCore.PathService:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = true, WaypointSpacing = 4 })
+			local ok = pcall(path.ComputeAsync, path, from, destination)
+			if epoch ~= FollowCore.Epoch then return end
+			FollowCore.Planning = false
+			FollowCore.PathTime = os.clock()
+			FollowCore.PathGoal = goal
+			if ok and path.Status == Enum.PathStatus.Success then
+				FollowCore.Waypoints, FollowCore.Index, FollowCore.JumpedFor, FollowCore.NoPath = path:GetWaypoints(), 2, 0, false
+			else
+				FollowCore.Waypoints, FollowCore.NoPath = nil, true
+			end
+		end)
+	end
+
+	function FollowCore.PlaceHud()
+		local hud = FollowCore.Hud
+		if not hud then return end
+		local top = State.StalkHudPos ~= "Bottom"
+		hud.Pill.AnchorPoint = Vector2.new(0.5, top and 0 or 1)
+		hud.Pill.Position = top and UDim2.new(0.5, 0, 0, 64) or UDim2.new(0.5, 0, 1, -24)
+	end
+
+	function FollowCore.BuildHud()
+		local muted = Color3.fromRGB(142, 142, 147)
+		local pill = Lib.Create("Frame", {
+			Name = "SeptusFollowHUD", Size = UDim2.fromOffset(252, 48), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.12,
+			BorderSizePixel = 0, Visible = false, ZIndex = 6, Parent = UI.Screen,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 24) }),
+			Lib.Create("UIStroke", { Color = Color3.fromRGB(46, 46, 52), Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+		})
+		local scale = Lib.Create("UIScale", { Parent = pill })
+		local avatar = Lib.Create("ImageLabel", {
+			Size = UDim2.fromOffset(34, 34), Position = UDim2.fromOffset(8, 7), BackgroundColor3 = Color3.fromRGB(38, 38, 44), BorderSizePixel = 0,
+			Image = "", ZIndex = 7, Parent = pill, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local dot = Lib.Create("Frame", {
+			Size = UDim2.fromOffset(11, 11), Position = UDim2.fromOffset(32, 31), BackgroundColor3 = FollowCore.Colors.Following, BorderSizePixel = 0,
+			ZIndex = 8, Parent = pill, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+			Lib.Create("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2 })
+		})
+		local name = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, -100, 0, 16), Position = UDim2.fromOffset(52, 8), BackgroundTransparency = 1, Text = "", TextColor3 = Color3.fromRGB(245, 245, 245),
+			TextSize = 13, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 7, Parent = pill
+		})
+		local sub = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, -100, 0, 14), Position = UDim2.fromOffset(52, 25), BackgroundTransparency = 1, RichText = true, Text = "", TextColor3 = muted,
+			TextSize = 11, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 7, Parent = pill
+		})
+		local stop = Lib.Create("TextButton", {
+			Size = UDim2.fromOffset(30, 30), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -9, 0.5, 0), BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 0.9, AutoButtonColor = false, Text = "×", TextColor3 = Color3.fromRGB(245, 245, 245), TextSize = 20,
+			Font = Enum.Font.GothamBold, ZIndex = 7, Parent = pill, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		stop.MouseEnter:Connect(function()
+			Lib.Tween(stop, 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { BackgroundColor3 = Color3.fromRGB(235, 87, 87), BackgroundTransparency = 0.55 })
+		end)
+		stop.MouseLeave:Connect(function()
+			Lib.Tween(stop, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.9 })
+		end)
+		stop.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			local control = Lib.ToggleControls["Follow Player"]
+			if control then control.Set(false) end
+		end)
+		FollowCore.Hud = { Pill = pill, Scale = scale, Avatar = avatar, Dot = dot, Name = name, Sub = sub, Target = nil, Status = nil }
+		FollowCore.PlaceHud()
+	end
+
+	function FollowCore.PaintHud(status)
+		local hud = FollowCore.Hud
+		if not hud or not hud.Pill.Visible then return end
+		local target = Hub.Selected
+		if hud.Target ~= target then
+			hud.Target = target
+			hud.Name.Text = target and target.DisplayName or ""
+			hud.Avatar.Image = target and ("rbxthumb://type=AvatarHeadShot&id=" .. target.UserId .. "&w=100&h=100") or ""
+		end
+		local color = FollowCore.Colors[status] or FollowCore.Colors.Following
+		if hud.Status ~= status then
+			hud.Status = status
+			Lib.Tween(hud.Dot, 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { BackgroundColor3 = color })
+		end
+		hud.Sub.Text = string.format('<font color="#%s">%s</font>  ·  %s  ·  %d %s', color:ToHex(), Lib.Tr(FollowCore.Labels[status] or "Following"), Lib.Tr(State.StalkMode), math.floor(FollowCore.Dist + 0.5), Lib.Tr("studs"))
+	end
+
+	function FollowCore.ShowHud(show)
+		local want = show and State.StalkHud
+		if want and not FollowCore.Hud then FollowCore.BuildHud() end
+		local hud = FollowCore.Hud
+		if not hud then return end
+		FollowCore.HudToken = FollowCore.HudToken + 1
+		local token = FollowCore.HudToken
+		FollowCore.PlaceHud()
+		if want then
+			if not hud.Pill.Visible then
+				hud.Scale.Scale = 0.7
+				hud.Pill.Visible = true
+			end
+			hud.Target, hud.Status = nil, nil
+			Lib.Tween(hud.Scale, 0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Scale = 1 })
+			FollowCore.PaintHud("Following")
+		elseif hud.Pill.Visible then
+			Lib.Tween(hud.Scale, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In, { Scale = 0.8 })
+			task.delay(0.2, function()
+				if token == FollowCore.HudToken then hud.Pill.Visible = false end
+			end)
+		end
+	end
+
+	function FollowCore.Reset()
+		FollowCore.Epoch = FollowCore.Epoch + 1
+		FollowCore.Planning, FollowCore.Waypoints, FollowCore.PathGoal, FollowCore.NoPath = false, nil, nil, false
+		FollowCore.Direct, FollowCore.Angle, FollowCore.Pulse, FollowCore.Stuck, FollowCore.Scan, FollowCore.PathTime = true, 0, 0, 0, 0, 0
+	end
+
+	function FollowCore.Step(dt)
+		local target = Hub.Selected
+		local targetChar = target and target.Character
+		local targetRoot = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+		local targetHum = targetChar and targetChar:FindFirstChildOfClass("Humanoid")
+		local char = App.Player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not (targetRoot and root) then return "Waiting" end
+		if targetHum and targetHum.Health <= 0 then return "Waiting" end
+
+		local mode = State.StalkMode
+		local targetCF = targetRoot.CFrame
+		local anchor = targetCF.Position
+		FollowCore.Dist = (root.Position - anchor).Magnitude
+
+		local goal
+		if mode == "Orbit" then
+			FollowCore.Angle = FollowCore.Angle + State.StalkOrbitSpeed * dt
+			local radius = State.StalkOrbitRadius
+			goal = anchor + Vector3.new(math.cos(FollowCore.Angle) * radius, State.StalkOrbitHeight, math.sin(FollowCore.Angle) * radius)
+		else
+			local x, y, z = FollowCore.Offset()
+			goal = (targetCF * CFrame.new(x, y, z)).Position
+		end
+
+		if FollowCore.Walking and mode ~= "Walk" then
+			FollowCore.Walking = false
+			FollowCore.Waypoints = nil
+			if hum then hum:MoveTo(root.Position) end
+		end
+
+		local safe, why = FollowCore.Safe(goal, anchor)
+		if not safe then
+			if FollowCore.Walking and hum then
+				FollowCore.Walking = false
+				hum:MoveTo(root.Position)
+			end
+			return "Void"
+		end
+		goal = safe
+		local status = why == "Void" and "Void" or "Following"
+
+		if mode == "Walk" then
+			root.Anchored = false
+			if not hum or hum.Health <= 0 then return "Waiting" end
+			local rootPos = root.Position
+			local delta = goal - rootPos
+			if State.StalkCatchUp and delta.Magnitude > 80 then
+				root.CFrame = FollowCore.Pose(goal, targetCF, root)
+				FollowCore.Stuck = 0
+				FollowCore.Waypoints = nil
+				return status
+			end
+			local flat = Vector3.new(delta.X, 0, delta.Z).Magnitude
+			if flat <= 2 then
+				if FollowCore.Walking then
+					FollowCore.Walking = false
+					FollowCore.Stuck = 0
+					hum:MoveTo(rootPos)
+				end
+				return status
+			end
+			FollowCore.Walking = true
+
+			FollowCore.Scan = FollowCore.Scan + dt
+			if FollowCore.Scan >= 0.25 then
+				FollowCore.Scan = 0
+				FollowCore.Direct = FollowCore.CanWalkDirect(rootPos, goal)
+			end
+
+			local moveTo = goal
+			if not FollowCore.Direct and State.StalkPathing then
+				if status == "Following" then status = "Detour" end
+				local waypoints = FollowCore.Waypoints
+				if waypoints then
+					local index = FollowCore.Index
+					local waypoint = waypoints[index]
+					while waypoint and Vector3.new(waypoint.Position.X - rootPos.X, 0, waypoint.Position.Z - rootPos.Z).Magnitude < 3 and math.abs(waypoint.Position.Y - rootPos.Y) < 6 do
+						index = index + 1
+						waypoint = waypoints[index]
+					end
+					FollowCore.Index = index
+					if waypoint then
+						moveTo = waypoint.Position
+						if waypoint.Action == Enum.PathWaypointAction.Jump and FollowCore.JumpedFor ~= index then
+							FollowCore.JumpedFor = index
+							hum.Jump = true
+						end
+					else
+						FollowCore.Waypoints = nil
+					end
+				end
+				local drifted = FollowCore.PathGoal ~= nil and (goal - FollowCore.PathGoal).Magnitude > 10
+				local wait = FollowCore.NoPath and 2.5 or 1
+				if not FollowCore.Planning and os.clock() - FollowCore.PathTime > wait and (not FollowCore.Waypoints or drifted) then
+					FollowCore.Plan(rootPos, goal)
+				end
+				if FollowCore.NoPath and not FollowCore.Waypoints then status = "NoPath" end
+			else
+				FollowCore.Waypoints = nil
+				if delta.Y > 3 then hum.Jump = true end
+			end
+
+			FollowCore.Pulse = FollowCore.Pulse + dt
+			if FollowCore.Pulse >= 0.12 then
+				FollowCore.Pulse = 0
+				hum:MoveTo(moveTo)
+			end
+
+			local velocity = root.AssemblyLinearVelocity
+			if Vector3.new(velocity.X, 0, velocity.Z).Magnitude < 1 then
+				FollowCore.Stuck = FollowCore.Stuck + dt
+				if FollowCore.Stuck > 0.4 then hum.Jump = true end
+				if FollowCore.Stuck > 1.5 and FollowCore.Waypoints then
+					FollowCore.Waypoints = nil
+					FollowCore.PathTime = 0
+				end
+				if FollowCore.Stuck > 4 and State.StalkCatchUp then
+					root.CFrame = FollowCore.Pose(goal, targetCF, root)
+					FollowCore.Stuck = 0
+				end
+			else
+				FollowCore.Stuck = 0
+			end
+			return status
+		end
+
+		root.Anchored = State.StalkDisableMovement
+		local pose = FollowCore.Pose(goal, targetCF, root, mode == "Orbit")
+		if mode == "Snap" then
+			root.CFrame = pose
+			return status
+		end
+		if mode == "Smooth" and (root.Position - goal).Magnitude <= 150 then
+			root.CFrame = root.CFrame:Lerp(pose, 1 - math.exp(-State.StalkSmooth * dt))
+		else
+			root.CFrame = pose
+		end
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+		return status
+	end
+
 	local function StopFollow()
 		if Hub.Conn.Follow then Hub.Conn.Follow:Disconnect() Hub.Conn.Follow = nil end
 		State.StalkActive = false
+		FollowCore.Resume = nil
+		FollowCore.Reset()
 		local char = App.Player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if FollowCore.Walking then
+			FollowCore.Walking = false
+			if hum and root then pcall(hum.MoveTo, hum, root.Position) end
+		end
 		if root and not (State.FakeLagUsual or State.FakeLagSuspension) then root.Anchored = false end
+		FollowCore.ShowHud(false)
 	end
 
 	local function StartFollow()
 		if Hub.Conn.Follow then return end
 		State.StalkActive = true
-		Hub.Conn.Follow = Run.RenderStepped:Connect(function()
-			local target = Hub.Selected
-			local targetChar = target and target.Character
-			local targetRoot = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
-			local char = App.Player.Character
-			local root = char and char:FindFirstChild("HumanoidRootPart")
-			if targetRoot and root then
-				root.CFrame = targetRoot.CFrame * CFrame.new(State.StalkOffsetX, State.StalkOffsetY, State.StalkOffsetZ)
-				root.Anchored = State.StalkDisableMovement
+		FollowCore.Resume = nil
+		FollowCore.Reset()
+		FollowCore.HudClock = 0
+		FollowCore.ShowHud(true)
+		Hub.Conn.Follow = Run.RenderStepped:Connect(function(dt)
+			local status = FollowCore.Step(dt)
+			FollowCore.HudClock = FollowCore.HudClock + dt
+			if FollowCore.HudClock >= 0.15 then
+				FollowCore.HudClock = 0
+				FollowCore.PaintHud(status)
 			end
 		end)
 	end
@@ -31387,6 +33618,967 @@ do
 		end)
 	end
 
+function Lib.MakePlayerInspector(ctx)
+	local UIS, Workspace, Run = Services.UserInputService, Services.Workspace, Services.Run
+	local view, scroll, Data, Hub = ctx.View, ctx.Scroll, ctx.Data, ctx.Hub
+	local W = 244
+	local Quint, Back, In = Enum.EasingStyle.Quint, Enum.EasingStyle.Back, Enum.EasingDirection.In
+	local api = { Enabled = true, Click = false }
+	local World, Backup, Folder, Loop = {}, nil, nil, nil
+	local isOpen, shownPage, current, syncing = false, 1, nil, false
+	local CLOTHES = { Shirt = true, Pants = true, ShirtGraphic = true }
+	local SWATCHES = {
+		Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 92, 92), Color3.fromRGB(255, 176, 64),
+		Color3.fromRGB(80, 224, 128), Color3.fromRGB(80, 168, 255), Color3.fromRGB(196, 120, 255)
+	}
+	local LIGHT, GRAY = Color3.fromRGB(240, 240, 240), Color3.fromRGB(130, 130, 130)
+	local tagColor = SWATCHES[1]
+	local accents, switches, swatchSets = {}, {}, {}
+
+	local function Mine()
+		local char = App.Player.Character
+		return char, char and char:FindFirstChildOfClass("Humanoid")
+	end
+
+	local function Say(text)
+		Lib.Notify({ Title = "Player Inspector", Text = text })
+	end
+
+	local function Dup(inst)
+		local ok, copy = pcall(inst.Clone, inst)
+		return ok and copy or nil
+	end
+
+	local function GetFolder()
+		if Folder and Folder.Parent then return Folder end
+		Folder = Instance.new("Folder")
+		Folder.Name = "Septus_PlayerInspector"
+		for _, resolve in ipairs({ function() return gethui() end, function() return game:GetService("CoreGui") end }) do
+			local ok = pcall(function() Folder.Parent = resolve() end)
+			if ok and Folder.Parent then break end
+		end
+		if not Folder.Parent then Folder.Parent = App.Player:WaitForChild("PlayerGui") end
+		return Folder
+	end
+
+	local function Pulse()
+		local myChar = App.Player.Character
+		local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
+		for player, entry in pairs(World) do
+			local char = player.Character
+			local head = char and char:FindFirstChild("Head")
+			if entry.Gui.Adornee ~= head then entry.Gui.Adornee = head end
+			if entry.Highlight.Adornee ~= char then entry.Highlight.Adornee = char end
+			if entry.InfoFrame.Visible then
+				local hum = char and char:FindFirstChildOfClass("Humanoid")
+				local root = char and char:FindFirstChild("HumanoidRootPart")
+				local health = hum and hum.Health or 0
+				local ratio = hum and hum.MaxHealth > 0 and math.clamp(health / hum.MaxHealth, 0, 1) or 0
+				local studs = (root and myRoot) and math.floor((root.Position - myRoot.Position).Magnitude + 0.5) or 0
+				entry.SubLabel.Text = studs .. " studs  \u{2022}  " .. math.floor(health) .. " HP"
+				entry.Fill.Size = UDim2.new(ratio, 0, 1, 0)
+				entry.Fill.BackgroundColor3 = Color3.fromRGB(235, 80, 80):Lerp(Color3.fromRGB(80, 220, 120), ratio)
+			end
+		end
+	end
+
+	local function Tune()
+		if next(World) and not Loop then
+			local acc = 0
+			Loop = Run.Heartbeat:Connect(function(dt)
+				acc += dt
+				if acc < 0.1 then return end
+				acc = 0
+				Pulse()
+			end)
+		elseif not next(World) and Loop then
+			Loop:Disconnect()
+			Loop = nil
+		end
+	end
+
+	local function Drop(player)
+		local entry = World[player]
+		if not entry then return end
+		World[player] = nil
+		entry.Highlight:Destroy()
+		entry.Gui:Destroy()
+	end
+
+	local function Entry(player)
+		local entry = World[player]
+		if entry then return entry end
+		local folder = GetFolder()
+		entry = { Esp = false, ShowInfo = true, Color = SWATCHES[1] }
+		entry.Highlight = Lib.Create("Highlight", {
+			Name = "InspectorEsp", FillTransparency = 0.75, OutlineTransparency = 0, DepthMode = Enum.HighlightDepthMode.AlwaysOnTop, Enabled = false, Parent = folder
+		})
+		local stack = Lib.Create("Frame", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+			Lib.Create("UIListLayout", {
+				FillDirection = Enum.FillDirection.Vertical, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder
+			})
+		})
+		entry.Gui = Lib.Create("BillboardGui", {
+			Name = "InspectorOverlay", Size = UDim2.fromOffset(220, 74), SizeOffset = Vector2.new(0, -0.5), StudsOffsetWorldSpace = Vector3.new(0, 1.4, 0),
+			AlwaysOnTop = true, LightInfluence = 0, MaxDistance = 2500, Parent = folder, stack
+		})
+		entry.Tag = Lib.Create("Frame", {
+			AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 22), BackgroundTransparency = 0.12, Visible = false, LayoutOrder = 1, Parent = stack,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		entry.TagText = Lib.Create("TextLabel", {
+			AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 22), BackgroundTransparency = 1, Text = "", TextSize = 13, Font = Enum.Font.GothamBold, Parent = entry.Tag,
+			Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) })
+		})
+		entry.InfoFrame = Lib.Create("Frame", { Size = UDim2.fromOffset(190, 40), BackgroundTransparency = 1, Visible = false, LayoutOrder = 2, Parent = stack })
+		entry.NameLabel = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "", Font = Enum.Font.GothamBold, TextSize = 14, TextStrokeTransparency = 0.45, Parent = entry.InfoFrame
+		})
+		entry.SubLabel = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, 18), BackgroundTransparency = 1, Text = "", Font = Enum.Font.GothamMedium, TextSize = 11,
+			TextColor3 = Color3.fromRGB(235, 235, 235), TextStrokeTransparency = 0.5, Parent = entry.InfoFrame
+		})
+		local bar = Lib.Create("Frame", {
+			Size = UDim2.fromOffset(110, 4), Position = UDim2.new(0.5, -55, 0, 35), BackgroundColor3 = Color3.fromRGB(20, 20, 20), BackgroundTransparency = 0.25, BorderSizePixel = 0, Parent = entry.InfoFrame,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		entry.Fill = Lib.Create("Frame", {
+			Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(80, 220, 120), BorderSizePixel = 0, Parent = bar,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		World[player] = entry
+		return entry
+	end
+
+	local function Refresh(player)
+		local entry = World[player]
+		if not entry then return end
+		local tag = Data.Tags[tostring(player.UserId)]
+		entry.Highlight.Enabled = entry.Esp
+		entry.Highlight.FillColor = entry.Color
+		entry.Highlight.OutlineColor = entry.Color
+		entry.NameLabel.Text = player.DisplayName
+		entry.NameLabel.TextColor3 = entry.Color
+		entry.InfoFrame.Visible = entry.Esp and entry.ShowInfo
+		entry.Tag.Visible = tag ~= nil
+		if tag then
+			local c = tag.Color
+			local color = Color3.fromRGB(c[1], c[2], c[3])
+			entry.Tag.BackgroundColor3 = color
+			entry.TagText.Text = tag.Text
+			entry.TagText.TextColor3 = (color.R * 0.299 + color.G * 0.587 + color.B * 0.114) > 0.6 and Color3.new(0, 0, 0) or Color3.new(1, 1, 1)
+		end
+		if not entry.Esp and not tag then Drop(player) end
+		Tune()
+		if World[player] then Pulse() end
+	end
+
+	local function SetEsp(player, on)
+		local entry = on and Entry(player) or World[player]
+		if not entry then return end
+		entry.Esp = on
+		Refresh(player)
+	end
+
+	local function SetTag(player, text, color)
+		local id = tostring(player.UserId)
+		text = (text or ""):match("^%s*(.-)%s*$")
+		local cut = utf8.offset(text, 25)
+		if cut then text = text:sub(1, cut - 1) end
+		if text == "" then
+			Data.Tags[id] = nil
+		else
+			Data.Tags[id] = { Text = text, Color = { math.floor(color.R * 255 + 0.5), math.floor(color.G * 255 + 0.5), math.floor(color.B * 255 + 0.5) } }
+			Data.Names[id] = player.Name
+			Entry(player)
+		end
+		ctx.Save()
+		Refresh(player)
+		ctx.Repaint(player)
+	end
+
+	local function Snapshot()
+		local char = App.Player.Character
+		if Backup or not char then return end
+		Backup = { Char = char, Items = {} }
+		for _, child in ipairs(char:GetChildren()) do
+			if CLOTHES[child.ClassName] or child:IsA("BodyColors") or child:IsA("Accessory") then
+				local copy = Dup(child)
+				if copy then Backup.Items[#Backup.Items + 1] = copy end
+			end
+		end
+		local head = char:FindFirstChild("Head")
+		local face = head and head:FindFirstChildOfClass("Decal")
+		Backup.Face = face and face.Texture
+	end
+
+	local function Give(char, hum, source)
+		local clone = Dup(source)
+		if not clone then return end
+		for _, descendant in ipairs(clone:GetDescendants()) do
+			if descendant:IsA("BasePart") then
+				descendant.Anchored, descendant.CanCollide, descendant.CanTouch, descendant.CanQuery, descendant.Massless = false, false, false, false, true
+			elseif descendant:IsA("JointInstance") or descendant:IsA("WeldConstraint") or descendant:IsA("Constraint") or descendant:IsA("BodyMover") or descendant:IsA("Humanoid") or descendant:IsA("BaseScript") then
+				descendant:Destroy()
+			end
+		end
+		local head, handle = char:FindFirstChild("Head"), clone:FindFirstChild("Handle")
+		if head and handle and handle:IsA("BasePart") then handle.CFrame = head.CFrame end
+		if not pcall(hum.AddAccessory, hum, clone) then
+			clone:Destroy()
+			return
+		end
+		task.defer(function()
+			if clone.Parent == char then Lib.SeatAccessory(clone, char) end
+		end)
+	end
+
+	local function Wipe(char, colors)
+		for _, child in ipairs(char:GetChildren()) do
+			if CLOTHES[child.ClassName] or child:IsA("Accessory") or (colors and child:IsA("BodyColors")) then child:Destroy() end
+		end
+	end
+
+	local function CopyLook(player, parts)
+		local source = player.Character
+		local char, hum = Mine()
+		if not source or not char or not hum then
+			Say("Character is not loaded")
+			return false
+		end
+		Snapshot()
+		if parts.Clothing then
+			for _, child in ipairs(char:GetChildren()) do
+				if CLOTHES[child.ClassName] then child:Destroy() end
+			end
+			for _, child in ipairs(source:GetChildren()) do
+				local copy = CLOTHES[child.ClassName] and Dup(child)
+				if copy then copy.Parent = char end
+			end
+		end
+		if parts.Colors then
+			local colors = source:FindFirstChildOfClass("BodyColors")
+			local copy = colors and Dup(colors)
+			if copy then
+				local old = char:FindFirstChildOfClass("BodyColors")
+				if old then old:Destroy() end
+				copy.Parent = char
+			end
+		end
+		if parts.Face then
+			local theirs, own = source:FindFirstChild("Head"), char:FindFirstChild("Head")
+			local from, to = theirs and theirs:FindFirstChildOfClass("Decal"), own and own:FindFirstChildOfClass("Decal")
+			if from and to then to.Texture = from.Texture end
+		end
+		if parts.Accessories then
+			for _, child in ipairs(char:GetChildren()) do
+				if child:IsA("Accessory") then child:Destroy() end
+			end
+			for _, child in ipairs(source:GetChildren()) do
+				if child:IsA("Accessory") then Give(char, hum, child) end
+			end
+		end
+		return true
+	end
+
+	local function Restore(silent)
+		local char, hum = Mine()
+		local saved = Backup
+		if not saved or saved.Char ~= char or not hum then
+			if not silent then Say("Nothing to restore") end
+			return
+		end
+		Backup = nil
+		Wipe(char, true)
+		for _, item in ipairs(saved.Items) do
+			if item:IsA("Accessory") then
+				Give(char, hum, item)
+				item:Destroy()
+			else
+				item.Parent = char
+			end
+		end
+		local head = char:FindFirstChild("Head")
+		local face = head and head:FindFirstChildOfClass("Decal")
+		if face and saved.Face then face.Texture = saved.Face end
+		if not silent then Say("Your look was restored") end
+	end
+
+	Lib.C(App.Player.CharacterAdded, function()
+		if Backup then
+			for _, item in ipairs(Backup.Items) do item:Destroy() end
+			Backup = nil
+		end
+	end)
+
+	local function Esc(text)
+		return (text:gsub("[&<>]", { ["&"] = "&amp;", ["<"] = "&lt;", [">"] = "&gt;" }))
+	end
+
+	local panel = Lib.Create("CanvasGroup", {
+		Name = "PlayerInspector", AnchorPoint = Vector2.new(1, 0), Size = UDim2.new(0, W, 1, -8), Position = UDim2.new(1, W + 40, 0, 4),
+		BackgroundColor3 = Color3.fromRGB(16, 16, 16), GroupTransparency = 1, Visible = false, ZIndex = 20, Parent = view,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 12) })
+	})
+	Lib.RegisterThemeElement(panel, "BackgroundColor3", 0.5)
+	local panelStroke = Lib.Create("UIStroke", { Color = RingColor(), Thickness = 1, Transparency = 0.88, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = panel })
+
+	local banner = Lib.Create("Frame", {
+		Size = UDim2.new(1, 0, 0, 98), BackgroundColor3 = Lib.Palette.Primary, BackgroundTransparency = 0.55, BorderSizePixel = 0, Parent = panel,
+		Lib.Create("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) }) })
+	})
+	local avatar = Lib.Create("ImageLabel", {
+		Size = UDim2.fromOffset(58, 58), Position = UDim2.fromOffset(14, 16), BackgroundColor3 = Color3.fromRGB(40, 40, 40), Parent = panel,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+	})
+	local avatarRing = Lib.Create("UIStroke", { Color = RingColor(), Thickness = 2, Transparency = 0.35, Parent = avatar })
+	local avatarScale = Lib.Create("UIScale", { Parent = avatar })
+	local nameLabel = Label(panel, { Size = UDim2.new(1, -120, 0, 18), Position = UDim2.fromOffset(82, 20), Text = "", TextSize = 15, Font = Enum.Font.GothamBold, TextColor3 = LIGHT, TextTruncate = Enum.TextTruncate.AtEnd })
+	local userLabel = Label(panel, { Size = UDim2.new(1, -120, 0, 14), Position = UDim2.fromOffset(82, 40), Text = "", TextSize = 11, TextColor3 = GRAY, TextTruncate = Enum.TextTruncate.AtEnd, Role = "Secondary" })
+	local metaLabel = Label(panel, { Size = UDim2.new(1, -120, 0, 14), Position = UDim2.fromOffset(82, 56), Text = "", TextSize = 10, TextColor3 = GRAY, TextTruncate = Enum.TextTruncate.AtEnd, Role = "Secondary" })
+
+	local closeBtn = Lib.Create("TextButton", {
+		Size = UDim2.fromOffset(24, 24), Position = UDim2.new(1, -32, 0, 8), BackgroundTransparency = 1, Text = "\u{00D7}", TextColor3 = Color3.fromRGB(150, 150, 150),
+		TextSize = 20, Font = Enum.Font.GothamBold, AutoButtonColor = false, ZIndex = 3, Parent = panel
+	})
+	closeBtn.MouseEnter:Connect(function() Lib.Tween(closeBtn, 0.15, Quad, Out, { TextColor3 = RED }) end)
+	closeBtn.MouseLeave:Connect(function() Lib.Tween(closeBtn, 0.15, Quad, Out, { TextColor3 = Color3.fromRGB(150, 150, 150) }) end)
+
+	local strip = Lib.Create("Frame", {
+		Size = UDim2.new(1, -24, 0, 30), Position = UDim2.fromOffset(12, 104), BackgroundColor3 = Color3.fromRGB(26, 26, 26), Parent = panel,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 9) })
+	})
+	Lib.RegisterThemeElement(strip, "BackgroundColor3", 0.7)
+	local thumb = Lib.Create("Frame", {
+		Size = UDim2.new(1 / 3, -4, 1, -6), Position = UDim2.new(0, 2, 0, 3), BackgroundColor3 = RingColor(), BackgroundTransparency = 0.86, BorderSizePixel = 0, Parent = strip,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 7) })
+	})
+	local tabButtons = {}
+	for index, caption in ipairs({ "Actions", "Look", "Tag" }) do
+		tabButtons[index] = Lib.Create("TextButton", {
+			Size = UDim2.new(1 / 3, 0, 1, 0), Position = UDim2.new((index - 1) / 3, 0, 0, 0), BackgroundTransparency = 1, Text = caption,
+			TextColor3 = index == 1 and LIGHT or GRAY, TextSize = 12, Font = Enum.Font.GothamBold, AutoButtonColor = false, Parent = strip
+		})
+	end
+
+	local host = Lib.Create("Frame", { Size = UDim2.new(1, 0, 1, -142), Position = UDim2.fromOffset(0, 140), BackgroundTransparency = 1, ClipsDescendants = true, Parent = panel })
+	local pages, scrolls = {}, {}
+	for index = 1, 3 do
+		pages[index] = Lib.Create("CanvasGroup", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = index == 1, GroupTransparency = index == 1 and 0 or 1, Parent = host
+		})
+		scrolls[index] = Lib.Create("ScrollingFrame", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100),
+			CanvasSize = UDim2.new(), Parent = pages[index],
+			Lib.Create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+			Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 14) })
+		})
+		Lib.BindCanvas(scrolls[index], 20)
+	end
+
+	local function Caption(parent, order, text)
+		return Label(parent, { Size = UDim2.new(1, 0, 0, 16), Text = text, TextSize = 10, Font = Enum.Font.GothamBold, TextColor3 = GRAY, LayoutOrder = order, Role = "Secondary" })
+	end
+
+	local function Feel(row, accent)
+		local scale = Lib.Create("UIScale", { Parent = row })
+		row.MouseEnter:Connect(function()
+			Lib.Tween(row, 0.18, Quad, Out, { BackgroundColor3 = Lib.Lighten(Lib.Theme.Item, 0.05) })
+			Lib.Tween(accent, 0.28, Quint, Out, { Size = UDim2.new(0, 3, 0, 26), BackgroundTransparency = 0 })
+		end)
+		row.MouseLeave:Connect(function()
+			Lib.Tween(row, 0.2, Quad, Out, { BackgroundColor3 = Lib.Theme.Item })
+			Lib.Tween(accent, 0.28, Quint, Out, { Size = UDim2.new(0, 3, 0, 14), BackgroundTransparency = 0.35 })
+			Lib.Tween(scale, 0.2, Quint, Out, { Scale = 1 })
+		end)
+		row.MouseButton1Down:Connect(function() Lib.Tween(scale, 0.08, Quad, Out, { Scale = 0.975 }) end)
+		row.MouseButton1Up:Connect(function() Lib.Tween(scale, 0.38, Back, Out, { Scale = 1 }) end)
+	end
+
+	local function Row(parent, order, title, sub, height)
+		local row = Lib.Create("TextButton", {
+			Size = UDim2.new(1, 0, 0, height or 44), BackgroundColor3 = Color3.fromRGB(26, 26, 26), Text = "", AutoButtonColor = false, LayoutOrder = order, Parent = parent,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 9) })
+		})
+		Lib.RegisterThemeElement(row, "BackgroundColor3", 0.7)
+		local accent = Lib.Create("Frame", {
+			Size = UDim2.new(0, 3, 0, 14), Position = UDim2.new(0, 0, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), BackgroundColor3 = Lib.Palette.Primary, BackgroundTransparency = 0.35, BorderSizePixel = 0, Parent = row,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		accents[#accents + 1] = accent
+		Label(row, { Size = UDim2.new(1, -70, 0, 16), Position = UDim2.fromOffset(14, 6), Text = title, TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = LIGHT, TextTruncate = Enum.TextTruncate.AtEnd })
+		Label(row, { Size = UDim2.new(1, -70, 0, 14), Position = UDim2.fromOffset(14, 23), Text = sub, TextSize = 10, TextColor3 = GRAY, TextTruncate = Enum.TextTruncate.AtEnd, Role = "Secondary" })
+		Feel(row, accent)
+		return row
+	end
+
+	local function Chevron(row)
+		Label(row, { Size = UDim2.fromOffset(20, 20), Position = UDim2.new(1, -28, 0.5, -10), Text = "\u{203A}", TextSize = 20, Font = Enum.Font.GothamBold, TextColor3 = GRAY, TextXAlignment = Enum.TextXAlignment.Center, Role = "Secondary" })
+	end
+
+	local function Action(parent, order, title, sub, onClick)
+		local row = Row(parent, order, title, sub)
+		Chevron(row)
+		row.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			onClick()
+		end)
+		return row
+	end
+
+	local function Switch(holder, initial, onChange)
+		local state = initial
+		local track = Lib.Create("TextButton", {
+			Size = UDim2.fromOffset(34, 18), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), BackgroundColor3 = Lib.Palette.SwitchOff, Text = "", AutoButtonColor = false, Parent = holder,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local knob = Lib.Create("Frame", {
+			Size = UDim2.fromOffset(14, 14), Position = UDim2.new(0, 2, 0.5, -7), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = track,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local control = {}
+		local function Paint(animate)
+			local color = state and Lib.GetActiveSwitchColor() or Lib.Palette.SwitchOff
+			local goal = state and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)
+			if animate then
+				Lib.Tween(track, 0.22, Quad, Out, { BackgroundColor3 = color })
+				Lib.Tween(knob, 0.42, Back, Out, { Position = goal })
+			else
+				track.BackgroundColor3 = color
+				knob.Position = goal
+			end
+		end
+		function control.Set(value)
+			value = value and true or false
+			if value == state then return end
+			state = value
+			Paint(true)
+		end
+		function control.Get() return state end
+		function control.Recolor()
+			local color = state and Lib.GetActiveSwitchColor() or Lib.Palette.SwitchOff
+			if track.BackgroundColor3 ~= color then track.BackgroundColor3 = color end
+		end
+		track.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			state = not state
+			Paint(true)
+			onChange(state)
+		end)
+		Paint(false)
+		switches[#switches + 1] = control
+		return control
+	end
+
+	local function Toggle(parent, order, title, sub, onChange)
+		local row = Row(parent, order, title, sub)
+		local control = Switch(row, false, onChange)
+		row.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			control.Set(not control.Get())
+			onChange(control.Get())
+		end)
+		return control, row
+	end
+
+	local function Control(title)
+		return function(on)
+			local control = Lib.ToggleControls[title]
+			if control then control.Set(on) end
+		end
+	end
+
+	local function Swatches(parent, order, selected, onPick)
+		local holder = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, LayoutOrder = order, Parent = parent })
+		local set = {}
+		for index, color in ipairs(SWATCHES) do
+			local dot = Lib.Create("TextButton", {
+				Size = UDim2.fromOffset(24, 24), Position = UDim2.fromOffset((index - 1) * 32 + 2, 3), BackgroundColor3 = color, Text = "", AutoButtonColor = false, Parent = holder,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+			local ring = Lib.Create("UIStroke", { Color = RingColor(), Thickness = 2, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = dot })
+			local scale = Lib.Create("UIScale", { Parent = dot })
+			set[index] = { Dot = dot, Ring = ring, Scale = scale, Color = color }
+			dot.MouseEnter:Connect(function() Lib.Tween(scale, 0.18, Back, Out, { Scale = 1.14 }) end)
+			dot.MouseLeave:Connect(function() Lib.Tween(scale, 0.2, Quad, Out, { Scale = 1 }) end)
+			dot.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				onPick(color)
+			end)
+		end
+		function set.Mark(color)
+			for index = 1, #SWATCHES do
+				local item = set[index]
+				Lib.Tween(item.Ring, 0.2, Quad, Out, { Transparency = item.Color == color and 0 or 1 })
+			end
+		end
+		set.Mark(selected)
+		swatchSets[#swatchSets + 1] = set
+		return holder, set
+	end
+
+	local actions = scrolls[1]
+	Caption(actions, 1, "Visuals")
+	local espSwitch, swatchHolderSet, infoSwitch
+	local espOptions = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 0), BackgroundTransparency = 1, ClipsDescendants = true, LayoutOrder = 3, Parent = actions })
+	espSwitch = Toggle(actions, 2, "Player ESP", "Personal highlight and info tag for this player", function(on)
+		local player = current
+		if not player then return end
+		SetEsp(player, on)
+		Lib.Tween(espOptions, 0.4, Quint, Out, { Size = UDim2.new(1, 0, 0, on and 72 or 0) })
+	end)
+	swatchHolderSet = select(2, Swatches(espOptions, 1, SWATCHES[1], function(color)
+		local player = current
+		local entry = player and World[player]
+		if not entry then return end
+		entry.Color = color
+		Refresh(player)
+		swatchHolderSet.Mark(color)
+	end))
+	local infoRow = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 30), Position = UDim2.fromOffset(0, 36), BackgroundTransparency = 1, Parent = espOptions })
+	Label(infoRow, { Size = UDim2.new(1, -60, 1, 0), Position = UDim2.fromOffset(2, 0), Text = "Info Tag", TextSize = 12, TextColor3 = LIGHT })
+	infoSwitch = Switch(infoRow, true, function(on)
+		local player = current
+		local entry = player and World[player]
+		if not entry then return end
+		entry.ShowInfo = on
+		Refresh(player)
+	end)
+
+	Caption(actions, 4, "Copy")
+	Action(actions, 5, "Copy Skin", "Clothing, colors, face and accessories", function()
+		local player = current
+		if not player then return end
+		task.spawn(function()
+			if CopyLook(player, { Clothing = true, Colors = true, Face = true, Accessories = true }) then Say("Skin copied from " .. player.DisplayName) end
+		end)
+	end)
+	Action(actions, 6, "Restore My Look", "Bring your own outfit back", function() task.spawn(Restore, false) end)
+
+	Caption(actions, 7, "Control")
+	local spectateSwitch = Toggle(actions, 8, "Spectate", "View the world through their camera", Control("Spectate Player"))
+	local followSwitch = Toggle(actions, 9, "Follow", "Stay locked next to this player", Control("Follow Player"))
+	Action(actions, 10, "Teleport To", "Move next to this player", function() ctx.Teleport() end)
+	Action(actions, 11, "Fling", "Spin-fling this player", function() ctx.Fling() end)
+
+	Caption(actions, 12, "Track")
+	local watchSwitch = Toggle(actions, 13, "Watch", "Alert when they join or leave", Control("Watch Player"))
+	local blockSwitch = Toggle(actions, 14, "Blacklist", "Mark and warn when they join", Control("Blacklist Player"))
+
+	Caption(actions, 15, "Clipboard")
+	local clip = Lib.Create("Frame", {
+		Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1, LayoutOrder = 16, Parent = actions,
+		Lib.Create("UIGridLayout", { CellSize = UDim2.new(1 / 3, -4, 1, 0), CellPadding = UDim2.fromOffset(6, 0), SortOrder = Enum.SortOrder.LayoutOrder })
+	})
+	local function Chip(parent, order, text, onClick)
+		local chip = Lib.Create("TextButton", {
+			BackgroundColor3 = Color3.fromRGB(26, 26, 26), Text = text, TextColor3 = LIGHT, TextSize = 11, Font = Enum.Font.GothamBold, AutoButtonColor = false, LayoutOrder = order, Parent = parent,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) })
+		})
+		Lib.RegisterThemeElement(chip, "BackgroundColor3", 0.7)
+		Lib.RegisterThemeText(chip, "Primary")
+		chip.MouseEnter:Connect(function() Lib.Tween(chip, 0.15, Quad, Out, { BackgroundColor3 = Lib.Lighten(Lib.Theme.Item, 0.06) }) end)
+		chip.MouseLeave:Connect(function() Lib.Tween(chip, 0.18, Quad, Out, { BackgroundColor3 = Lib.Theme.Item }) end)
+		chip.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			onClick()
+		end)
+		return chip
+	end
+	local function Clip(text)
+		if type(setclipboard) ~= "function" then return Say("Clipboard is not supported") end
+		pcall(setclipboard, text)
+		Say("Copied to clipboard")
+	end
+	Chip(clip, 1, "Username", function() if current then Clip(current.Name) end end)
+	Chip(clip, 2, "User ID", function() if current then Clip(tostring(current.UserId)) end end)
+	Chip(clip, 3, "Profile", function() if current then Clip("https://www.roblox.com/users/" .. current.UserId .. "/profile") end end)
+
+	local look = scrolls[2]
+	Caption(look, 1, "Copy parts")
+	local grid = Lib.Create("Frame", {
+		Size = UDim2.new(1, 0, 0, 70), BackgroundTransparency = 1, LayoutOrder = 2, Parent = look,
+		Lib.Create("UIGridLayout", { CellSize = UDim2.new(0.5, -3, 0, 32), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+	})
+	local function Part(order, text, parts)
+		Chip(grid, order, text, function()
+			local player = current
+			if not player then return end
+			task.spawn(function()
+				if CopyLook(player, parts) then Say(text .. " copied") end
+			end)
+		end)
+	end
+	Part(1, "Clothing", { Clothing = true })
+	Part(2, "Body Colors", { Colors = true })
+	Part(3, "Face", { Face = true })
+	Part(4, "Accessories", { Accessories = true })
+	Action(look, 3, "Copy Everything", "Same as Copy Skin", function()
+		local player = current
+		if not player then return end
+		task.spawn(function()
+			if CopyLook(player, { Clothing = true, Colors = true, Face = true, Accessories = true }) then Say("Skin copied from " .. player.DisplayName) end
+		end)
+	end)
+	local lookHead = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1, LayoutOrder = 4, Parent = look })
+	Label(lookHead, { Size = UDim2.new(1, -40, 1, 0), Text = "Accessories", TextSize = 10, Font = Enum.Font.GothamBold, TextColor3 = GRAY, Role = "Secondary" })
+	local lookCount = Label(lookHead, { Size = UDim2.new(1, 0, 1, 0), Text = "0", TextSize = 10, Font = Enum.Font.GothamBold, TextColor3 = GRAY, TextXAlignment = Enum.TextXAlignment.Right, Role = "Secondary" })
+	local lookList = Lib.Create("Frame", {
+		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 5, Parent = look,
+		Lib.Create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+	})
+	local lookEmpty = Label(lookList, { Size = UDim2.new(1, 0, 0, 40), Text = "No accessories visible", TextSize = 12, TextColor3 = GRAY, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 0, Visible = false, Role = "Secondary" })
+
+	local function Preview(parent, accessory)
+		local frame = Lib.Create("ViewportFrame", {
+			Size = UDim2.fromOffset(38, 38), Position = UDim2.fromOffset(7, 6), BackgroundColor3 = Color3.fromRGB(34, 34, 34), BackgroundTransparency = 0.15,
+			Ambient = Color3.fromRGB(200, 200, 200), LightColor = Color3.new(1, 1, 1), Parent = parent,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) })
+		})
+		local handle = accessory:FindFirstChild("Handle")
+		local clone = handle and handle:IsA("BasePart") and Dup(handle)
+		if not clone then return end
+		for _, child in ipairs(clone:GetChildren()) do
+			if not (child:IsA("SpecialMesh") or child:IsA("SurfaceAppearance") or child:IsA("Texture") or child:IsA("Decal")) then child:Destroy() end
+		end
+		clone.Anchored = true
+		clone.CFrame = CFrame.new()
+		clone.Parent = frame
+		local camera = Instance.new("Camera")
+		local reach = math.max(clone.Size.Magnitude, 0.5) * 1.15
+		camera.CFrame = CFrame.lookAt(Vector3.new(reach * 0.6, reach * 0.4, reach * 0.9), Vector3.zero)
+		camera.Parent = frame
+		frame.CurrentCamera = camera
+	end
+
+	local function AccessoryRow(item, order)
+		local row = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 50), BackgroundColor3 = Color3.fromRGB(26, 26, 26), LayoutOrder = order, Parent = lookList,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 9) })
+		})
+		Lib.RegisterThemeElement(row, "BackgroundColor3", 0.7)
+		Preview(row, item)
+		Label(row, { Size = UDim2.new(1, -124, 0, 16), Position = UDim2.fromOffset(54, 9), Text = item.Name, TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = LIGHT, TextTruncate = Enum.TextTruncate.AtEnd })
+		local kind = select(2, pcall(function() return item.AccessoryType.Name end))
+		Label(row, { Size = UDim2.new(1, -124, 0, 14), Position = UDim2.fromOffset(54, 27), Text = tostring(kind), TextSize = 10, TextColor3 = GRAY, TextTruncate = Enum.TextTruncate.AtEnd, Role = "Secondary" })
+		local button = Lib.Create("TextButton", {
+			Size = UDim2.fromOffset(52, 26), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), BackgroundColor3 = Color3.new(1, 1, 1), Text = "Copy",
+			TextColor3 = Color3.new(0, 0, 0), TextSize = 11, Font = Enum.Font.GothamBold, AutoButtonColor = false, Parent = row,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 7) })
+		})
+		button.MouseEnter:Connect(function() Lib.Tween(button, 0.15, Quad, Out, { BackgroundColor3 = Color3.fromRGB(210, 210, 210) }) end)
+		button.MouseLeave:Connect(function() Lib.Tween(button, 0.15, Quad, Out, { BackgroundColor3 = Color3.new(1, 1, 1) }) end)
+		button.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			local char, hum = Mine()
+			if not char or not hum or not item.Parent then return Say("Accessory is no longer available") end
+			Snapshot()
+			Give(char, hum, item)
+			Say(item.Name .. " copied")
+		end)
+	end
+
+	local function FillLook()
+		for _, child in ipairs(lookList:GetChildren()) do
+			if child:IsA("GuiObject") and child ~= lookEmpty then child:Destroy() end
+		end
+		local char = current and current.Character
+		local count = 0
+		if char then
+			for _, item in ipairs(char:GetChildren()) do
+				if item:IsA("Accessory") and count < 24 then
+					count += 1
+					AccessoryRow(item, count)
+				end
+			end
+		end
+		lookCount.Text = tostring(count)
+		lookEmpty.Visible = count == 0
+	end
+
+	local tagPage = scrolls[3]
+	Caption(tagPage, 1, "Tag text")
+	local tagHolder = Lib.Create("Frame", {
+		Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = Color3.fromRGB(26, 26, 26), LayoutOrder = 2, Parent = tagPage,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 9) })
+	})
+	Lib.RegisterThemeElement(tagHolder, "BackgroundColor3", 0.7, true)
+	local tagBox = Lib.Create("TextBox", {
+		Size = UDim2.new(1, -20, 1, 0), Position = UDim2.fromOffset(10, 0), BackgroundTransparency = 1, Text = "", PlaceholderText = "Friend, Sweat, Scammer...",
+		PlaceholderColor3 = Color3.fromRGB(110, 110, 110), TextColor3 = LIGHT, TextSize = 12, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left,
+		ClearTextOnFocus = false, Parent = tagHolder
+	})
+	Lib.RegisterThemeText(tagBox, "Primary")
+	Caption(tagPage, 3, "Tag color")
+	local tagSwatches
+	tagSwatches = select(2, Swatches(tagPage, 4, SWATCHES[1], function(color)
+		tagColor = color
+		tagSwatches.Mark(color)
+	end))
+	Caption(tagPage, 5, "Preview")
+	local previewBox = Lib.Create("Frame", {
+		Size = UDim2.new(1, 0, 0, 56), BackgroundColor3 = Color3.fromRGB(26, 26, 26), LayoutOrder = 6, Parent = tagPage,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 9) })
+	})
+	Lib.RegisterThemeElement(previewBox, "BackgroundColor3", 0.7)
+	local previewPill = Lib.Create("Frame", {
+		AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 24), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.new(1, 1, 1), Parent = previewBox,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+	})
+	local previewText = Lib.Create("TextLabel", {
+		AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 24), BackgroundTransparency = 1, Text = "Tag", TextColor3 = Color3.new(0, 0, 0), TextSize = 13, Font = Enum.Font.GothamBold, Parent = previewPill,
+		Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) })
+	})
+	local function PaintPreview()
+		local text = tagBox.Text:match("^%s*(.-)%s*$")
+		previewText.Text = text ~= "" and text or "Tag"
+		Lib.Tween(previewPill, 0.2, Quad, Out, { BackgroundColor3 = tagColor })
+		previewText.TextColor3 = (tagColor.R * 0.299 + tagColor.G * 0.587 + tagColor.B * 0.114) > 0.6 and Color3.new(0, 0, 0) or Color3.new(1, 1, 1)
+	end
+	tagBox:GetPropertyChangedSignal("Text"):Connect(PaintPreview)
+	for index = 1, #SWATCHES do
+		tagSwatches[index].Dot.MouseButton1Click:Connect(PaintPreview)
+	end
+	Action(tagPage, 7, "Apply Tag", "Shown above the head and in the list", function()
+		local player = current
+		if not player then return end
+		if tagBox.Text:match("^%s*$") then return Say("Type a tag first") end
+		SetTag(player, tagBox.Text, tagColor)
+		Say("Tag applied to " .. player.DisplayName)
+	end)
+	Action(tagPage, 8, "Remove Tag", "Clear the tag of this player", function()
+		local player = current
+		if not player then return end
+		SetTag(player, "", tagColor)
+		tagBox.Text = ""
+		Say("Tag removed")
+	end)
+	Label(tagPage, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = "Only you can see tags. They are saved and come back when the player joins again.", TextSize = 10, TextColor3 = GRAY, TextWrapped = true, LayoutOrder = 9, Role = "Secondary" })
+
+	local function Paint(player)
+		current = player
+		local id = tostring(player.UserId)
+		nameLabel.Text = player.DisplayName
+		userLabel.Text = "@" .. player.Name
+		metaLabel.Text = "ID " .. id .. "  " .. DOT .. "  " .. AgeText(player.AccountAge)
+		avatar.Image = "rbxthumb://type=AvatarHeadShot&id=" .. id .. "&w=150&h=150"
+		avatarScale.Scale = 0.6
+		Lib.Tween(avatarScale, 0.5, Back, Out, { Scale = 1 })
+		for _, label in ipairs({ nameLabel, userLabel, metaLabel }) do
+			label.TextTransparency = 1
+			Lib.Tween(label, 0.35, Quad, Out, { TextTransparency = 0 })
+		end
+		local entry = World[player]
+		local on = entry ~= nil and entry.Esp
+		espSwitch.Set(on)
+		infoSwitch.Set(entry == nil or entry.ShowInfo)
+		espOptions.Size = UDim2.new(1, 0, 0, on and 72 or 0)
+		swatchHolderSet.Mark(entry and entry.Color or SWATCHES[1])
+		local tag = Data.Tags[id]
+		tagBox.Text = tag and tag.Text or ""
+		tagColor = tag and Color3.fromRGB(tag.Color[1], tag.Color[2], tag.Color[3]) or SWATCHES[1]
+		tagSwatches.Mark(tagColor)
+		PaintPreview()
+		if shownPage == 2 then FillLook() end
+	end
+
+	local function Sync()
+		local player = current
+		if not player then return end
+		local entry = World[player]
+		espSwitch.Set(entry ~= nil and entry.Esp)
+		for control, title in pairs({ [spectateSwitch] = "Spectate Player", [followSwitch] = "Follow Player", [watchSwitch] = "Watch Player", [blockSwitch] = "Blacklist Player" }) do
+			local source = Lib.ToggleControls[title]
+			control.Set(source ~= nil and source.Get())
+		end
+		local meta = "ID " .. player.UserId .. "  " .. DOT .. "  " .. AgeText(player.AccountAge) .. "  " .. DOT .. "  " .. PingText(player)
+		if metaLabel.Text ~= meta then metaLabel.Text = meta end
+		for _, control in ipairs(switches) do control.Recolor() end
+	end
+
+	local function StartSync()
+		if syncing then return end
+		syncing = true
+		task.spawn(function()
+			while isOpen and not State.Unloaded do
+				Sync()
+				task.wait(0.35)
+			end
+			syncing = false
+		end)
+	end
+
+	table.insert(Lib.ThemeHooks, function()
+		local ring = RingColor()
+		panelStroke.Color = ring
+		avatarRing.Color = ring
+		thumb.BackgroundColor3 = ring
+		banner.BackgroundColor3 = Lib.Palette.Primary
+		for _, accent in ipairs(accents) do accent.BackgroundColor3 = Lib.Palette.Primary end
+		for _, set in ipairs(swatchSets) do
+			for index = 1, #SWATCHES do set[index].Ring.Color = ring end
+		end
+	end)
+
+	local function ShowPage(index)
+		if index == shownPage then return end
+		local old, new = pages[shownPage], pages[index]
+		local direction = index > shownPage and 1 or -1
+		shownPage = index
+		Lib.Tween(thumb, 0.4, Quint, Out, { Position = UDim2.new((index - 1) / 3, 2, 0, 3) })
+		for position, button in ipairs(tabButtons) do
+			Lib.Tween(button, 0.2, Quad, Out, { TextColor3 = position == index and LIGHT or GRAY })
+		end
+		Lib.Tween(old, 0.16, Quad, In, { GroupTransparency = 1, Position = UDim2.fromOffset(-12 * direction, 0) }).Completed:Connect(function()
+			if pages[shownPage] ~= old then old.Visible = false end
+		end)
+		new.Position = UDim2.fromOffset(14 * direction, 0)
+		new.GroupTransparency = 1
+		new.Visible = true
+		Lib.Tween(new, 0.4, Quint, Out, { GroupTransparency = 0, Position = UDim2.new() })
+		if index == 2 then FillLook() end
+	end
+
+	for index, button in ipairs(tabButtons) do
+		button.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			ShowPage(index)
+		end)
+	end
+
+	function api.Open()
+		if not api.Enabled or isOpen or not Hub.Selected then return end
+		isOpen = true
+		Paint(Hub.Selected)
+		Sync()
+		panel.Position = UDim2.new(1, W + 40, 0, 4)
+		panel.Visible = true
+		Lib.Tween(panel, 0.55, Quint, Out, { Position = UDim2.new(1, -4, 0, 4), GroupTransparency = 0 })
+		Lib.Tween(scroll, 0.45, Quint, Out, { Size = UDim2.new(1, -(W + 14), 1, 0) })
+		StartSync()
+	end
+
+	function api.Close()
+		if not isOpen then return end
+		isOpen = false
+		Lib.Tween(scroll, 0.4, Quint, Out, { Size = UDim2.fromScale(1, 1) })
+		Lib.Tween(panel, 0.32, Quint, In, { Position = UDim2.new(1, W + 40, 0, 4), GroupTransparency = 1 }).Completed:Connect(function()
+			if not isOpen then panel.Visible = false end
+		end)
+	end
+
+	function api.Target(player)
+		if not player then return api.Close() end
+		if isOpen then Paint(player) end
+	end
+
+	function api.SetEnabled(on)
+		api.Enabled = on
+		if not on then api.Close() end
+	end
+
+	function api.SetClick(on)
+		api.Click = on
+	end
+
+	function api.ClearEsp()
+		for player, entry in pairs(World) do
+			entry.Esp = false
+			Refresh(player)
+		end
+		espSwitch.Set(false)
+		Lib.Tween(espOptions, 0.3, Quint, Out, { Size = UDim2.new(1, 0, 0, 0) })
+	end
+
+	function api.Restore()
+		task.spawn(Restore, false)
+	end
+
+	function api.Retag(player)
+		Refresh(player)
+		if isOpen and current == player then Paint(player) end
+	end
+
+	closeBtn.MouseButton1Click:Connect(function()
+		Lib.PlayClick()
+		api.Close()
+	end)
+
+	Lib.C(Players.PlayerRemoving, function(player)
+		Drop(player)
+		Tune()
+	end)
+
+	Lib.C(Players.PlayerAdded, function(player)
+		if Data.Tags[tostring(player.UserId)] then
+			Entry(player)
+			Refresh(player)
+		end
+	end)
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= App.Player and Data.Tags[tostring(player.UserId)] then
+			Entry(player)
+			Refresh(player)
+		end
+	end
+
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	Lib.C(UIS.InputBegan, function(input, processed)
+		if processed or not api.Click or State.Unloaded then return end
+		local kind = input.UserInputType
+		if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then return end
+		local camera = Workspace.CurrentCamera
+		if not camera then return end
+		local ray
+		if kind == Enum.UserInputType.Touch then
+			ray = camera:ScreenPointToRay(input.Position.X, input.Position.Y)
+		else
+			local point = UIS:GetMouseLocation()
+			ray = camera:ViewportPointToRay(point.X, point.Y)
+		end
+		local mine = App.Player.Character
+		rayParams.FilterDescendantsInstances = mine and { mine } or {}
+		local hit = Workspace:Raycast(ray.Origin, ray.Direction * 2000, rayParams)
+		local inst = hit and hit.Instance
+		while inst and inst ~= Workspace do
+			local player = Players:GetPlayerFromCharacter(inst)
+			if player then
+				ctx.Select(player)
+				if UI.Main and UI.Main.Visible and not State.Minimized then
+					pcall(Lib.SwitchMainTab, "Features")
+					pcall(Lib.SwitchFeaturesTab, "Players")
+					api.Open()
+				else
+					Say(player.DisplayName .. " selected")
+				end
+				return
+			end
+			inst = inst.Parent
+		end
+	end)
+
+	function Lib.StopInspector()
+		api.Click = false
+		if Loop then
+			Loop:Disconnect()
+			Loop = nil
+		end
+		for player in pairs(World) do Drop(player) end
+		if Folder then
+			Folder:Destroy()
+			Folder = nil
+		end
+		isOpen = false
+		pcall(Restore, true)
+	end
+
+	return api
+end
+
 	function Lib.StopPlayersHub()
 		StopSpectate()
 		StopFollow()
@@ -31396,7 +34588,7 @@ do
 	function Lib.BuildPlayersHub(scroll)
 		Load()
 		local view = scroll.Parent
-		local RefreshAll, Layout, Select, RebuildSaved
+		local RefreshAll, Layout, Select, RebuildSaved, Inspector
 
 		local function HubVisible()
 			return State.CurrentFeaturesTab == "Players" and view.Visible and UI.Main and UI.Main.Visible and not State.Minimized
@@ -31460,6 +34652,8 @@ do
 				return
 			end
 			local tools = ToolsOf(player)
+			local picture = "rbxthumb://type=AvatarHeadShot&id=" .. player.UserId .. "&w=150&h=150"
+			if bigAvatar.Image ~= picture then bigAvatar.Image = picture end
 			nameLabel.Text = player.DisplayName
 			subLabel.Text = "@" .. player.Name .. "  " .. DOT .. "  ID " .. player.UserId
 			pingChip.Text = PingText(player)
@@ -31490,6 +34684,10 @@ do
 			return Data[kind][tostring(player.UserId)] ~= nil
 		end
 
+		local function Esc(text)
+			return (text:gsub("[&<>]", { ["&"] = "&amp;", ["<"] = "&lt;", [">"] = "&gt;" }))
+		end
+
 		local function RowPaint(ref)
 			local player = ref.Player
 			local id = tostring(player.UserId)
@@ -31497,7 +34695,13 @@ do
 			local tools = ToolsOf(player)
 			if tools[1] then parts[3] = tools[1] end
 			ref.Name.Text = player.DisplayName
-			ref.Sub.Text = table.concat(parts, "  " .. DOT .. "  ")
+			local line = Esc(table.concat(parts, "  " .. DOT .. "  "))
+			local tag = Data.Tags[id]
+			if tag then
+				local c = tag.Color
+				line = string.format('<font color="#%02X%02X%02X"><b>%s</b></font>  %s  %s', c[1], c[2], c[3], Esc(tag.Text), DOT, line)
+			end
+			ref.Sub.Text = line
 			ref.Block.Visible = Data.Block[id] ~= nil
 			ref.Watch.Visible = Data.Watch[id] ~= nil
 			ref.Note.Visible = Data.Notes[id] ~= nil
@@ -31514,10 +34718,12 @@ do
 				Sub = Label(row, { Size = UDim2.new(1, -64, 0, 14), Position = UDim2.fromOffset(54, 28), Text = "", TextColor3 = Color3.fromRGB(130, 130, 130), TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd, Role = "Secondary" }),
 				Search = Lib.Lower(player.DisplayName .. " " .. player.Name .. " " .. player.UserId)
 			}
+			ref.Sub.RichText = true
 			ref.Paint = function() RowPaint(ref) end
 			row.MouseButton1Click:Connect(function()
 				Lib.PlayClick()
 				Select(player)
+				if Inspector then Inspector.Open() end
 			end)
 			RowPaint(ref)
 			return ref
@@ -31587,6 +34793,7 @@ do
 			end
 			PaintProfile()
 			SyncFlags()
+			if Inspector then Inspector.Target(player) end
 		end
 
 		table.insert(Lib.ThemeHooks, function()
@@ -31678,13 +34885,62 @@ do
 			RebuildSaved()
 		end, true)
 
-		local FollowGroup = Lib.CreateFeatureGroup(scroll, "Follow Settings", 4)
+		Inspector = Lib.MakePlayerInspector({
+			View = view, Scroll = scroll, Data = Data, Hub = Hub, Save = Save, Select = Select,
+			Repaint = function(player)
+				local ref = Hub.Rows[player]
+				if ref then ref.Paint() end
+				RebuildSaved()
+			end,
+			Teleport = function()
+				local target = Hub.Selected
+				local targetChar = target and target.Character
+				local targetRoot = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+				local char = App.Player.Character
+				local root = char and char:FindFirstChild("HumanoidRootPart")
+				if targetRoot and root then root.CFrame = targetRoot.CFrame * CFrame.new(0, 0, 3) end
+			end,
+			Fling = function()
+				if Hub.Selected then Fling(Hub.Selected) end
+			end
+		})
+
+		local InspectGroup = Lib.CreateFeatureGroup(scroll, "Player Inspector", 4)
+		Lib.CreateSettingToggleItem(InspectGroup, "Inspector Panel", "Opens a side menu when you press a player in the list", true, function(on) Inspector.SetEnabled(on) end)
+		Lib.CreateSettingToggleItem(InspectGroup, "Click To Inspect", "Press a player in the world to select them and open the menu", false, function(on) Inspector.SetClick(on) end)
+		Lib.CreateSettingButtonItem(InspectGroup, "Clear Inspector ESP", "Turns off the personal ESP of every player", function() Inspector.ClearEsp() end)
+		Lib.CreateSettingButtonItem(InspectGroup, "Restore My Look", "Returns your own clothing and accessories after copying a skin", function() Inspector.Restore() end, true)
+
+		local FollowGroup = Lib.CreateFeatureGroup(scroll, "Follow Settings", 5)
+		Lib.CreateSettingChoiceItem(FollowGroup, "Follow Mode", { "Snap", "Smooth", "Walk", "Orbit" }, State.StalkMode, function(val) State.StalkMode = val end)
+		Lib.CreateSettingChoiceItem(FollowGroup, "Follow Position Preset", { "Custom", "Behind", "Front", "Left", "Right", "Above" }, State.StalkPreset, function(val) State.StalkPreset = val end)
+		Lib.CreateSettingSliderItem(FollowGroup, "Follow Preset Distance", "Distance used by the Behind, Front, Left, Right and Above presets", 1, 30, State.StalkDistance, function(val) State.StalkDistance = val end)
 		Lib.CreateSettingSliderItem(FollowGroup, "Follow Offset X", "Sideways distance from the selected player", -30, 30, State.StalkOffsetX, function(val) State.StalkOffsetX = val end)
 		Lib.CreateSettingSliderItem(FollowGroup, "Follow Offset Y", "Height above or below the selected player", -30, 30, State.StalkOffsetY, function(val) State.StalkOffsetY = val end)
 		Lib.CreateSettingSliderItem(FollowGroup, "Follow Offset Z", "Distance behind the selected player, negative is in front", -30, 30, State.StalkOffsetZ, function(val) State.StalkOffsetZ = val end)
+		Lib.CreateSettingChoiceItem(FollowGroup, "Follow Facing", { { "Same As Target", "Target Direction" }, { "Face Target", "Look At Target" }, { "Keep Mine", "Keep Mine" } }, State.StalkFacing, function(val) State.StalkFacing = val end)
+		Lib.CreateSettingToggleItem(FollowGroup, "Follow Resume On Rejoin", "Starts following again when the player you followed rejoins the game", State.StalkResume, function(val) State.StalkResume = val end)
+		Lib.CreateSettingToggleItem(FollowGroup, "Follow HUD", "Shows a compact card with the followed player, distance and a Stop button", State.StalkHud, function(val)
+			State.StalkHud = val
+			FollowCore.ShowHud(State.StalkActive)
+		end)
+		Lib.CreateSettingChoiceItem(FollowGroup, "Follow HUD Position", { "Top", "Bottom" }, State.StalkHudPos, function(val)
+			State.StalkHudPos = val
+			FollowCore.PlaceHud()
+		end)
 		Lib.CreateSettingToggleItem(FollowGroup, "Lock Movement While Following", "Anchors your character in place while following", State.StalkDisableMovement, function(val) State.StalkDisableMovement = val end, true)
 
-		local AlertGroup = Lib.CreateFeatureGroup(scroll, "Alerts", 5)
+		local TuneGroup = Lib.CreateFeatureGroup(scroll, "Follow Mode Tuning", 6)
+		Lib.CreateSettingSliderItem(TuneGroup, "Follow Smooth Speed", "How fast Smooth mode catches up, higher is faster", 1, 30, State.StalkSmooth, function(val) State.StalkSmooth = val end)
+		Lib.CreateSettingSliderItem(TuneGroup, "Follow Orbit Radius", "Distance from the selected player while orbiting", 2, 40, State.StalkOrbitRadius, function(val) State.StalkOrbitRadius = val end)
+		Lib.CreateSettingSliderItem(TuneGroup, "Follow Orbit Speed", "Orbit rotation speed, negative reverses the direction", -6, 6, State.StalkOrbitSpeed, function(val) State.StalkOrbitSpeed = val end, false, "", 0.1)
+		Lib.CreateSettingSliderItem(TuneGroup, "Follow Orbit Height", "Height above or below the selected player while orbiting", -10, 30, State.StalkOrbitHeight, function(val) State.StalkOrbitHeight = val end)
+		Lib.CreateSettingToggleItem(TuneGroup, "Follow Smart Pathing", "Walk mode goes around walls and gaps using pathfinding", State.StalkPathing, function(val) State.StalkPathing = val end)
+		Lib.CreateSettingToggleItem(TuneGroup, "Follow Walk Catch-Up", "Walk mode teleports next to the player when you get stuck or they are far away", State.StalkCatchUp, function(val) State.StalkCatchUp = val end)
+		Lib.CreateSettingToggleItem(TuneGroup, "Follow Wall Guard", "Keeps you out of walls by pulling the spot next to the player back to the wall surface", State.StalkWallGuard, function(val) State.StalkWallGuard = val end)
+		Lib.CreateSettingToggleItem(TuneGroup, "Follow Void Guard", "Stops you from following over the void: the spot moves back toward the player or Follow pauses", State.StalkVoidGuard, function(val) State.StalkVoidGuard = val end, true)
+
+		local AlertGroup = Lib.CreateFeatureGroup(scroll, "Alerts", 7)
 		Lib.CreateSettingToggleItem(AlertGroup, "Join & Leave Alerts", "Notifies when watched or blacklisted players join or leave", Data.Alerts, function(val)
 			Data.Alerts = val
 			Save()
@@ -31694,7 +34950,7 @@ do
 			Save()
 		end, true)
 
-		local SavedGroup = Lib.CreateFeatureGroup(scroll, "Saved Players", 6)
+		local SavedGroup = Lib.CreateFeatureGroup(scroll, "Saved Players", 8)
 		local addBar = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, LayoutOrder = 1, Parent = SavedGroup })
 		local addHolder = Lib.Create("Frame", {
 			Size = UDim2.new(1, -172, 0, 28), Position = UDim2.fromOffset(10, 8), BackgroundColor3 = Color3.fromRGB(22, 22, 22), Parent = addBar,
@@ -31759,7 +35015,7 @@ do
 				if child:IsA("GuiObject") then child:Destroy() end
 			end
 			local ids, seen = {}, {}
-			for _, kind in ipairs({ "Block", "Watch", "Notes" }) do
+			for _, kind in ipairs({ "Block", "Watch", "Notes", "Tags" }) do
 				for id in pairs(Data[kind]) do
 					if not seen[id] then
 						seen[id] = true
@@ -31797,11 +35053,12 @@ do
 				remove.MouseLeave:Connect(function() Lib.Tween(remove, 0.15, Quad, Out, { TextColor3 = Color3.fromRGB(150, 150, 150) }) end)
 				remove.MouseButton1Click:Connect(function()
 					Lib.PlayClick()
-					Data.Block[id], Data.Watch[id], Data.Notes[id], Data.Names[id] = nil, nil, nil, nil
+					Data.Block[id], Data.Watch[id], Data.Notes[id], Data.Tags[id], Data.Names[id] = nil, nil, nil, nil, nil
 					Save()
 					local player = userId and Players:GetPlayerByUserId(userId)
 					local ref = player and Hub.Rows[player]
 					if ref then ref.Paint() end
+					if player and Inspector then Inspector.Retag(player) end
 					if player and player == Hub.Selected then
 						noteBox.Text = ""
 						SyncFlags()
@@ -31814,6 +35071,7 @@ do
 					if player and player ~= App.Player then
 						Lib.PlayClick()
 						Select(player)
+						if Inspector then Inspector.Open() end
 					end
 				end)
 			end
@@ -31847,12 +35105,27 @@ do
 			Layout()
 			RebuildSaved()
 			Alert(player, true)
+			if FollowCore.Resume and player.UserId == FollowCore.Resume and not State.StalkActive then
+				FollowCore.Resume = nil
+				task.defer(function()
+					if State.Unloaded or State.StalkActive or not player.Parent then return end
+					Select(player)
+					local control = Lib.ToggleControls["Follow Player"]
+					if control then control.Set(true) end
+					Lib.Notify({ Title = "Follow Player", Text = "Following " .. player.DisplayName .. " again", UserId = player.UserId })
+				end)
+			end
 		end)
 
 		Lib.C(Players.PlayerRemoving, function(player)
 			Alert(player, false)
 			local ref = Hub.Rows[player]
+			local wasFollowing = State.StalkActive and Hub.Selected == player
 			if Hub.Selected == player then Select(nil) end
+			if wasFollowing and State.StalkResume then
+				FollowCore.Resume = player.UserId
+				Lib.Notify({ Title = "Follow Player", Text = player.DisplayName .. " left, Follow resumes if they rejoin", UserId = player.UserId })
+			end
 			Hub.Rows[player] = nil
 			if ref then ref.Row:Destroy() end
 			Layout()
@@ -33152,7 +36425,27 @@ do
 	Def({ "fullbright", "fb" }, "", "Toggle FullBright", "none", false, Flip("FullBright"))
 	Def({ "invis", "invisible" }, "", "Toggle Invisibility", "none", false, Flip("Invisibility"))
 	Def({ "afk", "antiafk" }, "", "Toggle Anti-AFK", "none", false, Flip("Anti-AFK"))
-	Def({ "boost", "boostfps" }, "", "Toggle Boost FPS", "none", false, Flip("Boost FPS"))
+	Def({ "boost", "boostfps" }, "[low | medium | extreme]", "Toggle Boost FPS", "none", false, function(argv)
+		local preset = ({ low = "Low", medium = "Medium", extreme = "Extreme" })[(argv[1] or ""):lower()]
+		local toggle, choice = Lib.ToggleControls["Boost FPS"], Lib.ChoiceControls["Boost Preset"]
+		if not toggle or not choice then return Loc("Unavailable", "Недоступно") end
+		if preset then
+			if choice.Get() ~= preset then choice.Set(preset) end
+			toggle.Set(true)
+			return "Boost FPS: " .. preset
+		end
+		toggle.Set(not toggle.Get())
+		return "Boost FPS" .. (toggle.Get() and Loc(": on", ": вкл") or Loc(": off", ": выкл"))
+	end)
+
+	Def({ "undelete", "restoreparts" }, "[all]", "Bring back deleted parts", "none", false, function(argv)
+		local deleted = Refs.Deleted
+		if argv[1] == "all" then
+			return Loc("Parts restored: ", "Деталей возвращено: ") .. deleted.RestoreAll()
+		end
+		local entry = deleted.Undo()
+		return entry and (Loc("Restored: ", "Возвращено: ") .. entry.Name) or Loc("Nothing to restore", "Нечего возвращать")
+	end)
 
 	Def({ "toggle", "t" }, "<feature>", "Toggle any feature", "feature", true, function(_, raw)
 		local title = FindFeature(raw)
@@ -33627,10 +36920,7 @@ do
 	Lib.BuildWorld(VisualsScroll)
 
 	local BoostGroup = Lib.CreateFeatureGroup(VisualsScroll, "Boost FPS & World", 5)
-	Lib.CreateSettingToggleItem(BoostGroup, "Boost FPS", "Very strong texture compression & maximum performance boost", State.BoostFPS, function(val)
-		State.BoostFPS = val
-		if val then Lib.ApplyBoostFPS() else Lib.RevertBoostFPS() end
-	end)
+	Lib.BuildBoostFPS(BoostGroup)
 	Lib.CreateSettingToggleItem(BoostGroup, "Hide Accessories", "Hides hats, hair and other accessories on every character", State.HideAccessories, function(val)
 		State.HideAccessories = val
 		Lib.SetHideAccessories(val)
@@ -33654,10 +36944,7 @@ do
 		State.Tool_RemoveTexture = val
 		if val then Refs.Tools.RemoveTextureTool.Parent = App.Player.Backpack else pcall(function() Refs.Tools.RemoveTextureTool.Parent = nil end) end
 	end)
-	Lib.CreateSettingToggleItem(BoostGroup, "Part Deleted", "Gives a tool with red hover highlight to destroy any clicked part locally", State.Tool_PartDeleted, function(val)
-		State.Tool_PartDeleted = val
-		if val then Refs.Tools.PartDeletedTool.Parent = App.Player.Backpack else pcall(function() Refs.Tools.PartDeletedTool.Parent = nil end) end
-	end, true)
+	Lib.BuildPartDeleted(BoostGroup)
 
 	Lib.BuildVisualsCategories(VisualsScroll)
 
@@ -34789,7 +38076,8 @@ do
 					game = place.name or "Universal",
 					imageUrl = Src.Abs(s.image, host) or Src.Abs(place.imageUrl, host),
 					gameImage = Src.Abs(place.imageUrl, host),
-					hasKey = s.key,
+					hasKey = s.key == true,
+					isPaid = s.scriptType == "paid",
 					isVerified = s.verified,
 					script = s.script or s.code or "",
 					slug = s.slug,
@@ -34824,12 +38112,14 @@ do
 				local code = type(s.script) == "string" and s.script or type(s.code) == "string" and s.code or ""
 				if code:find("^https?://%S+$") then code = "" end
 				local slug = s.slug or s._id or s.id
+				local flags = type(s.flags) == "table" and s.flags or {}
 				local entry = {
 					title = s.title or s.name,
 					game = (s.game and (s.game.title or s.game.name)) or "Universal",
 					imageUrl = img,
 					gameImage = gameImage,
-					hasKey = s.hasKey or s.isKeySystem or s.keySystem or s.key,
+					hasKey = (s.hasKey or s.isKeySystem or s.keySystem or s.key or flags.keySystem or flags.key) == true,
+					isPaid = (s.paid or s.isPaid or flags.paid or flags.isPaid) == true,
 					isVerified = s.isVerified or (s.risk and s.risk.level == "Safe") or (s.creator and s.creator.isVerified),
 					script = code,
 					raw = type(s.rawScript) == "string" and s.rawScript or "",
@@ -34864,7 +38154,8 @@ do
 				game = game.name or "Universal",
 				imageUrl = Src.Abs(media.thumbnailUrl, host) or gameImage,
 				gameImage = Src.Abs(game.iconUrl, host) or gameImage,
-				hasKey = flags.keySystem,
+				hasKey = flags.keySystem == true,
+				isPaid = flags.isPaid == true or flags.paid == true,
 				isVerified = flags.verified,
 				script = "",
 				slug = s.slug,
@@ -34942,6 +38233,21 @@ do
 		return by, State.ScriptsOrder == "Descending" and "desc" or "asc"
 	end
 
+	-- Mode (free / paid) and Key system filters. ScriptBlox and HaxHell filter on the server, every source is
+	-- also checked locally in Src.Keep because Rscripts and Roblox Scripts only report these flags per script.
+	function Src.Keep(list)
+		local mode, key = State.ScriptsMode, State.ScriptsKey
+		if mode == "All" and key == "All" then return list end
+		local kept = {}
+		for _, entry in ipairs(list) do
+			local paid, keyed = entry.isPaid == true, entry.hasKey == true
+			if (mode == "All" or (mode == "Paid") == paid) and (key == "All" or (key == "Key only") == keyed) then
+				kept[#kept + 1] = entry
+			end
+		end
+		return kept
+	end
+
 	function Src.ScriptBlox(page, q)
 		local result = { success = false, data = {}, totalPages = 1 }
 		local by, order = Src.Params()
@@ -34954,6 +38260,8 @@ do
 				url = url .. "&sortBy=" .. (by == "Views" and "views" or by == "Likes" and "likeCount" or "createdAt") .. "&order=" .. order
 			end
 		end
+		if State.ScriptsMode ~= "All" then url ..= "&mode=" .. State.ScriptsMode:lower() end
+		if State.ScriptsKey ~= "All" then url ..= "&key=" .. (State.ScriptsKey == "Key only" and "1" or "0") end
 		local decoded = Src.Decode(url)
 		if decoded then Src.ParseBlox(decoded, result) end
 		return result
@@ -35009,7 +38317,9 @@ do
 			if page > 1 then return result end
 			url = "https://haxhell.com/api/v1/scripts/trending?limit=24"
 		else
-			url = "https://haxhell.com/api/v1/scripts?page=" .. page .. "&limit=30&patched=false&isPaid=false&sort=" .. (by == "Views" and "views" or "latest")
+			url = "https://haxhell.com/api/v1/scripts?page=" .. page .. "&limit=30&patched=false&sort=" .. (by == "Views" and "views" or "latest")
+			if State.ScriptsMode ~= "All" then url ..= "&isPaid=" .. tostring(State.ScriptsMode == "Paid") end
+			if State.ScriptsKey ~= "All" then url ..= "&keySystem=" .. tostring(State.ScriptsKey == "Key only") end
 			if #q >= 2 then url ..= "&q=" .. Services.HttpService:UrlEncode(q) end
 		end
 		local decoded = Src.Decode(url)
@@ -35033,7 +38343,7 @@ do
 		for _, s in ipairs(rows) do
 			local slug, access = s.slug, s.accessType
 			local dedupe = s.id or slug
-			if access ~= "paid" and not (dedupe and seen[dedupe]) then
+			if not (dedupe and seen[dedupe]) then
 				if dedupe then seen[dedupe] = true end
 				local place = type(s.game) == "table" and s.game or {}
 				local gameImage = Src.Abs(place.iconUrl, host)
@@ -35045,6 +38355,7 @@ do
 					imageUrl = Src.Abs(s.image, host) or gameImage,
 					gameImage = gameImage,
 					hasKey = s.key == true or access == "key",
+					isPaid = access == "paid" or s.paid == true or s.isPaid == true,
 					isVerified = s.isVerified == true or s.verified == true,
 					script = code,
 					raw = type(s.rawScriptUrl) == "string" and s.rawScriptUrl or (slug and (host .. "/raw/" .. slug .. "?src=api") or ""),
@@ -35108,13 +38419,17 @@ do
 			if res and res.success then
 				merged.success = true
 				merged.totalPages = math.max(merged.totalPages, res.totalPages or 1)
-				lists[#lists + 1] = res.data
-				longest = math.max(longest, #res.data)
+				local list = Src.Keep(res.data)
+				lists[#lists + 1] = list
+				longest = math.max(longest, #list)
 			end
 		end
 		if not merged.success and State.ScriptsSources.Rscripts then
 			local fallback = Src.ScriptBlox(page, q)
-			if fallback.success then return fallback end
+			if fallback.success then
+				fallback.data = Src.Keep(fallback.data)
+				return fallback
+			end
 		end
 		for index = 1, longest do
 			for _, list in ipairs(lists) do
@@ -35136,6 +38451,8 @@ do
 		if State.ScriptsShow ~= "New" then count += 1 end
 		if State.ScriptsSort ~= "Relevance" then count += 1 end
 		if State.ScriptsOrder ~= "Descending" then count += 1 end
+		if State.ScriptsMode ~= "All" then count += 1 end
+		if State.ScriptsKey ~= "All" then count += 1 end
 		return count
 	end
 
@@ -35180,7 +38497,9 @@ do
 	for index, spec in ipairs({
 		{ "Show", "ScriptsShow", { "New", "Trending", "All" }, 112 },
 		{ "Sort by", "ScriptsSort", { "Relevance", "Views", "Newest", "Likes" }, 82 },
-		{ "Order", "ScriptsOrder", { "Descending", "Ascending" }, 172 }
+		{ "Order", "ScriptsOrder", { "Descending", "Ascending" }, 172 },
+		{ "Mode", "ScriptsMode", { "All", "Free", "Paid" }, 112 },
+		{ "Key system", "ScriptsKey", { "All", "No key", "Key only" }, 112 }
 	}) do
 		Lib.MakeFilterChips(Src.Modal.Content, spec[1], spec[3], function(option)
 			return State[spec[2]] == option
@@ -35341,6 +38660,7 @@ do
 			if d.updated and (not d.created or d.updated - d.created > 3600) then Add("clock", "Updated " .. Lib.TimeAgo(d.updated)) end
 			if d.origin then Add(nil, d.origin) end
 			if d.hasKey then Add(nil, "Key System") end
+			if d.isPaid then Add(nil, "Paid") end
 			if d.isVerified then Add(nil, "Verified") end
 		end
 
@@ -35604,6 +38924,7 @@ do
 		end
 
 		if data.hasKey then MakeBadge("Key System") end
+		if data.isPaid then MakeBadge("Paid") end
 		if data.isVerified then MakeBadge("Verified") end
 
 		if data.origin then
@@ -35705,7 +39026,8 @@ do
 
 				local query = State.ScriptsQuery:lower()
 				local gameQuery = State.ScriptsGame:lower()
-				local filtered = query ~= "" or gameQuery ~= ""
+				local narrowed = State.ScriptsMode ~= "All" or State.ScriptsKey ~= "All"
+				local filtered = query ~= "" or gameQuery ~= "" or narrowed
 				if first then
 					Lib.ScriptsSearch.SetSuggestions(query ~= "" and result.success and Lib.CollectPlaces(result.data, query) or nil)
 				end
@@ -35718,7 +39040,7 @@ do
 						end
 					end
 					result.data = kept
-					if #kept == 0 and page < result.totalPages and page < 4 then
+					if #kept == 0 and page < result.totalPages and page < (narrowed and 8 or 4) then
 						State.ScriptsLoading = false
 						return Lib.LoadScriptsPage(page + 1)
 					end
@@ -35820,18 +39142,29 @@ do
 		State.AccessoryCache = {}
 		State.AccessoryGen += 1
 		State.AccessoriesPage = 1
+		State.ClothingCache = {}
+		State.ClothingGen += 1
+		State.ClothingPage = 1
+		State.BodyCache = {}
+		State.BodyGen += 1
+		State.BodyPage = 1
 		State.EmotesPage = 1
 		State.EmotesLoading = false
 		State.EmotesGen = State.EmotesGen + 1
 		if State.CurrentEmotesTab == "Emotes" and Lib.LoadEmotesPage then Lib.LoadEmotesPage(1)
-		elseif State.CurrentEmotesTab == "Accessories" and Lib.LoadAccessoriesPage then Lib.LoadAccessoriesPage(1) end
+		elseif State.CurrentEmotesTab == "Accessories" and Lib.LoadAccessoriesPage then Lib.LoadAccessoriesPage(1)
+		elseif State.CurrentEmotesTab == "Clothing" and Lib.LoadClothingPage then Lib.LoadClothingPage(1)
+		elseif State.CurrentEmotesTab == "Body" and Lib.LoadBodyPage then Lib.LoadBodyPage(1) end
 	end
 
 	Lib.EmoteStores = { Saved = Lib.MakeStore("SeptusHub_SavedEmotes.json"), Recent = Lib.MakeStore("SeptusHub_RecentEmotes.json", 40) }
 	Lib.AccessoryStores = { Saved = Lib.MakeStore("SeptusHub_SavedAccessories.json") }
+	Lib.ClothingStores = { Saved = Lib.MakeStore("SeptusHub_SavedClothing.json") }
+	Lib.BodyStores = { Saved = Lib.MakeStore("SeptusHub_SavedBody.json") }
 
 	local MakeEmotesTab
-	Lib.SwitchEmotesTab, MakeEmotesTab = Lib.CreateTabSystem(EmotesSection, EmotesSideBar, "CurrentEmotesTab", function(tabName)
+	local EmotesTabList = Lib.Create("ScrollingFrame", { Size = UDim2.new(1, 0, 1, -124), Position = UDim2.fromOffset(0, 44), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100), ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.fromOffset(0, 458), Parent = EmotesSideBar })
+	Lib.SwitchEmotesTab, MakeEmotesTab = Lib.CreateTabSystem(EmotesSection, EmotesTabList, "CurrentEmotesTab", function(tabName)
 		if tabName == "Emotes" and not State.EmotesLoading then
 			local currentCache = (State.EmotesCategory == "Emotes") and State.EmotesCache or State.AnimationPacksCache
 			if not currentCache[State.EmotesPage] then
@@ -35839,23 +39172,41 @@ do
 			end
 		elseif tabName == "Accessories" and Lib.LoadAccessoriesPage then
 			Lib.LoadAccessoriesPage(State.AccessoriesPage)
+		elseif tabName == "Clothing" and Lib.LoadClothingPage then
+			Lib.LoadClothingPage(State.ClothingPage)
+		elseif tabName == "Body" and Lib.LoadBodyPage then
+			Lib.LoadBodyPage(State.BodyPage)
 		end
 		if tabName == "Accessories" then State.MarketplaceSection = "Accessories"
+		elseif tabName == "Clothing" then State.MarketplaceSection = "Clothing"
+		elseif tabName == "Body" then State.MarketplaceSection = "Body"
 		elseif tabName == "Emotes" then State.MarketplaceSection = "Emotes" end
 		if Lib.EmoteFilter then Lib.EmoteFilter.Button.SetCount(Lib.EmoteFilter.Count()) end
 		if Lib.OnEmotesTab then Lib.OnEmotesTab(tabName) end
 	end)
 
-	local View_EmotesBrowse = MakeEmotesTab("Emotes", 50)
-	local View_Accessories = MakeEmotesTab("Accessories", 90)
-	local View_EmotesSaved = MakeEmotesTab("Saved", 130)
-	local View_EmotesRecent = MakeEmotesTab("Recent", 170)
+	local View_EmotesBrowse = MakeEmotesTab("Emotes", 6)
+	local View_Accessories = MakeEmotesTab("Accessories", 43)
+	local View_EmotesSaved = MakeEmotesTab("Saved", 154)
+	local View_EmotesRecent = MakeEmotesTab("Recent", 191)
 
 	local EmFilter = {}
 	Lib.EmoteFilter = EmFilter
 	function EmFilter.Count()
 		local count = 0
-		if State.MarketplaceSection == "Accessories" then
+		if State.MarketplaceSection == "Body" then
+			if State.BodyType ~= "Hair" then count += 1 end
+			if State.BodySortLabel ~= "Most Popular" then count += 1 end
+			if State.BodyMinPrice ~= "" then count += 1 end
+			if State.BodyMaxPrice ~= "" then count += 1 end
+			if State.BodyCreator ~= "" then count += 1 end
+		elseif State.MarketplaceSection == "Clothing" then
+			if State.ClothingCategory ~= "Shirts" then count += 1 end
+			if State.ClothingSortLabel ~= "Most Popular" then count += 1 end
+			if State.ClothingMinPrice ~= "" then count += 1 end
+			if State.ClothingMaxPrice ~= "" then count += 1 end
+			if State.ClothingCreator ~= "" then count += 1 end
+		elseif State.MarketplaceSection == "Accessories" then
 			if State.AccessorySortLabel ~= "Most Popular" then count += 1 end
 			if State.AccessoryMinPrice ~= "" then count += 1 end
 			if State.AccessoryMaxPrice ~= "" then count += 1 end
@@ -35869,7 +39220,10 @@ do
 	EmFilter.Modal = Lib.BuildFilterModal("Emote Filters", "Refine how the hub is browsed")
 	EmFilter.AccessoryModal = Lib.BuildFilterModal("Accessory Filters", "Set a price range, popularity and creator")
 	EmFilter.Button = Lib.MakeFilterButton(EmotesSideBar, function()
-		if State.MarketplaceSection == "Accessories" then EmFilter.AccessoryModal.Open() else EmFilter.Modal.Open() end
+		if State.MarketplaceSection == "Body" then EmFilter.BodyModal.Open()
+		elseif State.MarketplaceSection == "Clothing" then EmFilter.ClothingModal.Open()
+		elseif State.MarketplaceSection == "Accessories" then EmFilter.AccessoryModal.Open()
+		else EmFilter.Modal.Open() end
 	end)
 	function EmFilter.Changed()
 		EmFilter.Button.SetCount(EmFilter.Count())
@@ -35877,7 +39231,7 @@ do
 	end
 	for index, spec in ipairs({
 		{ "Category", "EmotesCategory", { "Emotes", "Animation Packs" }, 172 },
-		{ "Sort by", "EmotesSort", { "Most Liked", "Least Liked", "Most Viewed", "Least Viewed", "Newest", "Oldest" }, 112 }
+		{ "Sort by", "EmotesSort", { "Most Liked", "Least Liked", "Most Viewed", "Least Viewed", "Best Selling", "Newest", "Oldest" }, 112 }
 	}) do
 		Lib.MakeFilterChips(EmFilter.Modal.Content, spec[1], spec[3], function(option)
 			return State[spec[2]] == option
@@ -35886,7 +39240,7 @@ do
 			EmFilter.Changed()
 		end, index, spec[4])
 	end
-	local accessorySorts = { "Most Popular", "Most Favorited", "Newest" }
+	local accessorySorts = { "Most Popular", "Most Favorited", "Best Selling", "Newest" }
 	Lib.MakeFilterChips(EmFilter.AccessoryModal.Content, "Sort accessories by", accessorySorts, function(option)
 		return State.AccessorySortLabel == option
 	end, function(option)
@@ -35964,6 +39318,7 @@ do
 	local function CreateEmoteCard(data, order, parent, onChange)
 		local Card = Lib.Create("Frame", { Size = UDim2.fromOffset(185, 230), BackgroundColor3 = Color3.fromRGB(15, 15, 15), LayoutOrder = order, Parent = parent or EmotesScroll, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) }) })
 		Lib.RegisterThemeElement(Card, "BackgroundColor3", 0.5)
+		local Hit = Lib.Create("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = Card })
 
 		local thumbType = (data.itemType == "Bundle") and "BundleThumbnail" or "Asset"
 		local thumbUrl = "rbxthumb://type=" .. thumbType .. "&id=" .. tostring(data.thumbnailId) .. "&w=420&h=420"
@@ -35971,7 +39326,7 @@ do
 		Lib.RegisterThemeElement(Lib.Create("ImageLabel", { Size = UDim2.new(1, -16, 0, 110), Position = UDim2.new(0, 8, 0, 8), BackgroundColor3 = Color3.fromRGB(22, 22, 22), Image = thumbUrl, ScaleType = Enum.ScaleType.Fit, Parent = Card, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }) }), "BackgroundColor3", 0.7)
 		local key = tostring(data.id)
 		local slim = { id = data.id, itemType = data.itemType, name = data.name, price = data.price, thumbnailId = data.thumbnailId }
-		Lib.MakeStar(Card, UDim2.new(1, -36, 0, 14), Lib.EmoteStores.Saved.Has(key), function()
+		local Star = Lib.MakeStar(Card, UDim2.new(1, -36, 0, 14), Lib.EmoteStores.Saved.Has(key), function()
 			local on = Lib.EmoteStores.Saved.Toggle(key, slim)
 			if onChange then task.defer(onChange) end
 			return on
@@ -36017,6 +39372,16 @@ do
 			end
 			Lib.PlayEmote(data.id, data.itemType, actionBtn)
 		end)
+
+		local sync = Lib.PackEvent.Event:Connect(function() Lib.SyncPlayButton(actionBtn, data.id) end)
+		actionBtn.Destroying:Connect(function() sync:Disconnect() end)
+
+		Hit.MouseEnter:Connect(function() Lib.Tween(Card, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { BackgroundColor3 = Lib.Lighten(Lib.Theme.Card, 0.05) }) end)
+		Hit.MouseLeave:Connect(function() Lib.Tween(Card, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { BackgroundColor3 = Lib.Theme.Card }) end)
+		Hit.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			Lib.OpenEmoteDetails(slim, key, onChange, Star)
+		end)
 	end
 
 	local templates, worn, wearing = {}, {}, {}
@@ -36025,6 +39390,8 @@ do
 	local Quad, Quint, Out, In = Enum.EasingStyle.Quad, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, Enum.EasingDirection.In
 	local tryOnGui, tryOnToken, requestedPage = nil, 0, 1
 	Lib.WornAccessories = worn
+	Lib.WearEvent = wearEvent
+	Lib.BundleIds = {}
 
 	local function Hover(button)
 		button.MouseEnter:Connect(function() Lib.Tween(button, 0.15, Quad, Out, { BackgroundTransparency = 0.14 }) end)
@@ -36036,9 +39403,52 @@ do
 		return character and character:FindFirstChildOfClass("Humanoid")
 	end
 
+	Lib.ClassicKinds = { ["Classic Shirts"] = "Shirt", ["Classic T-Shirts"] = "GraphicTShirt", ["Classic Pants"] = "Pants" }
+
+	function Lib.BuildClassicClothing(assetId)
+		local kinds = { { "Shirt", "ShirtTemplate" }, { "Pants", "PantsTemplate" }, { "ShirtGraphic", "Graphic" } }
+		for _, url in ipairs({
+			"https://assetdelivery.roproxy.com/v1/asset/?id=" .. tostring(assetId),
+			"https://assetdelivery.roblox.com/v1/asset/?id=" .. tostring(assetId)
+		}) do
+			local ok, body = API.HTTPRequest(url)
+			if ok and type(body) == "string" then
+				for _, kind in ipairs(kinds) do
+					local block = body:match('<Item class="' .. kind[1] .. '"(.-)</Item>')
+					local link = block and block:match('name="' .. kind[2] .. '"%s*>%s*<url>%s*(.-)%s*</url>')
+					local texture = link and (link:match("id=(%d+)") or link:match("rbxassetid://(%d+)"))
+					if texture then
+						local item = Instance.new(kind[1])
+						item.Name = kind[1]
+						item[kind[2]] = "rbxassetid://" .. texture
+						return item
+					end
+				end
+			end
+		end
+		return nil
+	end
+
 	local function AccessoryTemplate(assetId)
 		local cached = templates[assetId]
 		if cached then return cached end
+		local function Usable(item)
+			if item:IsA("Shirt") then return item.ShirtTemplate ~= "" end
+			if item:IsA("Pants") then return item.PantsTemplate ~= "" end
+			if item:IsA("ShirtGraphic") then return item.Graphic ~= "" end
+			return true
+		end
+		local function Find(root)
+			local item
+			if root:IsA("Accessory") or root:IsA("Shirt") or root:IsA("Pants") or root:IsA("ShirtGraphic") then
+				item = root
+			else
+				item = root:FindFirstChildWhichIsA("Accessory", true)
+					or root:FindFirstChildWhichIsA("Shirt", true) or root:FindFirstChildWhichIsA("Pants", true) or root:FindFirstChildWhichIsA("ShirtGraphic", true)
+			end
+			if item and Usable(item) then return item end
+			return nil
+		end
 		local loaders = {
 			function() return Services.InsertService:LoadAsset(assetId) end,
 			function() return game:GetObjects("rbxassetid://" .. assetId)[1] end,
@@ -36047,15 +39457,20 @@ do
 		for i = 1, #loaders do
 			local ok, root = pcall(loaders[i])
 			if ok and typeof(root) == "Instance" then
-				local accessory = root:IsA("Accessory") and root or root:FindFirstChildWhichIsA("Accessory", true)
-				if accessory then
-					accessory.Parent = nil
-					templates[assetId] = accessory
-					if root ~= accessory then root:Destroy() end
-					return accessory
+				local item = Find(root)
+				if item then
+					item.Parent = nil
+					templates[assetId] = item
+					if root ~= item then root:Destroy() end
+					return item
 				end
 				root:Destroy()
 			end
+		end
+		local built = Lib.BuildClassicClothing(assetId)
+		if built then
+			templates[assetId] = built
+			return built
 		end
 		return nil
 	end
@@ -36065,6 +39480,17 @@ do
 		if not entry then return end
 		worn[assetId] = nil
 		pcall(entry.Object.Destroy, entry.Object)
+		if entry.Extra then
+			for _, object in ipairs(entry.Extra) do pcall(object.Destroy, object) end
+		end
+		local character = App.Player.Character
+		if entry.Undo then pcall(entry.Undo) end
+		if entry.Replaced and character and not entry.Replaced.Parent then pcall(function() entry.Replaced.Parent = character end) end
+		if entry.Hidden and character then
+			for _, item in ipairs(entry.Hidden) do
+				if not item.Parent then pcall(function() item.Parent = character end) end
+			end
+		end
 		wearEvent:Fire()
 	end
 
@@ -36092,6 +39518,7 @@ do
 			local target = own:IsA("Attachment") and targets[own.Name]
 			if target then return AttachAccessory(target.Parent, target.CFrame, handle, own.CFrame) end
 		end
+		if handle:FindFirstChildWhichIsA("WrapLayer") then return end
 		local head = character:FindFirstChild("Head")
 		if head and head:IsA("BasePart") then
 			AttachAccessory(head, CFrame.new(0, head.Size.Y / 2, 0), handle, accessory.AttachmentPoint)
@@ -36111,8 +39538,11 @@ do
 		Lib.SeatAccessory(accessory, character)
 	end
 
-	function Lib.WearAccessory(assetId, silent)
+	function Lib.WearAccessory(assetId, silent, direct)
 		if worn[assetId] or wearing[assetId] then return false end
+		local bodyKind = Lib.BodyKinds and Lib.BodyKinds[assetId]
+		if bodyKind and bodyKind ~= "Hair" and not direct then return Lib.WearBody(assetId, silent) end
+		if Lib.BundleIds[assetId] then return Lib.WearBundle(assetId, silent) end
 		local function Fail(text)
 			wearing[assetId] = nil
 			wearEvent:Fire()
@@ -36125,6 +39555,26 @@ do
 		if not template then return Fail("Roblox did not allow this asset to load") end
 		local humanoid = LocalHumanoid()
 		if not humanoid then return Fail("Your character is not loaded yet") end
+		if not template:IsA("Accessory") then
+			local character, clone = humanoid.Parent, template:Clone()
+			local previous = character:FindFirstChildOfClass(clone.ClassName)
+			local original = previous
+			for id, entry in pairs(worn) do
+				if previous and entry.Object == previous then
+					original = entry.Replaced
+					worn[id] = nil
+					previous:Destroy()
+					break
+				end
+			end
+			if original and original == previous then previous.Parent = nil end
+			clone.Parent = character
+			wearing[assetId] = nil
+			worn[assetId] = { Object = clone, Replaced = original }
+			wearEvent:Fire()
+			if not silent then Lib.Notify({ Title = "Clothing", Text = "Clothing equipped" }) end
+			return true
+		end
 		local accessory = template:Clone()
 		if not pcall(humanoid.AddAccessory, humanoid, accessory) then
 			accessory:Destroy()
@@ -36133,10 +39583,260 @@ do
 		FixAccessory(accessory, humanoid.Parent)
 		wearing[assetId] = nil
 		worn[assetId] = { Object = accessory }
+		if bodyKind == "Hair" then Lib.HideOldHair(assetId) end
 		wearEvent:Fire()
 		if not silent then Lib.Notify({ Title = "Accessories", Text = "Accessory equipped" }) end
 		return true
 	end
+
+	function Lib.WearBundle(bundleId, silent)
+		bundleId = tonumber(bundleId)
+		if not bundleId or worn[bundleId] or wearing[bundleId] then return false end
+		Lib.BundleIds[bundleId] = true
+		local function Fail(text)
+			wearing[bundleId] = nil
+			wearEvent:Fire()
+			if not silent then Lib.Notify({ Title = "Clothing", Text = text }) end
+			return false
+		end
+		wearing[bundleId] = true
+		wearEvent:Fire()
+		local ids = API.FetchBundleItems(bundleId)
+		if not ids then return Fail("Could not read the contents of this bundle") end
+		local humanoid = LocalHumanoid()
+		if not humanoid then return Fail("Your character is not loaded yet") end
+		local objects = {}
+		for _, id in ipairs(ids) do
+			local template = AccessoryTemplate(id)
+			local accessory = template and template:IsA("Accessory") and template:Clone()
+			if accessory then
+				if pcall(humanoid.AddAccessory, humanoid, accessory) then
+					FixAccessory(accessory, humanoid.Parent)
+					objects[#objects + 1] = accessory
+				else
+					accessory:Destroy()
+				end
+			end
+		end
+		if #objects == 0 then return Fail("Roblox did not allow this asset to load") end
+		wearing[bundleId] = nil
+		worn[bundleId] = { Object = objects[1], Extra = { table.unpack(objects, 2) } }
+		wearEvent:Fire()
+		if not silent then Lib.Notify({ Title = "Clothing", Text = "Clothing equipped" }) end
+		return true
+	end
+
+	local RigTree = {
+		{ "UpperTorso", "LowerTorso", "WaistRigAttachment" },
+		{ "Head", "UpperTorso", "NeckRigAttachment" },
+		{ "LeftUpperArm", "UpperTorso", "LeftShoulderRigAttachment" },
+		{ "LeftLowerArm", "LeftUpperArm", "LeftElbowRigAttachment" },
+		{ "LeftHand", "LeftLowerArm", "LeftWristRigAttachment" },
+		{ "RightUpperArm", "UpperTorso", "RightShoulderRigAttachment" },
+		{ "RightLowerArm", "RightUpperArm", "RightElbowRigAttachment" },
+		{ "RightHand", "RightLowerArm", "RightWristRigAttachment" },
+		{ "LeftUpperLeg", "LowerTorso", "LeftHipRigAttachment" },
+		{ "LeftLowerLeg", "LeftUpperLeg", "LeftKneeRigAttachment" },
+		{ "LeftFoot", "LeftLowerLeg", "LeftAnkleRigAttachment" },
+		{ "RightUpperLeg", "LowerTorso", "RightHipRigAttachment" },
+		{ "RightLowerLeg", "RightUpperLeg", "RightKneeRigAttachment" },
+		{ "RightFoot", "RightLowerLeg", "RightAnkleRigAttachment" }
+	}
+
+	-- Rest pose of an R15 rig built only from its RigAttachments (the same data Roblox builds the joints from),
+	-- returned relative to LowerTorso. Motor6D C0/C1 are not trusted here: bodies made from other avatars can
+	-- keep joint values of the default rig, which is what used to tear previews apart.
+	function Lib.RigFrames(model)
+		local lower = model:FindFirstChild("LowerTorso")
+		if not (lower and lower:IsA("BasePart")) then return nil end
+		local frames = { LowerTorso = CFrame.identity }
+		for _, link in ipairs(RigTree) do
+			local parentFrame = frames[link[2]]
+			local parent, child = model:FindFirstChild(link[2]), model:FindFirstChild(link[1])
+			if parentFrame and parent and child and parent:IsA("BasePart") and child:IsA("BasePart") then
+				local a, b = parent:FindFirstChild(link[3]), child:FindFirstChild(link[3])
+				if a and b and a:IsA("Attachment") and b:IsA("Attachment") then
+					frames[link[1]] = parentFrame * a.CFrame * b.CFrame:Inverse()
+				end
+			end
+		end
+		return frames
+	end
+
+	xpcall(function()
+		Lib.BodyKinds = {}
+		local R15Parts = { "Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" }
+		local Fields = { "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg", "Face" }
+
+		function Lib.BodyDescription(character, data)
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			local description
+			if humanoid then
+				local ok, applied = pcall(humanoid.GetAppliedDescription, humanoid)
+				if ok and applied then description = applied end
+			end
+			if not description then
+				local ok, fetched = pcall(Services.Players.GetHumanoidDescriptionFromUserId, Services.Players, App.Player.UserId)
+				if ok and fetched then description = fetched end
+			end
+			description = description or Instance.new("HumanoidDescription")
+			if data.bodyKind == "Head" then
+				local outfitId = API.FetchBundleOutfit(data.id)
+				local ok, outfit = false, nil
+				if outfitId then ok, outfit = pcall(Services.Players.GetHumanoidDescriptionFromOutfitId, Services.Players, outfitId) end
+				if ok and outfit and outfit.Head ~= 0 then
+					description.Head = outfit.Head
+					if outfit.Face ~= 0 then description.Face = outfit.Face end
+				else
+					local ids = API.FetchBundleItems(data.id)
+					description.Head = ids and ids[1] or tonumber(data.id)
+				end
+			elseif data.bodyKind == "Body" then
+				local outfitId = API.FetchBundleOutfit(data.id)
+				if not outfitId then return nil end
+				local ok, outfit = pcall(Services.Players.GetHumanoidDescriptionFromOutfitId, Services.Players, outfitId)
+				if not ok or not outfit then return nil end
+				for _, field in ipairs(Fields) do
+					pcall(function() description[field] = outfit[field] end)
+				end
+			end
+			return description
+		end
+
+		function Lib.ModelFromDescription(character, description)
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			local rig = humanoid and humanoid.RigType or Enum.HumanoidRigType.R15
+			local ok, model = pcall(Services.Players.CreateHumanoidModelFromDescription, Services.Players, description, rig)
+			if not ok and rig ~= Enum.HumanoidRigType.R15 then
+				ok, model = pcall(Services.Players.CreateHumanoidModelFromDescription, Services.Players, description, Enum.HumanoidRigType.R15)
+			end
+			return ok and model or nil
+		end
+
+		local RigAttachments = {
+			Head = "NeckRigAttachment", UpperTorso = "WaistRigAttachment", LowerTorso = "RootRigAttachment",
+			LeftUpperArm = "LeftShoulderRigAttachment", LeftLowerArm = "LeftElbowRigAttachment", LeftHand = "LeftWristRigAttachment",
+			RightUpperArm = "RightShoulderRigAttachment", RightLowerArm = "RightElbowRigAttachment", RightHand = "RightWristRigAttachment",
+			LeftUpperLeg = "LeftHipRigAttachment", LeftLowerLeg = "LeftKneeRigAttachment", LeftFoot = "LeftAnkleRigAttachment",
+			RightUpperLeg = "RightHipRigAttachment", RightLowerLeg = "RightKneeRigAttachment", RightFoot = "RightAnkleRigAttachment"
+		}
+
+		function Lib.HideOldHair(assetId)
+			local entry, humanoid = worn[assetId], LocalHumanoid()
+			if not entry or not humanoid then return end
+			local character, ours, others = humanoid.Parent, {}, {}
+			for id, item in pairs(worn) do
+				ours[item.Object] = true
+				for _, extra in ipairs(item.Extra or {}) do ours[extra] = true end
+				if id ~= assetId and Lib.BodyKinds[id] == "Hair" then others[#others + 1] = id end
+			end
+			for _, id in ipairs(others) do Lib.TakeOffAccessory(id) end
+			local hidden = {}
+			for _, child in ipairs(character:GetChildren()) do
+				if child:IsA("Accessory") and not ours[child] and child.AccessoryType == Enum.AccessoryType.Hair then
+					hidden[#hidden + 1] = child
+					child.Parent = nil
+				end
+			end
+			entry.Hidden = hidden
+		end
+
+		function Lib.WearBody(assetId, silent)
+			assetId = tonumber(assetId)
+			local kind = assetId and Lib.BodyKinds[assetId]
+			if not kind then return false end
+			if kind == "Hair" then return Lib.WearAccessory(assetId, silent, true) end
+			if worn[assetId] or wearing[assetId] then return false end
+			local function Fail(text)
+				wearing[assetId] = nil
+				wearEvent:Fire()
+				if not silent then Lib.Notify({ Title = "Body", Text = text }) end
+				return false
+			end
+			wearing[assetId] = true
+			wearEvent:Fire()
+			local humanoid = LocalHumanoid()
+			if not humanoid then return Fail("Your character is not loaded yet") end
+			if humanoid.RigType ~= Enum.HumanoidRigType.R15 then return Fail("Heads and bodies need an R15 avatar") end
+			local character = humanoid.Parent
+			local previous = {}
+			for id in pairs(worn) do
+				if Lib.BodyKinds[id] and Lib.BodyKinds[id] ~= "Hair" then previous[#previous + 1] = id end
+			end
+			for _, id in ipairs(previous) do Lib.TakeOffAccessory(id) end
+			local description = Lib.BodyDescription(character, { id = assetId, bodyKind = kind })
+			local model = description and Lib.ModelFromDescription(character, description)
+			if not model then return Fail("Could not load this body") end
+			if App.Player.Character ~= character then
+				model:Destroy()
+				return Fail("Your character changed, try again")
+			end
+			local folder = Instance.new("Folder")
+			folder.Name = "SeptusBody"
+			local hidden, count = {}, 0
+			-- Full bodies keep their own proportions: every skin part is placed from the new body's rest pose
+			-- (not glued to the old joint of the current avatar), so limbs stay connected to the torso.
+			local oldFrames, newFrames
+			if kind ~= "Head" then
+				oldFrames, newFrames = Lib.RigFrames(character), Lib.RigFrames(model)
+			end
+			local anchorOffset
+			if oldFrames and newFrames then
+				local lowerOld, lowerNew = character:FindFirstChild("LowerTorso"), model:FindFirstChild("LowerTorso")
+				local a = lowerOld and lowerOld:FindFirstChild("RootRigAttachment")
+				local b = lowerNew and lowerNew:FindFirstChild("RootRigAttachment")
+				anchorOffset = a and b and a:IsA("Attachment") and b:IsA("Attachment") and a.CFrame * b.CFrame:Inverse() or CFrame.identity
+			end
+			for _, name in ipairs(kind == "Head" and { "Head" } or R15Parts) do
+				local source, old = model:FindFirstChild(name), character:FindFirstChild(name)
+				if source and source:IsA("BasePart") and old and old:IsA("BasePart") then
+					local rig = RigAttachments[name]
+					local oldAtt, newAtt = old:FindFirstChild(rig), source:FindFirstChild(rig)
+					local offset = oldAtt and newAtt and oldAtt:IsA("Attachment") and newAtt:IsA("Attachment") and oldAtt.CFrame * newAtt.CFrame:Inverse() or CFrame.identity
+					if anchorOffset and oldFrames[name] and newFrames[name] then
+						offset = oldFrames[name]:Inverse() * anchorOffset * newFrames[name]
+					end
+					local skin = source:Clone()
+					for _, object in ipairs(skin:GetDescendants()) do
+						if object:IsA("JointInstance") or object:IsA("LuaSourceContainer") or object:IsA("Attachment") or object:IsA("FaceControls") then object:Destroy() end
+					end
+					skin.Name = name .. "Skin"
+					skin.Anchored, skin.CanCollide, skin.CanQuery, skin.CanTouch, skin.Massless = false, false, false, false, true
+					skin.CFrame = old.CFrame * offset
+					local weld = Instance.new("Weld")
+					weld.Name = "SkinWeld"
+					weld.Part0, weld.Part1, weld.C0 = old, skin, offset
+					weld.Parent = skin
+					skin.Parent = folder
+					count += 1
+					hidden[#hidden + 1] = { old, old.Transparency }
+					old.Transparency = 1
+					for _, child in ipairs(old:GetChildren()) do
+						if child:IsA("Decal") or child:IsA("Texture") then
+							hidden[#hidden + 1] = { child, child.Transparency }
+							child.Transparency = 1
+						end
+					end
+				end
+			end
+			model:Destroy()
+			local function Restore()
+				for _, entry in ipairs(hidden) do
+					if entry[1].Parent then entry[1].Transparency = entry[2] end
+				end
+			end
+			if count == 0 then
+				folder:Destroy()
+				return Fail("Could not load this body")
+			end
+			folder.Parent = character
+			worn[assetId] = { Object = folder, Undo = Restore }
+			wearing[assetId] = nil
+			wearEvent:Fire()
+			if not silent then Lib.Notify({ Title = "Body", Text = kind == "Head" and "Head equipped" or "Body equipped" }) end
+			return true
+		end
+	end, warn)
 
 	local pending = {}
 	Lib.C(App.Player.CharacterAdded, function(character)
@@ -36161,7 +39861,7 @@ do
 		end
 	end)
 
-	local function BindWear(button, assetId)
+	local function BindWear(button, assetId, wearFn)
 		local function Sync()
 			if wearing[assetId] then
 				button.Text, button.BackgroundColor3, button.TextColor3 = "Loading...", Color3.fromRGB(70, 70, 70), White
@@ -36179,7 +39879,7 @@ do
 			if worn[assetId] then
 				Lib.TakeOffAccessory(assetId)
 			elseif not wearing[assetId] then
-				Lib.WearAccessory(assetId)
+				(wearFn or Lib.WearAccessory)(assetId)
 			end
 		end)
 		Hover(button)
@@ -36220,7 +39920,7 @@ do
 		return ok and clone or nil
 	end
 
-	local function DescriptionModel(character, assetId)
+	local function DescriptionModel(character, assetId, classic)
 		local players = Services.Players
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local description
@@ -36233,6 +39933,9 @@ do
 			if ok and fetched then description = fetched end
 		end
 		description = description or Instance.new("HumanoidDescription")
+		if classic and tonumber(classic.id) then
+			pcall(function() description[classic.kind] = tonumber(classic.id) end)
+		end
 		if assetId then
 			description.HatAccessory = description.HatAccessory ~= "" and (description.HatAccessory .. "," .. assetId) or tostring(assetId)
 		end
@@ -36250,7 +39953,12 @@ do
 				object:Destroy()
 			elseif object:IsA("BasePart") then
 				if not animated or object.Name == "HumanoidRootPart" then object.Anchored = true end
-			elseif object.Name == "AccessoryWeld" and object:IsA("Weld") and object.Part0 and object.Part1 then
+			end
+		end
+		-- body parts first, accessories afterwards, so hats and hair follow the final pose of the rig
+		if not animated and Lib.ReassembleModel then pcall(Lib.ReassembleModel, model) end
+		for _, object in ipairs(model:GetDescendants()) do
+			if object.Name == "AccessoryWeld" and object:IsA("Weld") and object.Part0 and object.Part1 then
 				object.Part1.CFrame = object.Part0.CFrame * object.C0 * object.C1:Inverse()
 			end
 		end
@@ -36258,7 +39966,90 @@ do
 		if humanoid then humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end
 	end
 
-	local function ShowPreview(data, emote)
+	function Lib.ReassembleModel(model)
+		local frames = Lib.RigFrames(model)
+		if frames then
+			local lower = model:FindFirstChild("LowerTorso")
+			local base = lower.CFrame
+			for name, rel in pairs(frames) do
+				local part = model:FindFirstChild(name)
+				if part and part ~= lower then part.CFrame = base * rel end
+			end
+			local root = model:FindFirstChild("HumanoidRootPart")
+			local a, b = root and root:FindFirstChild("RootRigAttachment"), lower:FindFirstChild("RootRigAttachment")
+			if root and a and b and a:IsA("Attachment") and b:IsA("Attachment") then
+				root.CFrame = base * b.CFrame * a.CFrame:Inverse()
+			end
+			return
+		end
+		local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+		if not root then return end
+		local joints = {}
+		for _, object in ipairs(model:GetDescendants()) do
+			if object:IsA("JointInstance") and object.Part0 and object.Part1 then
+				local list = joints[object.Part0]
+				if not list then
+					list = {}
+					joints[object.Part0] = list
+				end
+				list[#list + 1] = object
+			end
+		end
+		local seen, queue, head = { [root] = true }, { root }, 1
+		while queue[head] do
+			local part = queue[head]
+			head += 1
+			for _, joint in ipairs(joints[part] or {}) do
+				local child = joint.Part1
+				if child and not seen[child] then
+					seen[child] = true
+					child.CFrame = part.CFrame * joint.C0 * joint.C1:Inverse()
+					queue[#queue + 1] = child
+				end
+			end
+		end
+		local origin = root.Position
+		for _, object in ipairs(model:GetDescendants()) do
+			if object:IsA("BasePart") and not seen[object] and (object.Position - origin).Magnitude > 40 then
+				pcall(object.Destroy, object)
+			end
+		end
+	end
+
+	Lib.SettleModel = Settle
+	Lib.CloneCharacterModel = CloneCharacter
+	Lib.DescriptionModelOf = DescriptionModel
+
+	function Lib.DressModel(model, data)
+		local humanoid = model:FindFirstChildOfClass("Humanoid")
+		if not humanoid then return false end
+		local ids = { tonumber(data.id) }
+		if data.itemType == "Bundle" then
+			ids = API.FetchBundleItems(data.id)
+			if not ids then return false end
+		end
+		local dressed = false
+		for _, id in ipairs(ids) do
+			local template = AccessoryTemplate(id)
+			local item = template and template:Clone()
+			if item and item:IsA("Accessory") then
+				if pcall(humanoid.AddAccessory, humanoid, item) then
+					Lib.SeatAccessory(item, model)
+					dressed = true
+				else
+					item:Destroy()
+				end
+			elseif item then
+				local previous = model:FindFirstChildOfClass(item.ClassName)
+				if previous then previous:Destroy() end
+				item.Parent = model
+				dressed = true
+			end
+		end
+		return dressed
+	end
+
+	local function ShowPreview(data, emote, clothing)
 		CloseTryOn(true)
 		tryOnToken += 1
 		local token = tryOnToken
@@ -36336,7 +40127,7 @@ do
 				Size = UDim2.new(1, -20, 0, 34), Position = UDim2.new(0, 10, 1, -44), BackgroundColor3 = White, Text = "Wear", TextColor3 = Black, TextSize = 13,
 				Font = Enum.Font.GothamBold, AutoButtonColor = false, ZIndex = 62, Parent = gui, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) })
 			})
-			BindWear(wearBtn, assetId)
+			BindWear(wearBtn, assetId, data.bodyKind and Lib.WearBody or (data.itemType == "Bundle" and Lib.WearBundle or nil))
 		end
 
 		local world = Instance.new("WorldModel")
@@ -36469,8 +40260,31 @@ do
 		task.spawn(function()
 			local character = App.Player.Character or App.Player.CharacterAdded:Wait()
 			if token ~= tryOnToken then return end
-			local model = CloneCharacter(character)
-			if not emote and model and not worn[assetId] then
+			local bodyModel = data.bodyKind == "Head" or data.bodyKind == "Body"
+			local model
+			if bodyModel then
+				local description = Lib.BodyDescription(character, data)
+				model = description and Lib.ModelFromDescription(character, description)
+				if token ~= tryOnToken then
+					if model then model:Destroy() end
+					return
+				end
+				if not model then return Done("Unable to load this body") end
+			else
+				model = CloneCharacter(character)
+			end
+			if not emote and clothing and model and not worn[assetId] then
+				local dressed = Lib.DressModel(model, data)
+				if token ~= tryOnToken then
+					model:Destroy()
+					return
+				end
+				if not dressed then
+					model:Destroy()
+					model = nil
+				end
+			end
+			if not emote and not clothing and not bodyModel and model and not worn[assetId] then
 				local humanoid = model:FindFirstChildOfClass("Humanoid")
 				local template = humanoid and AccessoryTemplate(assetId)
 				if token ~= tryOnToken then
@@ -36478,6 +40292,11 @@ do
 					return
 				end
 				local accessory = template and template:Clone()
+				if accessory and data.bodyKind == "Hair" then
+					for _, existing in ipairs(model:GetChildren()) do
+						if existing:IsA("Accessory") and existing.AccessoryType == Enum.AccessoryType.Hair then existing:Destroy() end
+					end
+				end
 				if accessory and pcall(humanoid.AddAccessory, humanoid, accessory) then
 					Lib.SeatAccessory(accessory, model)
 				else
@@ -36487,7 +40306,7 @@ do
 				end
 			end
 			if not model then
-				model = DescriptionModel(character, not emote and assetId or nil)
+				model = DescriptionModel(character, (not emote and not clothing) and assetId or nil, (clothing and data.classic) and { kind = data.classic, id = assetId } or nil)
 				if token ~= tryOnToken then
 					if model then model:Destroy() end
 					return
@@ -36510,8 +40329,478 @@ do
 		ShowPreview(data, false)
 	end
 
+	function Lib.ShowClothingTryOn(data)
+		ShowPreview(data, false, true)
+	end
+
 	function Lib.ShowEmotePreview(data)
 		ShowPreview(data, true)
+	end
+
+	function Lib.BuildEmoteDetails()
+		local gold, gray, green, red = Color3.fromRGB(255, 200, 40), Color3.fromRGB(145, 145, 145), Color3.fromRGB(80, 220, 120), Color3.fromRGB(220, 50, 50)
+		local UIS, Run = Services.UserInputService, Services.Run
+		local api, state, closing, token, shimmer = {}, nil, false, 0, nil
+		local yaw, dragging, lastX, ready = 0.5, false, 0, false
+		local center, radius, height = Vector3.zero, 9, 0.5
+		local PartNames = { idle = "Idle animation", walk = "Walk animation", run = "Run animation", jump = "Jump animation", fall = "Fall animation", climb = "Climb animation", swim = "Swim animation" }
+
+		local backdrop = Lib.Create("TextButton", {
+			Name = "EmoteDetailsBackdrop", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1,
+			Text = "", AutoButtonColor = false, Visible = false, ZIndex = 30, Parent = UI.Main
+		})
+		local window = Lib.Create("Frame", {
+			Size = UDim2.fromScale(0.9, 0.92), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundColor3 = Color3.fromRGB(16, 16, 16), ClipsDescendants = true, Active = true, ZIndex = 31, Parent = backdrop,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 12) }),
+			Lib.Create("UIStroke", { Color = Color3.fromRGB(60, 60, 60), Thickness = 1, Transparency = 0.5 }),
+			Lib.Create("UISizeConstraint", { MaxSize = Vector2.new(460, 580) })
+		})
+		Lib.RegisterThemeElement(window, "BackgroundColor3", 0.7)
+		local windowScale = Lib.Create("UIScale", { Parent = window })
+
+		local body = Lib.Create("ScrollingFrame", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100),
+			CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 32, Parent = window,
+			Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 10), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 14) }),
+			Lib.Create("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+
+		local viewport = Lib.Create("ViewportFrame", {
+			Size = UDim2.new(1, 0, 0, 270), BackgroundColor3 = Color3.fromRGB(24, 24, 24), Active = true, LayoutOrder = 1,
+			Ambient = Color3.fromRGB(170, 170, 170), LightColor = Color3.fromRGB(255, 255, 255), LightDirection = Vector3.new(-1, -1, -1), ZIndex = 33, Parent = body,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 10) })
+		})
+		Lib.RegisterThemeElement(viewport, "BackgroundColor3", 0.7)
+		local world = Instance.new("WorldModel")
+		world.Parent = viewport
+		local camera = Instance.new("Camera")
+		camera.FieldOfView = 40
+		camera.Parent = viewport
+		viewport.CurrentCamera = camera
+
+		local status = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, -24, 0, 42), Position = UDim2.new(0, 12, 0.5, -21), BackgroundTransparency = 1, Text = "", TextColor3 = Color3.fromRGB(160, 160, 160),
+			TextSize = 12, Font = Enum.Font.GothamMedium, TextWrapped = true, ZIndex = 36, Parent = viewport
+		})
+		Lib.RegisterThemeText(status, "Secondary")
+		local hint = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 16), Position = UDim2.new(0, 0, 1, -22), BackgroundTransparency = 1, Text = "Drag to rotate", TextColor3 = Color3.fromRGB(130, 130, 130),
+			TextSize = 11, Font = Enum.Font.GothamMedium, Visible = false, ZIndex = 36, Parent = viewport
+		})
+		Lib.RegisterThemeText(hint, "Secondary")
+
+		local close = Lib.Create("TextButton", {
+			Size = UDim2.fromOffset(30, 30), Position = UDim2.new(1, -40, 0, 10), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.4,
+			Text = "\u{00D7}", TextColor3 = Color3.new(1, 1, 1), TextSize = 20, Font = Enum.Font.GothamBold, AutoButtonColor = false, ZIndex = 36, Parent = viewport,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+
+		local side = Lib.Create("Frame", {
+			Size = UDim2.fromOffset(112, 102), Position = UDim2.new(1, -10, 0, 50), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1, ZIndex = 35, Parent = viewport,
+			Lib.Create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+
+		local function Pill(order, text, build)
+			local button = Lib.Create("TextButton", {
+				Size = UDim2.fromOffset(112, 30), LayoutOrder = order, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35,
+				Text = "", AutoButtonColor = false, ZIndex = 36, Parent = side,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 15) })
+			})
+			local label = Lib.Create("TextLabel", {
+				Size = UDim2.new(1, -34, 1, 0), Position = UDim2.fromOffset(30, 0), BackgroundTransparency = 1, Text = text, TextColor3 = Color3.new(1, 1, 1),
+				TextSize = 12, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 37, Parent = button
+			})
+			local tint = build(button)
+			button.MouseEnter:Connect(function() Lib.Tween(button, 0.15, Quad, Out, { BackgroundTransparency = 0.15 }) end)
+			button.MouseLeave:Connect(function() Lib.Tween(button, 0.15, Quad, Out, { BackgroundTransparency = 0.35 }) end)
+			return button, function(on)
+				local color = on and gold or Color3.new(1, 1, 1)
+				label.TextColor3 = color
+				for _, item in ipairs(tint) do item[1][item[2]] = color end
+			end
+		end
+
+		local wheelBtn, paintWheel = Pill(1, "Wheel", function(button)
+			local box = Lib.Create("Frame", { Size = UDim2.fromOffset(14, 14), Position = UDim2.fromOffset(9, 8), BackgroundTransparency = 1, Parent = button })
+			local stroke = Lib.Create("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1.3 })
+			Lib.Create("Frame", {
+				Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = box,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }), stroke
+			})
+			local dot = Lib.Create("Frame", {
+				Size = UDim2.fromOffset(4, 4), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = box,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+			return { { stroke, "Color" }, { dot, "BackgroundColor3" } }
+		end)
+		local folderBtn, paintFolder = Pill(2, "Collections", function(button)
+			local tint = {}
+			for _, descendant in ipairs(Lib.MiniIcon("folder", button, UDim2.fromOffset(9, 8), Color3.new(1, 1, 1)):GetDescendants()) do
+				if descendant:IsA("UIStroke") then tint[#tint + 1] = { descendant, "Color" } end
+			end
+			return tint
+		end)
+		local starBtn, paintStar = Pill(3, "Favorite", function(button)
+			local glyph = Lib.Create("TextLabel", {
+				Size = UDim2.fromOffset(18, 30), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = "\u{2605}", TextColor3 = Color3.new(1, 1, 1),
+				TextSize = 15, Font = Enum.Font.GothamBold, ZIndex = 37, Parent = button
+			})
+			return { { glyph, "TextColor3" } }
+		end)
+
+		local info = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, LayoutOrder = 2, ZIndex = 33, Parent = body,
+			Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) })
+		})
+		local title = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, TextColor3 = Color3.fromRGB(245, 245, 245), TextSize = 17, Font = Enum.Font.GothamBold,
+			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 34, Parent = info
+		})
+		Lib.RegisterThemeText(title, "Primary")
+		local meta = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, 26), BackgroundTransparency = 1, ZIndex = 34, Parent = info,
+			Lib.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+		local function MetaLabel(order, text)
+			return Lib.Create("TextLabel", {
+				Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = order, BackgroundTransparency = 1, Text = text, TextColor3 = gray,
+				TextSize = 12, Font = Enum.Font.GothamMedium, ZIndex = 35, Parent = meta
+			})
+		end
+		local kindLabel = MetaLabel(1, "")
+		Lib.RegisterThemeText(kindLabel, "Secondary")
+		local dotLabel = MetaLabel(2, "\u{2022}")
+		Lib.RegisterThemeText(dotLabel, "Secondary")
+		local priceLabel = MetaLabel(3, "")
+
+		local actions = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, LayoutOrder = 3, ZIndex = 33, Parent = body,
+			Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) })
+		})
+		local playBtn = Lib.Create("TextButton", {
+			Size = UDim2.fromScale(1, 1), BackgroundColor3 = White, Text = "Play", TextColor3 = Black, TextSize = 13, Font = Enum.Font.GothamBold,
+			AutoButtonColor = false, ZIndex = 34, Parent = actions,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 10) })
+		})
+		Hover(playBtn)
+
+		local parts = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 4, Visible = false, ZIndex = 33, Parent = body,
+			Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }),
+			Lib.Create("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+		local partsHead = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, LayoutOrder = 1, ZIndex = 34, Parent = parts })
+		local partsTitle = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1, Text = "Animations", TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 13, Font = Enum.Font.GothamBold,
+			TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 35, Parent = partsHead
+		})
+		Lib.RegisterThemeText(partsTitle, "Primary")
+		local partsHint = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, 18), BackgroundTransparency = 1, Text = "Tap a row to preview it, wear any animation separately",
+			TextColor3 = gray, TextSize = 11, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 35, Parent = partsHead
+		})
+		Lib.RegisterThemeText(partsHint, "Secondary")
+		local partsList = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 2, ZIndex = 34, Parent = parts,
+			Lib.Create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+		local partsStatus = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 28), LayoutOrder = 0, BackgroundTransparency = 1, Text = "Loading animations...", TextColor3 = gray, TextSize = 12,
+			Font = Enum.Font.GothamMedium, ZIndex = 35, Parent = partsList
+		})
+		Lib.RegisterThemeText(partsStatus, "Secondary")
+
+		local function PaintWear(button, on)
+			button.Text = on and "Take off" or "Wear"
+			button.BackgroundColor3 = on and red or White
+			button.TextColor3 = on and White or Black
+		end
+
+		local function PaintAll()
+			local S = state
+			if not S then return end
+			paintStar(Lib.EmoteStores.Saved.Has(S.key))
+			paintFolder(Lib.EmoteCollections ~= nil and Lib.EmoteCollections.Has(S.key))
+			paintWheel(Lib.WheelHas ~= nil and Lib.WheelHas(S.data.id))
+		end
+
+		local function SyncAll()
+			local S = state
+			if not S then return end
+			for key, item in pairs(S.rows) do PaintWear(item.wear, Lib.PackPartWorn(key, S.data.id)) end
+			Lib.SyncPlayButton(playBtn, S.data.id)
+		end
+		Lib.C(Lib.PackEvent.Event, SyncAll)
+
+		local function ClearRows()
+			for _, child in ipairs(partsList:GetChildren()) do
+				if child:IsA("GuiButton") then child:Destroy() end
+			end
+		end
+
+		local function Done(message)
+			if shimmer then
+				local gradient = shimmer:FindFirstChildOfClass("UIGradient")
+				if gradient then gradient:Destroy() end
+				shimmer:Destroy()
+				shimmer = nil
+			end
+			status.Text = message or ""
+		end
+
+		local function PlayOnModel(S, id)
+			local previous = S.track
+			if previous then
+				S.track = nil
+				pcall(previous.Stop, previous, 0.1)
+				pcall(previous.Destroy, previous)
+			end
+			local animation = Lib.Create("Animation", { AnimationId = "rbxassetid://" .. tostring(id) })
+			local ok, loaded = pcall(S.animator.LoadAnimation, S.animator, animation)
+			if not ok or not loaded then
+				status.Text = "Could not load this animation"
+				return false
+			end
+			status.Text = ""
+			loaded.Priority = Enum.AnimationPriority.Action
+			loaded.Looped = true
+			loaded:Play()
+			S.track = loaded
+			return true
+		end
+
+		local function Choose(S, key)
+			if S.active == key or not PlayOnModel(S, S.map[key]) then return end
+			S.active = key
+			for name, item in pairs(S.rows) do
+				local on = name == key
+				Lib.Tween(item.stroke, 0.18, Quad, Out, { Color = on and Color3.new(1, 1, 1) or Color3.fromRGB(60, 60, 60), Transparency = on and 0.2 or 0.6 })
+			end
+		end
+
+		local function BuildRows(S)
+			local order = 0
+			for _, key in ipairs(PackOrder) do
+				local id = S.map[key]
+				if id then
+					order += 1
+					local stroke = Lib.Create("UIStroke", { Color = Color3.fromRGB(60, 60, 60), Thickness = 1, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+					local row = Lib.Create("TextButton", {
+						Size = UDim2.new(1, 0, 0, 40), LayoutOrder = order, BackgroundColor3 = Color3.fromRGB(24, 24, 24), Text = "", AutoButtonColor = false, ZIndex = 35, Parent = partsList,
+						Lib.Create("UICorner", { CornerRadius = UDim.new(0, 10) }), stroke
+					})
+					Lib.RegisterThemeElement(row, "BackgroundColor3", 0.7, true)
+					local name = Lib.Create("TextLabel", {
+						Size = UDim2.new(1, -112, 1, 0), Position = UDim2.fromOffset(14, 0), BackgroundTransparency = 1, Text = PartNames[key], TextColor3 = Color3.fromRGB(235, 235, 235),
+						TextSize = 13, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 36, Parent = row
+					})
+					Lib.RegisterThemeText(name, "Primary")
+					local wear = Lib.Create("TextButton", {
+						Size = UDim2.fromOffset(84, 28), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), BackgroundColor3 = White, Text = "Wear",
+						TextColor3 = Black, TextSize = 12, Font = Enum.Font.GothamBold, AutoButtonColor = false, ZIndex = 37, Parent = row,
+						Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) })
+					})
+					Hover(wear)
+					S.rows[key] = { stroke = stroke, wear = wear }
+					row.MouseButton1Click:Connect(function()
+						Lib.PlayClick()
+						Choose(S, key)
+					end)
+					wear.MouseButton1Click:Connect(function()
+						Lib.PlayClick()
+						if Lib.PackPartWorn(key, S.data.id) then
+							Lib.RemovePackPart(key)
+						elseif not Lib.ApplyPackPart(key, id, S.data.id) then
+							Lib.Notify({ Title = "Animation Pack", Text = "Could not apply this animation" })
+						end
+					end)
+				end
+			end
+			SyncAll()
+		end
+
+		local function TryPlay(S, mine)
+			if token ~= mine or S.played or not S.animator or not S.map then return end
+			S.played = true
+			if not S.pack then
+				PlayOnModel(S, S.map.idle)
+				return
+			end
+			for _, key in ipairs(PackOrder) do
+				if S.map[key] then
+					Choose(S, key)
+					return
+				end
+			end
+		end
+
+		viewport.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging, lastX = true, input.Position.X
+			end
+		end)
+		Lib.C(UIS.InputChanged, function(input)
+			if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+				yaw -= (input.Position.X - lastX) * 0.012
+				lastX = input.Position.X
+			end
+		end)
+		Lib.C(UIS.InputEnded, function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end
+		end)
+		Lib.C(Run.RenderStepped, function(dt)
+			if not ready or not backdrop.Visible or State.Minimized or not UI.Main.Visible then return end
+			if not dragging then yaw += dt * 0.5 end
+			camera.CFrame = CFrame.lookAt(center + Vector3.new(math.sin(yaw) * radius, height, math.cos(yaw) * radius), center)
+		end)
+
+		playBtn.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			local S = state
+			if not S then return end
+			if tostring(State.CurrentPlayingAssetId) ~= tostring(S.data.id) then Lib.EmoteStores.Recent.Add(S.key, S.data) end
+			Lib.PlayEmote(S.data.id, S.data.itemType, playBtn)
+		end)
+
+		starBtn.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			local S = state
+			if not S then return end
+			local on = Lib.EmoteStores.Saved.Toggle(S.key, S.data)
+			paintStar(on)
+			if S.star and S.star.Parent then S.star.TextColor3 = on and gold or Color3.new(1, 1, 1) end
+			if S.onChange then task.defer(S.onChange) end
+		end)
+
+		folderBtn.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			local S = state
+			if S and Lib.EmoteCollections then Lib.EmoteCollections.Pick(S.key, S.data, S.data.name, PaintAll) end
+		end)
+
+		wheelBtn.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			local S = state
+			if not S or not Lib.WheelToggle then return end
+			local added = Lib.WheelToggle(S.data)
+			if added == nil then
+				Lib.Notify({ Title = "Emote Wheel", Text = "Emote Wheel is full" })
+			else
+				Lib.Notify({ Title = "Emote Wheel", Text = added and "Added to Emote Wheel" or "Removed from Emote Wheel" })
+			end
+			paintWheel(Lib.WheelHas(S.data.id))
+		end)
+
+		function api.Show(data, key, onChange, cardStar)
+			if backdrop.Visible or closing then return end
+			token += 1
+			local mine = token
+			local pack = data.itemType == "Bundle"
+			local S = { data = data, key = key, onChange = onChange, star = cardStar, pack = pack, rows = {} }
+			state = S
+			title.Text = tostring(data.name or "Unknown Emote")
+			kindLabel.Text = pack and "Animation Pack" or "Emote"
+			local price = tostring(data.price or "")
+			priceLabel.Text = price
+			priceLabel.TextColor3 = price == "Free" and green or gray
+			priceLabel.Visible = price ~= ""
+			dotLabel.Visible = price ~= ""
+			PaintAll()
+			ClearRows()
+			parts.Visible = pack
+			partsStatus.Text = "Loading animations..."
+			partsStatus.Visible = true
+			playBtn.Text = "Play"
+			Lib.SyncPlayButton(playBtn, data.id)
+			if State.CurrentPlayingAssetId ~= nil and tostring(State.CurrentPlayingAssetId) == tostring(data.id) then State.CurrentEmoteButton = playBtn end
+			body.CanvasPosition = Vector2.zero
+			world:ClearAllChildren()
+			ready, dragging = false, false
+			hint.Visible = false
+			status.Text = ""
+			if shimmer then shimmer:Destroy() end
+			shimmer = Lib.Skeleton.Block(viewport, UDim2.fromScale(1, 1), UDim2.new(), 8)
+			shimmer.ZIndex = 34
+			windowScale.Scale = 0.94
+			Lib.GlassOpen(backdrop)
+			Lib.Tween(windowScale, 0.25, Quint, Out, { Scale = 1 })
+
+			task.spawn(function()
+				local character = App.Player.Character or App.Player.CharacterAdded:Wait()
+				if token ~= mine then return end
+				local model = CloneCharacter(character) or DescriptionModel(character)
+				if token ~= mine then
+					if model then model:Destroy() end
+					return
+				end
+				if not model then return Done("Unable to load the avatar") end
+				model.Parent = world
+				Settle(model, true)
+				model:PivotTo(CFrame.new())
+				local box, size = model:GetBoundingBox()
+				center, radius, height = box.Position, math.max(7, size.Y * 2.1), size.Y * 0.1
+				ready = true
+				hint.Visible = true
+				Done(S.map == false and "Could not load this animation" or (S.map == nil and "Loading animation..." or ""))
+				local humanoid = model:FindFirstChildOfClass("Humanoid")
+				if not humanoid then return Done("This avatar cannot play animations") end
+				S.animator = humanoid:FindFirstChildOfClass("Animator") or Lib.Create("Animator", { Parent = humanoid })
+				TryPlay(S, mine)
+			end)
+
+			task.spawn(function()
+				local map
+				if pack then
+					map = API.FetchBundleAnimationPack(data.id)
+					if not map then
+						local single = API.ResolveAnimationId(data.id, "Bundle")
+						map = single and { idle = single } or nil
+					end
+				else
+					local id = API.ResolveAnimationId(data.id, data.itemType)
+					map = id and id ~= "" and { idle = id } or nil
+				end
+				if token ~= mine then return end
+				S.map = map or false
+				if not map then
+					partsStatus.Text = "Could not load this animation"
+					if ready then status.Text = "Could not load this animation" end
+					return
+				end
+				partsStatus.Visible = false
+				if pack then BuildRows(S) end
+				TryPlay(S, mine)
+			end)
+		end
+
+		function api.Close()
+			if not backdrop.Visible or closing then return end
+			closing = true
+			token += 1
+			state = nil
+			ready, dragging = false, false
+			Lib.GlassClose(backdrop, function()
+				backdrop.Visible = false
+				closing = false
+				world:ClearAllChildren()
+				ClearRows()
+			end)
+		end
+
+		close.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			api.Close()
+		end)
+		backdrop.MouseButton1Click:Connect(api.Close)
+
+		Lib.EmoteDetails = api
+		return api
+	end
+
+	function Lib.OpenEmoteDetails(data, key, onChange, cardStar)
+		local modal = Lib.EmoteDetails or Lib.BuildEmoteDetails()
+		modal.Show(data, key, onChange, cardStar)
 	end
 
 	local AccessoryScroll = Lib.Create("ScrollingFrame", { Size = UDim2.new(1, 0, 1, -40), BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100), BorderSizePixel = 0, Parent = View_Accessories })
@@ -36581,7 +40870,7 @@ do
 		Hover(tryBtn)
 		BindWear(wearBtn, assetId)
 	end
-	Lib.AccessoryCollections = Lib.BuildCollections(MakeEmotesTab("Accessory Folders", 250), "SeptusHub_AccessoryCollections.json", UDim2.fromOffset(185, 230), UDim2.fromOffset(12, 12), 8, CreateAccessoryCard)
+	Lib.AccessoryCollections = Lib.BuildCollections(MakeEmotesTab("Accessory Folders", 265), "SeptusHub_AccessoryCollections.json", UDim2.fromOffset(185, 230), UDim2.fromOffset(12, 12), 8, CreateAccessoryCard)
 	function Lib.LoadAccessoriesPage(page)
 		if State.AccessoriesLoading then return end
 		State.AccessoriesLoading = true
@@ -36661,10 +40950,417 @@ do
 		if State.AccessoriesPage < State.AccessoriesTotalPages and not State.AccessoriesLoading then Lib.LoadAccessoriesPage(State.AccessoriesPage + 1) end
 	end)
 
+	xpcall(function()
+		local View = MakeEmotesTab("Clothing", 80)
+		local Modal = Lib.BuildFilterModal("Clothing Filters", "Pick a category, sorting, price range and creator")
+		EmFilter.ClothingModal = Modal
+		Lib.MakeFilterChips(Modal.Content, "Category", API.ClothingList, function(option)
+			return State.ClothingCategory == option
+		end, function(option)
+			State.ClothingCategory = option
+			EmFilter.Changed()
+		end, 1, 110)
+		Lib.MakeFilterChips(Modal.Content, "Sort clothing by", { "Most Popular", "Most Favorited", "Best Selling", "Newest", "Price: Low to High", "Price: High to Low" }, function(option)
+			return State.ClothingSortLabel == option
+		end, function(option)
+			State.ClothingSortLabel = option
+			EmFilter.Changed()
+		end, 2, 172)
+
+		local priceRow = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 62), BackgroundTransparency = 1, LayoutOrder = 3, Parent = Modal.Content })
+		local priceTitle = Lib.Create("TextLabel", { Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "Price range (Robux)", TextColor3 = Color3.fromRGB(200, 200, 200), TextSize = 12, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = priceRow })
+		Lib.RegisterThemeText(priceTitle, "Primary")
+		local function PriceCommit(key)
+			return function(value)
+				local number = tonumber(value)
+				State[key] = number and tostring(math.max(0, math.floor(number))) or ""
+				EmFilter.Changed()
+			end
+		end
+		MakeAccessoryInput(priceRow, "Min", UDim2.fromOffset(0, 24), State.ClothingMinPrice, PriceCommit("ClothingMinPrice"))
+		MakeAccessoryInput(priceRow, "Max", UDim2.new(0.52, 0, 0, 24), State.ClothingMaxPrice, PriceCommit("ClothingMaxPrice"))
+
+		local creatorRow = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 62), BackgroundTransparency = 1, LayoutOrder = 4, Parent = Modal.Content })
+		local creatorTitle = Lib.Create("TextLabel", { Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "Creator username", TextColor3 = Color3.fromRGB(200, 200, 200), TextSize = 12, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = creatorRow })
+		Lib.RegisterThemeText(creatorTitle, "Primary")
+		local creatorBox = Lib.Create("TextBox", { Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 24), BackgroundColor3 = Color3.fromRGB(22, 22, 22), Text = State.ClothingCreator,
+			PlaceholderText = "Enter creator username", PlaceholderColor3 = Color3.fromRGB(120, 120, 120), TextColor3 = Color3.fromRGB(235, 235, 235), TextSize = 12,
+			Font = Enum.Font.GothamMedium, ClearTextOnFocus = false, Parent = creatorRow, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 7) }),
+			Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 8) }) })
+		Lib.RegisterThemeElement(creatorBox, "BackgroundColor3", 0.7)
+		Lib.RegisterThemeText(creatorBox, "Primary")
+		creatorBox.FocusLost:Connect(function()
+			State.ClothingCreator = creatorBox.Text:match("^%s*(.-)%s*$")
+			EmFilter.Changed()
+		end)
+
+		local Scroll = Lib.Create("ScrollingFrame", { Size = UDim2.new(1, 0, 1, -40), BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100), BorderSizePixel = 0, Parent = View })
+		Lib.Create("UIGridLayout", { CellSize = UDim2.fromOffset(185, 230), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = Scroll })
+		Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 15), Parent = Scroll })
+		Lib.BindCanvas(Scroll, 20)
+
+		Lib.ClothingSearch = Lib.BuildBrowseSearch(View, Scroll, 40, "Search clothing...", function(query)
+			if State.EmotesQuery == query then return end
+			State.EmotesQuery = query
+			ClearEmotesDataCache()
+		end)
+
+		local Pagination = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 1, -30), BackgroundTransparency = 1, Parent = View })
+		local Prev = Lib.Create("TextButton", { Size = UDim2.fromOffset(30, 30), Position = UDim2.new(0.5, -70, 0, 0), BackgroundColor3 = Color3.fromRGB(15, 15, 15), Text = "‹", TextColor3 = Color3.fromRGB(200, 200, 200), TextSize = 16, Font = Enum.Font.GothamMedium, Parent = Pagination, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }) })
+		Lib.RegisterThemeElement(Prev, "BackgroundColor3", 0.5)
+		local PageLabel = Lib.Create("TextLabel", { Size = UDim2.fromOffset(80, 30), Position = UDim2.new(0.5, -40, 0, 0), BackgroundTransparency = 1, Text = "Page 1 / 1", TextColor3 = Color3.fromRGB(200, 200, 200), TextSize = 12, Font = Enum.Font.GothamMedium, Parent = Pagination })
+		Lib.RegisterThemeText(PageLabel, "Secondary")
+		local Next = Lib.Create("TextButton", { Size = UDim2.fromOffset(30, 30), Position = UDim2.new(0.5, 40, 0, 0), BackgroundColor3 = Color3.fromRGB(15, 15, 15), Text = "›", TextColor3 = Color3.fromRGB(200, 200, 200), TextSize = 16, Font = Enum.Font.GothamMedium, Parent = Pagination, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }) })
+		Lib.RegisterThemeElement(Next, "BackgroundColor3", 0.5)
+		local CategoryLabel = Lib.Create("TextLabel", { Size = UDim2.new(0.5, -90, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = "", TextColor3 = Color3.fromRGB(150, 150, 150), TextSize = 11, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = Pagination })
+		Lib.RegisterThemeText(CategoryLabel, "Secondary")
+
+		local LoadingLabel = Lib.Create("TextLabel", { Size = UDim2.new(1, 0, 1, -40), BackgroundTransparency = 1, Text = "Loading clothing...", TextColor3 = Color3.fromRGB(150, 150, 150), TextSize = 15, Font = Enum.Font.GothamMedium, Visible = false, Parent = View })
+		Lib.RegisterThemeText(LoadingLabel, "Secondary")
+		Lib.Skeleton.Watch(LoadingLabel, { ["Loading clothing..."] = true }, function()
+			return Lib.Skeleton.Grid(Scroll, Vector2.new(185, 230), 12)
+		end)
+		local ErrorLabel = Lib.Create("TextLabel", { Size = UDim2.new(1, -40, 0, 120), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 20, 0.5, 0), BackgroundTransparency = 1, Text = "Failed to load clothing", TextColor3 = Color3.fromRGB(255, 80, 80), TextSize = 13, Font = Enum.Font.GothamMedium, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Bottom, Visible = false, Parent = View })
+		local RetryBtn = Lib.Create("TextButton", { Size = UDim2.fromOffset(100, 34), Position = UDim2.new(0.5, -50, 0.5, 10), BackgroundColor3 = White, Text = "Retry", TextColor3 = Black, TextSize = 13, Font = Enum.Font.GothamBold, Visible = false, Parent = View, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }) })
+		RetryBtn.MouseEnter:Connect(function() Lib.Tween(RetryBtn, 0.15, Quad, Out, { BackgroundColor3 = Color3.fromRGB(210, 210, 210) }) end)
+		RetryBtn.MouseLeave:Connect(function() Lib.Tween(RetryBtn, 0.15, Quad, Out, { BackgroundColor3 = White }) end)
+
+		local function CreateCard(data, order, parent, onChange)
+			local assetId = tonumber(data.id)
+			local bundle = data.itemType == "Bundle"
+			local card = Lib.Create("Frame", { Size = UDim2.fromOffset(185, 230), BackgroundColor3 = Color3.fromRGB(15, 15, 15), LayoutOrder = order, Parent = parent or Scroll, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) }) })
+			Lib.RegisterThemeElement(card, "BackgroundColor3", 0.5)
+			local image = Lib.Create("ImageLabel", { Size = UDim2.new(1, -16, 0, 110), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = Color3.fromRGB(22, 22, 22),
+				Image = "rbxthumb://type=" .. (bundle and "BundleThumbnail" or "Asset") .. "&id=" .. tostring(data.thumbnailId or data.id) .. "&w=420&h=420", ScaleType = Enum.ScaleType.Fit, Parent = card, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }) })
+			Lib.RegisterThemeElement(image, "BackgroundColor3", 0.7)
+			local key = tostring(data.id)
+			local slim = { id = data.id, itemType = data.itemType or "Asset", name = data.name, price = data.price, thumbnailId = data.thumbnailId or data.id, creator = data.creator, classic = data.classic or (parent == nil and Lib.ClassicKinds[State.ClothingCategory] or nil) }
+			Lib.MakeStar(card, UDim2.new(1, -36, 0, 14), Lib.ClothingStores.Saved.Has(key), function()
+				local on = Lib.ClothingStores.Saved.Toggle(key, slim)
+				if onChange then task.defer(onChange) end
+				return on
+			end)
+			Lib.MakeFolderButton(card, UDim2.new(1, -64, 0, 14), "ClothingCollections", key, slim, data.name)
+			local name = Lib.Create("TextLabel", { Size = UDim2.new(1, -16, 0, 18), Position = UDim2.fromOffset(8, 124), BackgroundTransparency = 1, Text = data.name, TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 13, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = card })
+			Lib.RegisterThemeText(name, "Primary")
+			local creator = Lib.Create("TextLabel", { Size = UDim2.new(1, -16, 0, 15), Position = UDim2.fromOffset(8, 143), BackgroundTransparency = 1, Text = "by " .. tostring(data.creator or "Unknown creator"), TextColor3 = Color3.fromRGB(150, 150, 150), TextSize = 10, Font = Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = card })
+			Lib.RegisterThemeText(creator, "Secondary")
+			local isFree = data.price == "Free"
+			local price = Lib.Create("TextLabel", { Size = UDim2.new(1, -16, 0, 16), Position = UDim2.fromOffset(8, 162), BackgroundTransparency = 1, Text = data.price, TextColor3 = isFree and Color3.fromRGB(80, 220, 120) or Color3.fromRGB(160, 160, 160), TextSize = 12, Font = Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
+			if not isFree then Lib.RegisterThemeText(price, "Secondary") end
+			local tryBtn = Lib.Create("TextButton", {
+				Size = UDim2.new(0.5, -11, 0, 30), Position = UDim2.fromOffset(8, 192), BackgroundColor3 = Color3.fromRGB(45, 45, 45), Text = "Try on", TextColor3 = White, TextSize = 12, Font = Enum.Font.GothamBold, AutoButtonColor = false, Parent = card,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
+				Lib.Create("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = Color3.fromRGB(80, 80, 80), Transparency = 0.4 })
+			})
+			local wearBtn = Lib.Create("TextButton", {
+				Size = UDim2.new(0.5, -11, 0, 30), Position = UDim2.new(0.5, 3, 0, 192), BackgroundColor3 = White, Text = "Wear", TextColor3 = Black, TextSize = 12, Font = Enum.Font.GothamBold, AutoButtonColor = false, Parent = card,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+			})
+			tryBtn.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				Lib.ShowClothingTryOn(slim)
+			end)
+			Hover(tryBtn)
+			BindWear(wearBtn, assetId, bundle and Lib.WearBundle or nil)
+		end
+		Lib.CreateClothingCard = CreateCard
+		Lib.ClothingCollections = Lib.BuildCollections(MakeEmotesTab("Clothing Folders", 302), "SeptusHub_ClothingCollections.json", UDim2.fromOffset(185, 230), UDim2.fromOffset(12, 12), 8, CreateCard)
+
+		local requested = 1
+		function Lib.LoadClothingPage(page)
+			if State.ClothingLoading then return end
+			State.ClothingLoading = true
+			requested = page
+			local gen = State.ClothingGen
+			for _, child in ipairs(Scroll:GetChildren()) do
+				if child:IsA("Frame") then child:Destroy() end
+			end
+			LoadingLabel.Text = "Loading clothing..."
+			LoadingLabel.Visible = true
+			ErrorLabel.Visible = false
+			RetryBtn.Visible = false
+			Pagination.Visible = false
+			Scroll.Visible = false
+
+			task.spawn(function()
+				local result = State.ClothingCache[page]
+				if not result then
+					local ok, fetched = Lib.Timed(function() return API.FetchClothing(page, State.ClothingSortLabel) end, 90)
+					result = ok and fetched or { success = false, error = "script error: " .. tostring(fetched) }
+					if result.success and gen == State.ClothingGen then State.ClothingCache[page] = result end
+				end
+				State.ClothingLoading = false
+				if gen ~= State.ClothingGen then
+					if State.CurrentEmotesTab == "Clothing" then task.defer(Lib.LoadClothingPage, State.ClothingPage) end
+					return
+				end
+				if State.CurrentEmotesTab ~= "Clothing" then return end
+
+				if result.success and result.data and #result.data > 0 then
+					State.ClothingPage = page
+					State.ClothingTotalPages = result.totalPages or page
+					PageLabel.Text = "Page " .. tostring(page) .. " / " .. tostring(State.ClothingTotalPages)
+					CategoryLabel.Text = State.ClothingCategory .. "  \u{2022}  " .. State.ClothingSortLabel
+					for index, data in ipairs(result.data) do CreateCard(data, index) end
+					Scroll.CanvasPosition = Vector2.zero
+					if page == 1 then
+						local query = State.EmotesQuery:lower()
+						local suggestions
+						if query ~= "" then
+							suggestions = {}
+							for _, item in ipairs(result.data) do
+								local lowered = item.name:lower()
+								if lowered:sub(1, #query) == query or lowered:find(" " .. query, 1, true) then
+									suggestions[#suggestions + 1] = { Name = item.name, Sub = item.price, Image = "rbxthumb://type=" .. (item.itemType == "Bundle" and "BundleThumbnail" or "Asset") .. "&id=" .. tostring(item.thumbnailId or item.id) .. "&w=150&h=150" }
+									if #suggestions == 10 then break end
+								end
+							end
+						end
+						Lib.ClothingSearch.SetSuggestions(suggestions)
+					end
+					LoadingLabel.Visible = false
+					Scroll.Visible = true
+					Pagination.Visible = true
+				elseif result.empty then
+					Lib.ClothingSearch.SetSuggestions(nil)
+					CategoryLabel.Text = State.ClothingCategory .. "  \u{2022}  " .. State.ClothingSortLabel
+					Pagination.Visible = false
+					LoadingLabel.Text = "Nothing found"
+				else
+					LoadingLabel.Visible = false
+					local reason = result.error
+					ErrorLabel.Text = "Failed to load clothing" .. ((reason and reason ~= "") and ("\n" .. reason:sub(1, 420)) or "\nNo items returned")
+					ErrorLabel.Visible = true
+					RetryBtn.Visible = true
+				end
+			end)
+		end
+
+		RetryBtn.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			Lib.LoadClothingPage(requested)
+		end)
+		Prev.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			if State.ClothingPage > 1 and not State.ClothingLoading then Lib.LoadClothingPage(State.ClothingPage - 1) end
+		end)
+		Next.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			if State.ClothingPage < State.ClothingTotalPages and not State.ClothingLoading then Lib.LoadClothingPage(State.ClothingPage + 1) end
+		end)
+	end, warn)
+
+	xpcall(function()
+		local View = MakeEmotesTab("Body", 117)
+		local Modal = Lib.BuildFilterModal("Body Filters", "Pick a type, sorting, price range and creator")
+		EmFilter.BodyModal = Modal
+		Lib.MakeFilterChips(Modal.Content, "Type", API.BodyList, function(option)
+			return State.BodyType == option
+		end, function(option)
+			State.BodyType = option
+			EmFilter.Changed()
+		end, 1, 110)
+		Lib.MakeFilterChips(Modal.Content, "Sort body by", { "Most Popular", "Most Favorited", "Best Selling", "Newest", "Price: Low to High", "Price: High to Low" }, function(option)
+			return State.BodySortLabel == option
+		end, function(option)
+			State.BodySortLabel = option
+			EmFilter.Changed()
+		end, 2, 172)
+
+		local priceRow = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 62), BackgroundTransparency = 1, LayoutOrder = 3, Parent = Modal.Content })
+		local priceTitle = Lib.Create("TextLabel", { Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "Price range (Robux)", TextColor3 = Color3.fromRGB(200, 200, 200), TextSize = 12, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = priceRow })
+		Lib.RegisterThemeText(priceTitle, "Primary")
+		local function PriceCommit(key)
+			return function(value)
+				local number = tonumber(value)
+				State[key] = number and tostring(math.max(0, math.floor(number))) or ""
+				EmFilter.Changed()
+			end
+		end
+		MakeAccessoryInput(priceRow, "Min", UDim2.fromOffset(0, 24), State.BodyMinPrice, PriceCommit("BodyMinPrice"))
+		MakeAccessoryInput(priceRow, "Max", UDim2.new(0.52, 0, 0, 24), State.BodyMaxPrice, PriceCommit("BodyMaxPrice"))
+
+		local creatorRow = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 62), BackgroundTransparency = 1, LayoutOrder = 4, Parent = Modal.Content })
+		local creatorTitle = Lib.Create("TextLabel", { Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "Creator username", TextColor3 = Color3.fromRGB(200, 200, 200), TextSize = 12, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = creatorRow })
+		Lib.RegisterThemeText(creatorTitle, "Primary")
+		local creatorBox = Lib.Create("TextBox", { Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 24), BackgroundColor3 = Color3.fromRGB(22, 22, 22), Text = State.BodyCreator,
+			PlaceholderText = "Enter creator username", PlaceholderColor3 = Color3.fromRGB(120, 120, 120), TextColor3 = Color3.fromRGB(235, 235, 235), TextSize = 12,
+			Font = Enum.Font.GothamMedium, ClearTextOnFocus = false, Parent = creatorRow, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 7) }),
+			Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 8) }) })
+		Lib.RegisterThemeElement(creatorBox, "BackgroundColor3", 0.7)
+		Lib.RegisterThemeText(creatorBox, "Primary")
+		creatorBox.FocusLost:Connect(function()
+			State.BodyCreator = creatorBox.Text:match("^%s*(.-)%s*$")
+			EmFilter.Changed()
+		end)
+
+		local Scroll = Lib.Create("ScrollingFrame", { Size = UDim2.new(1, 0, 1, -40), BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100), BorderSizePixel = 0, Parent = View })
+		Lib.Create("UIGridLayout", { CellSize = UDim2.fromOffset(185, 230), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = Scroll })
+		Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 15), Parent = Scroll })
+		Lib.BindCanvas(Scroll, 20)
+
+		Lib.BodySearch = Lib.BuildBrowseSearch(View, Scroll, 40, "Search body...", function(query)
+			if State.EmotesQuery == query then return end
+			State.EmotesQuery = query
+			ClearEmotesDataCache()
+		end)
+
+		local Pagination = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 1, -30), BackgroundTransparency = 1, Parent = View })
+		local Prev = Lib.Create("TextButton", { Size = UDim2.fromOffset(30, 30), Position = UDim2.new(0.5, -70, 0, 0), BackgroundColor3 = Color3.fromRGB(15, 15, 15), Text = "‹", TextColor3 = Color3.fromRGB(200, 200, 200), TextSize = 16, Font = Enum.Font.GothamMedium, Parent = Pagination, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }) })
+		Lib.RegisterThemeElement(Prev, "BackgroundColor3", 0.5)
+		local PageLabel = Lib.Create("TextLabel", { Size = UDim2.fromOffset(80, 30), Position = UDim2.new(0.5, -40, 0, 0), BackgroundTransparency = 1, Text = "Page 1 / 1", TextColor3 = Color3.fromRGB(200, 200, 200), TextSize = 12, Font = Enum.Font.GothamMedium, Parent = Pagination })
+		Lib.RegisterThemeText(PageLabel, "Secondary")
+		local Next = Lib.Create("TextButton", { Size = UDim2.fromOffset(30, 30), Position = UDim2.new(0.5, 40, 0, 0), BackgroundColor3 = Color3.fromRGB(15, 15, 15), Text = "›", TextColor3 = Color3.fromRGB(200, 200, 200), TextSize = 16, Font = Enum.Font.GothamMedium, Parent = Pagination, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }) })
+		Lib.RegisterThemeElement(Next, "BackgroundColor3", 0.5)
+		local CategoryLabel = Lib.Create("TextLabel", { Size = UDim2.new(0.5, -90, 1, 0), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = "", TextColor3 = Color3.fromRGB(150, 150, 150), TextSize = 11, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = Pagination })
+		Lib.RegisterThemeText(CategoryLabel, "Secondary")
+
+		local LoadingLabel = Lib.Create("TextLabel", { Size = UDim2.new(1, 0, 1, -40), BackgroundTransparency = 1, Text = "Loading body...", TextColor3 = Color3.fromRGB(150, 150, 150), TextSize = 15, Font = Enum.Font.GothamMedium, Visible = false, Parent = View })
+		Lib.RegisterThemeText(LoadingLabel, "Secondary")
+		Lib.Skeleton.Watch(LoadingLabel, { ["Loading body..."] = true }, function()
+			return Lib.Skeleton.Grid(Scroll, Vector2.new(185, 230), 12)
+		end)
+		local ErrorLabel = Lib.Create("TextLabel", { Size = UDim2.new(1, -40, 0, 120), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 20, 0.5, 0), BackgroundTransparency = 1, Text = "Failed to load body", TextColor3 = Color3.fromRGB(255, 80, 80), TextSize = 13, Font = Enum.Font.GothamMedium, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Bottom, Visible = false, Parent = View })
+		local RetryBtn = Lib.Create("TextButton", { Size = UDim2.fromOffset(100, 34), Position = UDim2.new(0.5, -50, 0.5, 10), BackgroundColor3 = White, Text = "Retry", TextColor3 = Black, TextSize = 13, Font = Enum.Font.GothamBold, Visible = false, Parent = View, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }) })
+		RetryBtn.MouseEnter:Connect(function() Lib.Tween(RetryBtn, 0.15, Quad, Out, { BackgroundColor3 = Color3.fromRGB(210, 210, 210) }) end)
+		RetryBtn.MouseLeave:Connect(function() Lib.Tween(RetryBtn, 0.15, Quad, Out, { BackgroundColor3 = White }) end)
+
+		local KindNames = { Hair = "Hair", Head = "Head", Body = "Full body" }
+
+		local function CreateCard(data, order, parent, onChange)
+			local assetId = tonumber(data.id)
+			local kind = data.bodyKind or "Hair"
+			Lib.BodyKinds[assetId] = kind
+			local bundle = data.itemType == "Bundle"
+			local card = Lib.Create("Frame", { Size = UDim2.fromOffset(185, 230), BackgroundColor3 = Color3.fromRGB(15, 15, 15), LayoutOrder = order, Parent = parent or Scroll, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) }) })
+			Lib.RegisterThemeElement(card, "BackgroundColor3", 0.5)
+			local image = Lib.Create("ImageLabel", { Size = UDim2.new(1, -16, 0, 110), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = Color3.fromRGB(22, 22, 22),
+				Image = "rbxthumb://type=" .. (bundle and "BundleThumbnail" or "Asset") .. "&id=" .. tostring(data.thumbnailId or data.id) .. "&w=420&h=420", ScaleType = Enum.ScaleType.Fit, Parent = card, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }) })
+			Lib.RegisterThemeElement(image, "BackgroundColor3", 0.7)
+			local key = tostring(data.id)
+			local slim = { id = data.id, itemType = data.itemType or "Asset", name = data.name, price = data.price, thumbnailId = data.thumbnailId or data.id, creator = data.creator, bodyKind = kind }
+			Lib.MakeStar(card, UDim2.new(1, -36, 0, 14), Lib.BodyStores.Saved.Has(key), function()
+				local on = Lib.BodyStores.Saved.Toggle(key, slim)
+				if onChange then task.defer(onChange) end
+				return on
+			end)
+			Lib.MakeFolderButton(card, UDim2.new(1, -64, 0, 14), "BodyCollections", key, slim, data.name)
+			local name = Lib.Create("TextLabel", { Size = UDim2.new(1, -16, 0, 18), Position = UDim2.fromOffset(8, 124), BackgroundTransparency = 1, Text = data.name, TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 13, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = card })
+			Lib.RegisterThemeText(name, "Primary")
+			local creator = Lib.Create("TextLabel", { Size = UDim2.new(1, -16, 0, 15), Position = UDim2.fromOffset(8, 143), BackgroundTransparency = 1, Text = "by " .. tostring(data.creator or "Unknown creator"), TextColor3 = Color3.fromRGB(150, 150, 150), TextSize = 10, Font = Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = card })
+			Lib.RegisterThemeText(creator, "Secondary")
+			local isFree = data.price == "Free"
+			local price = Lib.Create("TextLabel", { Size = UDim2.new(0.6, -8, 0, 16), Position = UDim2.fromOffset(8, 162), BackgroundTransparency = 1, Text = data.price, TextColor3 = isFree and Color3.fromRGB(80, 220, 120) or Color3.fromRGB(160, 160, 160), TextSize = 12, Font = Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
+			if not isFree then Lib.RegisterThemeText(price, "Secondary") end
+			local tag = Lib.Create("TextLabel", { Size = UDim2.new(0.4, -8, 0, 16), Position = UDim2.new(0.6, 0, 0, 162), BackgroundTransparency = 1, Text = KindNames[kind] or "", TextColor3 = Color3.fromRGB(130, 130, 130), TextSize = 10, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Right, Parent = card })
+			Lib.RegisterThemeText(tag, "Secondary")
+			local previewBtn = Lib.Create("TextButton", {
+				Size = UDim2.new(0.5, -11, 0, 30), Position = UDim2.fromOffset(8, 192), BackgroundColor3 = Color3.fromRGB(45, 45, 45), Text = "Preview", TextColor3 = White, TextSize = 12, Font = Enum.Font.GothamBold, AutoButtonColor = false, Parent = card,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
+				Lib.Create("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = Color3.fromRGB(80, 80, 80), Transparency = 0.4 })
+			})
+			local wearBtn = Lib.Create("TextButton", {
+				Size = UDim2.new(0.5, -11, 0, 30), Position = UDim2.new(0.5, 3, 0, 192), BackgroundColor3 = White, Text = "Wear", TextColor3 = Black, TextSize = 12, Font = Enum.Font.GothamBold, AutoButtonColor = false, Parent = card,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+			})
+			previewBtn.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				Lib.ShowAccessoryTryOn(slim)
+			end)
+			Hover(previewBtn)
+			BindWear(wearBtn, assetId, Lib.WearBody)
+		end
+		Lib.CreateBodyCard = CreateCard
+		Lib.BodyCollections = Lib.BuildCollections(MakeEmotesTab("Body Folders", 339), "SeptusHub_BodyCollections.json", UDim2.fromOffset(185, 230), UDim2.fromOffset(12, 12), 8, CreateCard)
+
+		local requested = 1
+		function Lib.LoadBodyPage(page)
+			if State.BodyLoading then return end
+			State.BodyLoading = true
+			requested = page
+			local gen = State.BodyGen
+			for _, child in ipairs(Scroll:GetChildren()) do
+				if child:IsA("Frame") then child:Destroy() end
+			end
+			LoadingLabel.Text = "Loading body..."
+			LoadingLabel.Visible = true
+			ErrorLabel.Visible = false
+			RetryBtn.Visible = false
+			Pagination.Visible = false
+			Scroll.Visible = false
+
+			task.spawn(function()
+				local result = State.BodyCache[page]
+				if not result then
+					local ok, fetched = Lib.Timed(function() return API.FetchBody(page, State.BodySortLabel) end, 90)
+					result = ok and fetched or { success = false, error = "script error: " .. tostring(fetched) }
+					if result.success and gen == State.BodyGen then State.BodyCache[page] = result end
+				end
+				State.BodyLoading = false
+				if gen ~= State.BodyGen then
+					if State.CurrentEmotesTab == "Body" then task.defer(Lib.LoadBodyPage, State.BodyPage) end
+					return
+				end
+				if State.CurrentEmotesTab ~= "Body" then return end
+
+				if result.success and result.data and #result.data > 0 then
+					State.BodyPage = page
+					State.BodyTotalPages = result.totalPages or page
+					PageLabel.Text = "Page " .. tostring(page) .. " / " .. tostring(State.BodyTotalPages)
+					CategoryLabel.Text = State.BodyType .. "  \u{2022}  " .. State.BodySortLabel
+					for index, data in ipairs(result.data) do CreateCard(data, index) end
+					Scroll.CanvasPosition = Vector2.zero
+					if page == 1 then
+						local query = State.EmotesQuery:lower()
+						local suggestions
+						if query ~= "" then
+							suggestions = {}
+							for _, item in ipairs(result.data) do
+								local lowered = item.name:lower()
+								if lowered:sub(1, #query) == query or lowered:find(" " .. query, 1, true) then
+									suggestions[#suggestions + 1] = { Name = item.name, Sub = item.price, Image = "rbxthumb://type=" .. (item.itemType == "Bundle" and "BundleThumbnail" or "Asset") .. "&id=" .. tostring(item.thumbnailId or item.id) .. "&w=150&h=150" }
+									if #suggestions == 10 then break end
+								end
+							end
+						end
+						Lib.BodySearch.SetSuggestions(suggestions)
+					end
+					LoadingLabel.Visible = false
+					Scroll.Visible = true
+					Pagination.Visible = true
+				elseif result.empty then
+					Lib.BodySearch.SetSuggestions(nil)
+					CategoryLabel.Text = State.BodyType .. "  \u{2022}  " .. State.BodySortLabel
+					Pagination.Visible = false
+					LoadingLabel.Text = "Nothing found"
+				else
+					LoadingLabel.Visible = false
+					local reason = result.error
+					ErrorLabel.Text = "Failed to load body" .. ((reason and reason ~= "") and ("\n" .. reason:sub(1, 420)) or "\nNo items returned")
+					ErrorLabel.Visible = true
+					RetryBtn.Visible = true
+				end
+			end)
+		end
+
+		RetryBtn.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			Lib.LoadBodyPage(requested)
+		end)
+		Prev.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			if State.BodyPage > 1 and not State.BodyLoading then Lib.LoadBodyPage(State.BodyPage - 1) end
+		end)
+		Next.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			if State.BodyPage < State.BodyTotalPages and not State.BodyLoading then Lib.LoadBodyPage(State.BodyPage + 1) end
+		end)
+	end, warn)
 	do
 		local cell, gap = UDim2.fromOffset(185, 230), UDim2.fromOffset(12, 12)
 		local savedScroll, savedEmpty = Lib.MakeCardList(View_EmotesSaved, "No saved emotes yet\nTap the star on an emote card to save it", cell, gap, 8)
-		Lib.EmoteCollections = Lib.BuildCollections(MakeEmotesTab("Collections", 210), "SeptusHub_EmoteCollections.json", cell, gap, 8, CreateEmoteCard)
+		Lib.EmoteCollections = Lib.BuildCollections(MakeEmotesTab("Emotes Folders", 228), "SeptusHub_EmoteCollections.json", cell, gap, 8, CreateEmoteCard)
 		local recentScroll, recentEmpty = Lib.MakeCardList(View_EmotesRecent, "No recent emotes yet\nEmotes you play will appear here", cell, gap, 8)
 
 		local function Fill(scroll, empty, store, onChange)
@@ -36676,33 +41372,1922 @@ do
 			empty.Visible = #list == 0
 		end
 
-		local function FillSaved() Fill(savedScroll, savedEmpty, Lib.EmoteStores.Saved, FillSaved) end
+		local function FillSaved()
+			savedEmpty.Text = "No saved emotes yet\nTap the star on an emote card to save it"
+			Fill(savedScroll, savedEmpty, Lib.EmoteStores.Saved, FillSaved)
+		end
 
 		local function FillAccessorySaved()
 			for _, child in ipairs(savedScroll:GetChildren()) do
 				if child:IsA("Frame") then child:Destroy() end
 			end
-			local saved = Lib.AccessoryStores.Saved.List()
-			for index, entry in ipairs(saved) do CreateAccessoryCard(entry.data, index, savedScroll, FillAccessorySaved) end
+			local clothing, body = State.MarketplaceSection == "Clothing", State.MarketplaceSection == "Body"
+			local saved = (body and Lib.BodyStores or clothing and Lib.ClothingStores or Lib.AccessoryStores).Saved.List()
+			local make = body and Lib.CreateBodyCard or clothing and Lib.CreateClothingCard or CreateAccessoryCard
+			for index, entry in ipairs(saved) do make(entry.data, index, savedScroll, FillAccessorySaved) end
+			savedEmpty.Text = body and "No saved body items yet\nTap the star on a hair, head or body card to save it" or clothing and "No saved clothing yet\nTap the star on a clothing card to save it" or "No saved accessories yet\nTap the star on an accessory card to save it"
 			savedEmpty.Visible = #saved == 0
 		end
 
 		function Lib.OnEmotesTab(tabName)
 			if tabName == "Saved" then
-				if State.MarketplaceSection == "Accessories" then
+				if State.MarketplaceSection ~= "Emotes" then
 					FillAccessorySaved()
 				else
 					FillSaved()
 				end
 			elseif tabName == "Recent" then
 				Fill(recentScroll, recentEmpty, Lib.EmoteStores.Recent)
-			elseif tabName == "Collections" then
+			elseif tabName == "Emotes Folders" then
 				Lib.EmoteCollections.Show()
 			elseif tabName == "Accessory Folders" then
 				Lib.AccessoryCollections.Show()
+			elseif tabName == "Clothing Folders" then
+				Lib.ClothingCollections.Show()
+			elseif tabName == "Body Folders" then
+				Lib.BodyCollections.Show()
 			end
 		end
 	end
+
+	local okOutfitsWheel, errOutfitsWheel = pcall(function()
+		local Http, UIS, Run = Services.HttpService, Services.UserInputService, Services.Run
+		local Quad, Back, Out, In = Enum.EasingStyle.Quad, Enum.EasingStyle.Back, Enum.EasingDirection.Out, Enum.EasingDirection.In
+		local White, Black = Color3.fromRGB(255, 255, 255), Color3.fromRGB(0, 0, 0)
+		local OUTFIT_FILE, WHEEL_FILE = "SeptusHub_Outfits.json", "SeptusHub_EmoteWheel.json"
+		local MAX_OUTFITS, MAX_ITEMS, SLOTS = 24, 20, 8
+		local Create = Lib.Create
+
+		local function ReadJson(file)
+			if not (isfile and readfile) then return nil end
+			local ok, data = pcall(function()
+				if isfile(file) then return Http:JSONDecode(readfile(file)) end
+				return nil
+			end)
+			if ok and type(data) == "table" then return data end
+			return nil
+		end
+
+		local function WriteJson(file, data)
+			if not writefile then return end
+			pcall(function() writefile(file, Http:JSONEncode(data)) end)
+		end
+
+		local function Accent()
+			return Lib.GetActiveSwitchColor()
+		end
+
+		local saved = ReadJson(WHEEL_FILE) or {}
+		local Cfg = {
+			Enabled = saved.Enabled ~= false,
+			Design = saved.Design == "Taskbar" and "Taskbar" or "Radial",
+			Scale = math.clamp(tonumber(saved.Scale) or 100, 60, 140),
+			Select = saved.Select == "Click" and "Click" or "Release",
+			AutoHide = saved.AutoHide == true,
+			Offset = math.clamp(tonumber(saved.Offset) or 14, 0, 200),
+			Button = saved.Button,
+			Slots = {}
+		}
+		if Cfg.Button == nil then Cfg.Button = UIS.TouchEnabled and not UIS.KeyboardEnabled end
+		if type(saved.Slots) == "table" then
+			for i = 1, SLOTS do
+				local slot = saved.Slots[tostring(i)]
+				if type(slot) == "table" and tonumber(slot.id) then
+					Cfg.Slots[i] = {
+						id = slot.id, itemType = slot.itemType == "Bundle" and "Bundle" or "Asset", name = tostring(slot.name or "Emote"):sub(1, 40),
+						price = slot.price, thumbnailId = slot.thumbnailId or slot.id
+					}
+				end
+			end
+		end
+
+		local saveToken = 0
+		local function SaveWheelNow()
+			local slots = {}
+			for i = 1, SLOTS do
+				if Cfg.Slots[i] then slots[tostring(i)] = Cfg.Slots[i] end
+			end
+			WriteJson(WHEEL_FILE, {
+				Enabled = Cfg.Enabled, Design = Cfg.Design, Scale = Cfg.Scale, Select = Cfg.Select,
+				AutoHide = Cfg.AutoHide, Offset = Cfg.Offset, Button = Cfg.Button, Slots = slots
+			})
+		end
+		local function SaveWheel()
+			saveToken = saveToken + 1
+			local token = saveToken
+			task.delay(0.4, function()
+				if token == saveToken then SaveWheelNow() end
+			end)
+		end
+
+		local Wheel = { IsOpen = false, Holding = false, TaskbarHidden = false }
+		Lib.EmoteWheel = Wheel
+
+		local Proxy = Create("TextButton", { Name = "EmoteWheelProxy", Text = "Play" })
+
+		local function Thumb(slot, size)
+			local kind = slot.itemType == "Bundle" and "BundleThumbnail" or "Asset"
+			return "rbxthumb://type=" .. kind .. "&id=" .. tostring(slot.thumbnailId or slot.id) .. "&w=" .. size .. "&h=" .. size
+		end
+
+		local function SlotPlaying(slot)
+			return slot ~= nil and State.CurrentPlayingAssetId ~= nil and tostring(State.CurrentPlayingAssetId) == tostring(slot.id)
+		end
+
+		local function PlaySlot(slot)
+			if not slot then return end
+			if not SlotPlaying(slot) then
+				pcall(function() Lib.EmoteStores.Recent.Add(tostring(slot.id), slot) end)
+			end
+			Proxy.Text = "Play"
+			Lib.PlayEmote(slot.id, slot.itemType or "Asset", Proxy)
+			task.spawn(function()
+				local limit = os.clock() + 10
+				while Proxy.Text == "Resolving..." and os.clock() < limit do task.wait(0.15) end
+				if Proxy.Text == "Failed" then
+					Lib.Notify({ Title = "Emote Wheel", Text = "This emote could not be played" })
+				end
+			end)
+		end
+
+		local function BindDown()
+			local name = Lib.GetBindName and Lib.GetBindName("EmoteWheel")
+			if not name then return nil end
+			if name == "RMB" then return UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) end
+			if name == "MMB" then return UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton3) end
+			local fixed = name:gsub("^L(%u)", "Left%1")
+			fixed = fixed:gsub("^R(%u)", "Right%1")
+			local ok, code = pcall(function() return Enum.KeyCode[fixed] end)
+			if ok and code then return UIS:IsKeyDown(code) end
+			return nil
+		end
+
+		local NumberKeys = {
+			[Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4,
+			[Enum.KeyCode.Five] = 5, [Enum.KeyCode.Six] = 6, [Enum.KeyCode.Seven] = 7, [Enum.KeyCode.Eight] = 8
+		}
+
+		local radial, loop, inputConn, openedAt, closeToken = nil, nil, nil, 0, 0
+		local RADIUS, ICON = 120, 62
+
+		local function BuildRadial()
+			local size = RADIUS * 2 + ICON + 24
+			local api = { Hover = false }
+			local root = Create("TextButton", {
+				Name = "EmoteWheel", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Black, BackgroundTransparency = 1,
+				Text = "", AutoButtonColor = false, Visible = false, ZIndex = 120, Parent = UI.Screen
+			})
+			local holder = Create("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(size, size),
+				BackgroundTransparency = 1, ZIndex = 121, Parent = root
+			})
+			local scale = Create("UIScale", { Parent = holder })
+			Create("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(size - 8, size - 8),
+				BackgroundColor3 = Color3.fromRGB(14, 14, 16), BackgroundTransparency = 0.14, ZIndex = 121, Parent = holder,
+				Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+				Create("UIStroke", { Color = White, Transparency = 0.86, Thickness = 1.5 })
+			})
+			local core = Create("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(118, 118),
+				BackgroundColor3 = Color3.fromRGB(24, 24, 28), ZIndex = 122, Parent = holder,
+				Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+				Create("UIStroke", { Color = White, Transparency = 0.9, Thickness = 1 })
+			})
+			local title = Create("TextLabel", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -8), Size = UDim2.new(1, -22, 0, 44),
+				BackgroundTransparency = 1, Text = "Emote Wheel", TextColor3 = White, TextSize = 13, Font = Enum.Font.GothamBold,
+				TextWrapped = true, ZIndex = 123, Parent = core
+			})
+			local hint = Create("TextLabel", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 30), Size = UDim2.new(1, -22, 0, 16),
+				BackgroundTransparency = 1, Text = "", TextColor3 = Color3.fromRGB(150, 150, 150), TextSize = 11,
+				Font = Enum.Font.GothamMedium, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 123, Parent = core
+			})
+
+			local items = {}
+			for i = 1, SLOTS do
+				local angle = math.rad(-90 + (i - 1) * 360 / SLOTS)
+				local button = Create("TextButton", {
+					Name = "Slot" .. i, AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.new(0.5, math.cos(angle) * RADIUS, 0.5, math.sin(angle) * RADIUS), Size = UDim2.fromOffset(ICON, ICON),
+					BackgroundColor3 = Color3.fromRGB(30, 30, 34), Text = "", AutoButtonColor = false, ZIndex = 123, Parent = holder,
+					Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+				})
+				local stroke = Create("UIStroke", { Color = White, Transparency = 0.82, Thickness = 1.5, Parent = button })
+				local zoom = Create("UIScale", { Parent = button })
+				local image = Create("ImageLabel", {
+					AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -10, 1, -10),
+					BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Crop, Visible = false, ZIndex = 124, Parent = button,
+					Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+				})
+				local plus = Create("TextLabel", {
+					Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "+", TextColor3 = Color3.fromRGB(120, 120, 124),
+					TextSize = 24, Font = Enum.Font.GothamMedium, ZIndex = 124, Parent = button
+				})
+				Create("TextLabel", {
+					Position = UDim2.fromOffset(2, 0), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = Black, BackgroundTransparency = 0.35,
+					Text = tostring(i), TextColor3 = White, TextSize = 10, Font = Enum.Font.GothamBold, ZIndex = 126, Parent = button,
+					Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+				})
+				local dot = Create("Frame", {
+					AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.fromOffset(8, 8),
+					BackgroundColor3 = Accent(), BorderSizePixel = 0, Visible = false, ZIndex = 126, Parent = button,
+					Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+				})
+				items[i] = { button = button, stroke = stroke, zoom = zoom, image = image, plus = plus, dot = dot }
+				button.MouseButton1Click:Connect(function() Wheel.Choose(i) end)
+			end
+			root.MouseButton1Click:Connect(function() Wheel.Close() end)
+
+			api.Root, api.Holder, api.Scale, api.Items = root, holder, scale, items
+
+			function api.Refresh()
+				local color = Accent()
+				for i = 1, SLOTS do
+					local item, slot = items[i], Cfg.Slots[i]
+					if slot then
+						item.image.Image = Thumb(slot, 150)
+						item.image.Visible = true
+						item.plus.Visible = false
+					else
+						item.image.Visible = false
+						item.plus.Visible = true
+					end
+					item.dot.BackgroundColor3 = color
+					item.dot.Visible = SlotPlaying(slot)
+				end
+			end
+
+			function api.SetHover(index)
+				if api.Hover == index then return end
+				api.Hover = index
+				local color = Accent()
+				for i = 1, SLOTS do
+					local item = items[i]
+					local on = i == index
+					Lib.Tween(item.zoom, 0.14, Quad, Out, { Scale = on and 1.16 or 1 })
+					Lib.Tween(item.stroke, 0.14, Quad, Out, { Color = on and color or White, Transparency = on and 0 or 0.82 })
+				end
+				local slot = index and Cfg.Slots[index]
+				if slot then
+					title.Text = slot.name or "Emote"
+					hint.Text = Wheel.Holding and "Release to play" or "Click to play"
+				elseif index then
+					title.Text = "Empty slot"
+					hint.Text = "Assign it in Marketplace > Wheel"
+				else
+					title.Text = "Emote Wheel"
+					hint.Text = ""
+				end
+			end
+
+			return api
+		end
+
+		local function StopLoop()
+			if loop then loop:Disconnect() loop = nil end
+			if inputConn then inputConn:Disconnect() inputConn = nil end
+		end
+
+		function Wheel.Close(instant)
+			if not Wheel.IsOpen then return end
+			Wheel.IsOpen = false
+			Wheel.Holding = false
+			StopLoop()
+			closeToken = closeToken + 1
+			local token = closeToken
+			local api = radial
+			if not api then return end
+			api.SetHover(nil)
+			if instant then
+				api.Root.Visible = false
+				return
+			end
+			Lib.Tween(api.Root, 0.14, Quad, In, { BackgroundTransparency = 1 })
+			Lib.Tween(api.Scale, 0.14, Quad, In, { Scale = Cfg.Scale / 100 * 0.85 })
+			task.delay(0.16, function()
+				if token == closeToken and not Wheel.IsOpen then api.Root.Visible = false end
+			end)
+		end
+
+		function Wheel.Choose(index)
+			local slot = Cfg.Slots[index]
+			if not slot then
+				if radial then radial.SetHover(index) end
+				return
+			end
+			Wheel.Close()
+			PlaySlot(slot)
+		end
+
+		function Wheel.Open()
+			if Wheel.IsOpen or State.Unloaded then return end
+			if not radial then
+				local ok, built = pcall(BuildRadial)
+				if not ok then
+					Lib.Notify({ Title = "Emote Wheel", Text = "Could not build the wheel" })
+					return
+				end
+				radial = built
+			end
+			local api = radial
+			closeToken = closeToken + 1
+			Wheel.IsOpen = true
+			api.Refresh()
+			api.Hover = false
+			api.SetHover(nil)
+			local target = Cfg.Scale / 100
+			api.Root.BackgroundTransparency = 1
+			api.Root.Visible = true
+			api.Scale.Scale = target * 0.82
+			Lib.Tween(api.Root, 0.16, Quad, Out, { BackgroundTransparency = 0.62 })
+			Lib.Tween(api.Scale, 0.3, Back, Out, { Scale = target })
+			openedAt = os.clock()
+			local released = false
+			Wheel.Holding = Cfg.Select == "Release" and BindDown() == true
+			local mouseMode = UIS.MouseEnabled
+			StopLoop()
+			loop = Run.Heartbeat:Connect(function()
+				if State.Unloaded then
+					Wheel.Close(true)
+					return
+				end
+				if mouseMode then
+					local center = api.Holder.AbsolutePosition + api.Holder.AbsoluteSize / 2
+					local delta = UIS:GetMouseLocation() - center
+					if delta.Magnitude < 46 * api.Scale.Scale then
+						api.SetHover(nil)
+					else
+						local degrees = (math.deg(math.atan2(delta.Y, delta.X)) + 90) % 360
+						local step = 360 / SLOTS
+						api.SetHover(math.floor((degrees + step / 2) / step) % SLOTS + 1)
+					end
+				end
+				if Wheel.Holding and not released and BindDown() == false then
+					released = true
+					Wheel.Holding = false
+					if os.clock() - openedAt >= 0.25 then
+						if api.Hover and Cfg.Slots[api.Hover] then Wheel.Choose(api.Hover) else Wheel.Close() end
+					end
+				end
+			end)
+			inputConn = UIS.InputBegan:Connect(function(input, processed)
+				if processed then return end
+				if input.KeyCode == Enum.KeyCode.Escape then
+					Wheel.Close()
+					return
+				end
+				local index = NumberKeys[input.KeyCode]
+				if index then Wheel.Choose(index) end
+			end)
+		end
+
+		local fab, fabStart, fabOrigin, fabInput, fabMoved = nil, nil, nil, nil, false
+
+		local function UpdateFab()
+			local want = Cfg.Enabled and Cfg.Button and Cfg.Design == "Radial" and not State.Unloaded
+			if want and not fab then
+				fab = Create("TextButton", {
+					Name = "EmoteWheelButton", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.6, 0), Size = UDim2.fromOffset(46, 46),
+					BackgroundColor3 = Color3.fromRGB(16, 16, 18), BackgroundTransparency = 0.2, Text = "", AutoButtonColor = false, ZIndex = 118, Parent = UI.Screen,
+					Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+					Create("UIStroke", { Color = White, Transparency = 0.8, Thickness = 1.2 })
+				})
+				for i = 1, SLOTS do
+					local angle = math.rad(-90 + (i - 1) * 45)
+					Create("Frame", {
+						AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.cos(angle) * 13, 0.5, math.sin(angle) * 13), Size = UDim2.fromOffset(5, 5),
+						BackgroundColor3 = White, BorderSizePixel = 0, ZIndex = 119, Parent = fab,
+						Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+					})
+				end
+				fab.InputBegan:Connect(function(input)
+					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+						fabInput, fabStart, fabOrigin, fabMoved = input, input.Position, fab.Position, false
+					end
+				end)
+				Lib.C(UIS.InputChanged, function(input)
+					if not fabStart or not fab then return end
+					if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
+					local delta = input.Position - fabStart
+					if delta.Magnitude > 6 then fabMoved = true end
+					if fabMoved then
+						fab.Position = UDim2.new(fabOrigin.X.Scale, fabOrigin.X.Offset + delta.X, fabOrigin.Y.Scale, fabOrigin.Y.Offset + delta.Y)
+					end
+				end)
+				Lib.C(UIS.InputEnded, function(input)
+					if input == fabInput then fabStart = nil end
+				end)
+				fab.MouseButton1Click:Connect(function()
+					if not fabMoved then Wheel.Toggle() end
+				end)
+			end
+			if fab then fab.Visible = want end
+		end
+
+		local bar, tip, tipText, taskLoop, barShown, hiddenNow = nil, nil, nil, nil, false, false
+		local barEntries = {}
+		local BAR_H = 56
+
+		local function BarGoal(hide)
+			if hide then return UDim2.new(0.5, 0, 1, BAR_H + 30) end
+			return UDim2.new(0.5, 0, 1, -Cfg.Offset)
+		end
+
+		local function BuildBar()
+			bar = Create("Frame", {
+				Name = "EmoteTaskbar", AnchorPoint = Vector2.new(0.5, 1), Position = BarGoal(true), Size = UDim2.fromOffset(0, BAR_H),
+				AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(30, 32, 38), BackgroundTransparency = 0.08,
+				ZIndex = 110, Visible = false, Parent = UI.Screen,
+				Create("UICorner", { CornerRadius = UDim.new(0, 14) }),
+				Create("UIStroke", { Color = White, Transparency = 0.88, Thickness = 1 }),
+				Create("UIListLayout", {
+					FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+					VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder
+				}),
+				Create("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) })
+			})
+			tip = Create("Frame", {
+				Name = "EmoteTaskbarTip", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X,
+				BackgroundColor3 = Color3.fromRGB(34, 36, 42), BackgroundTransparency = 0.04, Visible = false, ZIndex = 112, Parent = UI.Screen,
+				Create("UICorner", { CornerRadius = UDim.new(0, 7) }),
+				Create("UIStroke", { Color = White, Transparency = 0.88, Thickness = 1 }),
+				Create("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) })
+			})
+			tipText = Create("TextLabel", {
+				Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = "", TextColor3 = White,
+				TextSize = 12, Font = Enum.Font.GothamMedium, ZIndex = 113, Parent = tip
+			})
+		end
+
+		local function ShowTip(button, text)
+			if not (tip and bar) then return end
+			tipText.Text = text
+			tip.Position = UDim2.fromOffset(button.AbsolutePosition.X + button.AbsoluteSize.X / 2, bar.AbsolutePosition.Y - 8)
+			tip.Visible = true
+		end
+
+		local function BarEntry(order, tooltip, onClick, check)
+			local button = Create("TextButton", {
+				Size = UDim2.fromOffset(44, 44), BackgroundColor3 = White, BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
+				LayoutOrder = order, ZIndex = 111, Parent = bar,
+				Create("UICorner", { CornerRadius = UDim.new(0, 9) })
+			})
+			local zoom = Create("UIScale", { Parent = button })
+			local indicator = Create("Frame", {
+				AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.fromOffset(0, 3),
+				BackgroundColor3 = Accent(), BorderSizePixel = 0, ZIndex = 112, Parent = button,
+				Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+			button.MouseEnter:Connect(function()
+				Lib.Tween(button, 0.14, Quad, Out, { BackgroundTransparency = 0.9 })
+				ShowTip(button, tooltip)
+			end)
+			button.MouseLeave:Connect(function()
+				Lib.Tween(button, 0.14, Quad, Out, { BackgroundTransparency = 1 })
+				Lib.Tween(zoom, 0.16, Back, Out, { Scale = 1 })
+				if tip then tip.Visible = false end
+			end)
+			button.MouseButton1Down:Connect(function() Lib.Tween(zoom, 0.08, Quad, Out, { Scale = 0.88 }) end)
+			button.MouseButton1Up:Connect(function() Lib.Tween(zoom, 0.2, Back, Out, { Scale = 1 }) end)
+			button.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				onClick()
+			end)
+			local entry = { button = button, indicator = indicator, check = check, on = false }
+			barEntries[#barEntries + 1] = entry
+			return entry
+		end
+
+		local function BarSeparator(order)
+			local line = Create("Frame", {
+				Size = UDim2.fromOffset(1, 26), BackgroundColor3 = White, BackgroundTransparency = 0.86, BorderSizePixel = 0,
+				LayoutOrder = order, ZIndex = 111, Parent = bar
+			})
+			barEntries[#barEntries + 1] = { button = line }
+		end
+
+		local function RebuildBar()
+			if not bar then return end
+			for _, entry in ipairs(barEntries) do entry.button:Destroy() end
+			barEntries = {}
+			local start = BarEntry(0, "Septus Hub", function() Lib.ToggleMenu() end, function()
+				return UI.Main ~= nil and UI.Main.Visible and not State.Minimized
+			end)
+			Create("ImageLabel", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -1), Size = UDim2.fromOffset(28, 28), BackgroundTransparency = 1,
+				Image = UI.HeaderIcon and UI.HeaderIcon.Image or "rbxassetid://74736110237331", ScaleType = Enum.ScaleType.Fit, ZIndex = 112, Parent = start.button
+			})
+			BarSeparator(1)
+			local count = 0
+			for i = 1, SLOTS do
+				local slot = Cfg.Slots[i]
+				if slot then
+					count = count + 1
+					local entry = BarEntry(10 + i, slot.name or "Emote", function() PlaySlot(slot) end, function() return SlotPlaying(slot) end)
+					Create("ImageLabel", {
+						AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -2), Size = UDim2.fromOffset(30, 30), BackgroundTransparency = 1,
+						Image = Thumb(slot, 150), ScaleType = Enum.ScaleType.Crop, ZIndex = 112, Parent = entry.button,
+						Create("UICorner", { CornerRadius = UDim.new(0, 7) })
+					})
+				end
+			end
+			if count == 0 then
+				local add = BarEntry(11, "Pick emotes for the taskbar", function()
+					pcall(function()
+						Lib.SwitchMainTab("Emotes")
+						Lib.SwitchEmotesTab("Wheel")
+					end)
+				end)
+				Create("TextLabel", {
+					Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "+", TextColor3 = Color3.fromRGB(170, 170, 176), TextSize = 24,
+					Font = Enum.Font.GothamMedium, ZIndex = 112, Parent = add.button
+				})
+			end
+			BarSeparator(100)
+			local stop = BarEntry(101, "Stop emote", function() Lib.StopCurrentEmote() end)
+			Create("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(13, 13),
+				BackgroundColor3 = Color3.fromRGB(226, 82, 82), BorderSizePixel = 0, ZIndex = 112, Parent = stop.button,
+				Create("UICorner", { CornerRadius = UDim.new(0, 3) })
+			})
+		end
+
+		local function UpdateIndicators()
+			for _, entry in ipairs(barEntries) do
+				if entry.check then
+					local on = entry.check() == true
+					if entry.on ~= on then
+						entry.on = on
+						Lib.Tween(entry.indicator, 0.2, Quad, Out, { Size = UDim2.fromOffset(on and 16 or 0, 3) })
+					end
+				end
+			end
+		end
+
+		local function SetBarHidden(hide)
+			if hiddenNow == hide or not bar then return end
+			hiddenNow = hide
+			if hide and tip then tip.Visible = false end
+			Lib.Tween(bar, hide and 0.22 or 0.34, hide and Quad or Back, hide and In or Out, { Position = BarGoal(hide) })
+		end
+
+		function Wheel.HideTaskbar()
+			barShown = false
+			if taskLoop then taskLoop:Disconnect() taskLoop = nil end
+			if bar then bar.Visible = false end
+			if tip then tip.Visible = false end
+		end
+
+		function Wheel.ShowTaskbar()
+			if State.Unloaded then return end
+			if not bar then
+				local ok = pcall(BuildBar)
+				if not ok then
+					Lib.Notify({ Title = "Emote Wheel", Text = "Could not build the taskbar" })
+					return
+				end
+			end
+			RebuildBar()
+			barShown = true
+			hiddenNow = Cfg.AutoHide and UIS.MouseEnabled
+			bar.Position = BarGoal(true)
+			bar.Visible = true
+			if not hiddenNow then
+				Lib.Tween(bar, 0.4, Back, Out, { Position = BarGoal(false) })
+			end
+			if taskLoop then taskLoop:Disconnect() end
+			local clock = 0
+			taskLoop = Run.Heartbeat:Connect(function(dt)
+				clock = clock + dt
+				if clock < 0.12 then return end
+				clock = 0
+				if State.Unloaded then
+					Wheel.HideTaskbar()
+					return
+				end
+				UpdateIndicators()
+				if Cfg.AutoHide and UIS.MouseEnabled then
+					local mouse = UIS:GetMouseLocation()
+					local screen = UI.Screen.AbsoluteSize
+					local position, size = bar.AbsolutePosition, bar.AbsoluteSize
+					local near = mouse.Y > screen.Y - (Cfg.Offset + BAR_H + 36) and math.abs(mouse.X - (position.X + size.X / 2)) < size.X / 2 + 90
+					SetBarHidden(not near)
+				end
+			end)
+		end
+
+		local function Apply()
+			if not Cfg.Enabled or Cfg.Design ~= "Radial" then Wheel.Close(true) end
+			if Cfg.Enabled and Cfg.Design == "Taskbar" and not Wheel.TaskbarHidden then
+				Wheel.ShowTaskbar()
+			else
+				Wheel.HideTaskbar()
+			end
+			UpdateFab()
+		end
+
+		function Wheel.Toggle()
+			if not Cfg.Enabled then
+				Lib.Notify({ Title = "Emote Wheel", Text = "Turn it on in Marketplace > Wheel" })
+				return
+			end
+			if Cfg.Design == "Taskbar" then
+				Wheel.TaskbarHidden = not Wheel.TaskbarHidden
+				Apply()
+			elseif Wheel.IsOpen then
+				Wheel.Close()
+			else
+				Wheel.Open()
+			end
+		end
+
+		function Lib.StopEmoteWheel()
+			Wheel.Close(true)
+			Wheel.HideTaskbar()
+			if fab then fab.Visible = false end
+		end
+
+		local function LookupMeta(id)
+			local key = tostring(id)
+			for _, store in ipairs({ Lib.EmoteStores.Saved, Lib.EmoteStores.Recent }) do
+				local index = store.Find(key)
+				if index then return store.List()[index].data end
+			end
+			return nil
+		end
+
+		local function Sanitize(entry)
+			if type(entry) ~= "table" then return nil end
+			local clean = { name = tostring(entry.name or "Outfit"):sub(1, 32), accessories = {} }
+			if type(entry.accessories) == "table" then
+				for _, item in ipairs(entry.accessories) do
+					local id = type(item) == "table" and math.floor(tonumber(item.id) or 0) or 0
+					if id > 0 and #clean.accessories < MAX_ITEMS then
+						clean.accessories[#clean.accessories + 1] = { id = id, name = tostring(item.name or id):sub(1, 40) }
+					end
+				end
+			end
+			if type(entry.pack) == "table" then
+				local id = math.floor(tonumber(entry.pack.id) or 0)
+				if id > 0 then
+					clean.pack = {
+						id = id, name = tostring(entry.pack.name or "Animation Pack"):sub(1, 40),
+						thumbnailId = math.floor(tonumber(entry.pack.thumbnailId) or id)
+					}
+				end
+			end
+			if #clean.accessories == 0 and not clean.pack then return nil end
+			return clean
+		end
+
+		local outfits = {}
+		do
+			local data = ReadJson(OUTFIT_FILE)
+			if data and type(data.List) == "table" then
+				for _, entry in ipairs(data.List) do
+					local clean = Sanitize(entry)
+					if clean and #outfits < MAX_OUTFITS then outfits[#outfits + 1] = clean end
+				end
+			end
+		end
+		local function SaveOutfits() WriteJson(OUTFIT_FILE, { List = outfits }) end
+
+		local function Capture(name)
+			local list = {}
+			local store = Lib.AccessoryStores.Saved
+			for id, entry in pairs(Lib.WornAccessories) do
+				local number = tonumber(id)
+				if number then
+					local label = entry.Object and entry.Object.Name or tostring(number)
+					local index = store.Find(tostring(number))
+					if index and store.List()[index].data.name then label = store.List()[index].data.name end
+					list[#list + 1] = { id = number, name = label }
+				end
+			end
+			table.sort(list, function(a, b) return a.id < b.id end)
+			local pack
+			if State.CurrentActiveBundle and tonumber(State.CurrentActiveBundle) then
+				local meta = LookupMeta(State.CurrentActiveBundle)
+				pack = {
+					id = tonumber(State.CurrentActiveBundle), name = meta and meta.name or "Animation Pack",
+					thumbnailId = meta and meta.thumbnailId or tonumber(State.CurrentActiveBundle)
+				}
+			end
+			return Sanitize({ name = name, accessories = list, pack = pack })
+		end
+
+		local applying = false
+		function Lib.ApplyOutfit(outfit)
+			if applying or not outfit then return false end
+			applying = true
+			local failed = 0
+			local ok = pcall(function()
+				local wanted = {}
+				for _, item in ipairs(outfit.accessories) do wanted[item.id] = true end
+				local current = {}
+				for id in pairs(Lib.WornAccessories) do current[#current + 1] = id end
+				for _, id in ipairs(current) do
+					if not wanted[tonumber(id) or id] then Lib.TakeOffAccessory(id) end
+				end
+				local waiting = 0
+				for _, item in ipairs(outfit.accessories) do
+					if not Lib.WornAccessories[item.id] then
+						waiting = waiting + 1
+						task.spawn(function()
+							if not Lib.WearAccessory(item.id, true) and not Lib.WornAccessories[item.id] then failed = failed + 1 end
+							waiting = waiting - 1
+						end)
+					end
+				end
+				local deadline = os.clock() + 25
+				while waiting > 0 and os.clock() < deadline do task.wait(0.1) end
+				if outfit.pack then
+					if tostring(State.CurrentActiveBundle) ~= tostring(outfit.pack.id) then
+						Proxy.Text = "Play"
+						Lib.PlayEmote(outfit.pack.id, "Bundle", Proxy)
+						local limit = os.clock() + 10
+						while Proxy.Text == "Resolving..." and os.clock() < limit do task.wait(0.1) end
+						if tostring(State.CurrentActiveBundle) ~= tostring(outfit.pack.id) then failed = failed + 1 end
+					end
+				elseif State.CurrentActiveBundle then
+					Lib.StopCurrentEmote()
+				end
+			end)
+			applying = false
+			if not ok then
+				Lib.Notify({ Title = outfit.name, Text = "Outfit could not be applied" })
+				return false
+			end
+			Lib.Notify({ Title = outfit.name, Text = failed == 0 and "Outfit applied" or "Outfit applied, some items failed to load" })
+			return failed == 0
+		end
+
+		local outfitIndex = 0
+		local function Cycle(step)
+			if #outfits == 0 then
+				Lib.Notify({ Title = "Outfits", Text = "No saved outfits yet" })
+				return
+			end
+			if outfitIndex == 0 then outfitIndex = step > 0 and 0 or 1 end
+			outfitIndex = (outfitIndex - 1 + step) % #outfits + 1
+			task.spawn(Lib.ApplyOutfit, outfits[outfitIndex])
+		end
+
+		table.insert(Lib.BindActions, { id = "EmoteWheel", title = "Emote Wheel", desc = "Opens the emote wheel or shows and hides the emote taskbar", run = function() Wheel.Toggle() end })
+		table.insert(Lib.BindActions, { id = "OutfitNext", title = "Outfit: Next", desc = "Applies the next saved outfit", run = function() Cycle(1) end })
+		table.insert(Lib.BindActions, { id = "OutfitPrev", title = "Outfit: Previous", desc = "Applies the previous saved outfit", run = function() Cycle(-1) end })
+		table.insert(Lib.BindActions, {
+			id = "OutfitOff", title = "Outfit: Take Off All", desc = "Takes off every accessory put on from the hub",
+			run = function()
+				local list = {}
+				for id in pairs(Lib.WornAccessories) do list[#list + 1] = id end
+				for _, id in ipairs(list) do Lib.TakeOffAccessory(id) end
+				Lib.Notify({ Title = "Outfits", Text = "Accessories taken off" })
+			end
+		})
+
+		local viewOutfits = MakeEmotesTab("Outfits", 376)
+		local viewWheel = MakeEmotesTab("Wheel", 413)
+
+		local function Field(parent, placeholder, position, size)
+			local box = Create("TextBox", {
+				Size = size, Position = position, BackgroundColor3 = Color3.fromRGB(22, 22, 22), Text = "", PlaceholderText = placeholder,
+				PlaceholderColor3 = Color3.fromRGB(120, 120, 120), TextColor3 = Color3.fromRGB(235, 235, 235), TextSize = 12,
+				Font = Enum.Font.GothamMedium, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, Parent = parent,
+				Create("UICorner", { CornerRadius = UDim.new(0, 7) }),
+				Create("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 8) })
+			})
+			Lib.RegisterThemeElement(box, "BackgroundColor3", 0.7)
+			Lib.RegisterThemeText(box, "Primary")
+			return box
+		end
+
+		local function Pill(parent, text, position, size, primary)
+			local button = Create("TextButton", {
+				Size = size, Position = position, BackgroundColor3 = primary and White or Color3.fromRGB(45, 45, 45), Text = text,
+				TextColor3 = primary and Black or White, TextSize = 12, Font = Enum.Font.GothamBold, AutoButtonColor = false, Parent = parent,
+				Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+			})
+			local rest = button.BackgroundColor3
+			button.MouseEnter:Connect(function()
+				Lib.Tween(button, 0.15, Quad, Out, { BackgroundColor3 = primary and Color3.fromRGB(215, 215, 215) or Color3.fromRGB(62, 62, 62) })
+			end)
+			button.MouseLeave:Connect(function() Lib.Tween(button, 0.15, Quad, Out, { BackgroundColor3 = rest }) end)
+			return button
+		end
+
+		local nameBox, saveBtn, codeBox, importBtn, outfitScroll, outfitEmpty, outfitCounter
+		do
+			local head = Create("Frame", {
+				Size = UDim2.new(1, -16, 0, 100), Position = UDim2.fromOffset(8, 4), BackgroundColor3 = Color3.fromRGB(15, 15, 15), Parent = viewOutfits,
+				Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
+				Create("UIStroke", { Color = Color3.fromRGB(128, 128, 128), Transparency = 0.85, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+			})
+			Lib.RegisterThemeElement(head, "BackgroundColor3", 0.5)
+			Lib.RegisterThemeText(Create("TextLabel", {
+				Size = UDim2.new(0.5, -14, 0, 20), Position = UDim2.fromOffset(14, 10), BackgroundTransparency = 1, Text = "Outfits", TextColor3 = Color3.fromRGB(240, 240, 240),
+				TextSize = 16, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = head
+			}), "Primary")
+			Lib.RegisterThemeText(Create("TextLabel", {
+				Size = UDim2.new(1, -110, 0, 14), Position = UDim2.fromOffset(14, 31), BackgroundTransparency = 1,
+				Text = "Your skin, accessories and animation pack in one look", TextColor3 = Color3.fromRGB(140, 140, 140), TextSize = 11, Font = Enum.Font.Gotham,
+				TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = head
+			}), "Secondary")
+			outfitCounter = Create("TextLabel", {
+				AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(64, 22), BackgroundColor3 = Color3.fromRGB(28, 28, 28),
+				Text = "0 / " .. MAX_OUTFITS, TextColor3 = Color3.fromRGB(200, 200, 200), TextSize = 11, Font = Enum.Font.GothamBold, Parent = head,
+				Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+			Lib.RegisterThemeElement(outfitCounter, "BackgroundColor3", 0.7)
+			local row = Create("Frame", {
+				Size = UDim2.new(1, -20, 0, 32), Position = UDim2.fromOffset(10, 58), BackgroundTransparency = 1, Parent = head,
+				Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
+			})
+			nameBox = Field(row, "Outfit name", UDim2.new(), UDim2.new(0.29, -6, 1, 0))
+			saveBtn = Pill(row, "Save current look", UDim2.new(), UDim2.new(0.21, -6, 1, 0), true)
+			codeBox = Field(row, "Paste an outfit code", UDim2.new(), UDim2.new(0.29, -6, 1, 0))
+			importBtn = Pill(row, "Import", UDim2.new(), UDim2.new(0.21, -6, 1, 0), false)
+			nameBox.LayoutOrder, saveBtn.LayoutOrder, codeBox.LayoutOrder, importBtn.LayoutOrder = 1, 2, 3, 4
+			saveBtn.TextSize = 11
+
+			outfitScroll = Create("ScrollingFrame", {
+				Size = UDim2.new(1, 0, 1, -116), Position = UDim2.fromOffset(0, 116), BackgroundTransparency = 1, ScrollBarThickness = 2,
+				ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100), BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+				Parent = viewOutfits,
+				Create("UIGridLayout", { CellSize = UDim2.fromOffset(185, 300), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder }),
+				Create("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 15) })
+			})
+			outfitEmpty = Create("TextLabel", {
+				Size = UDim2.new(1, 0, 1, -116), Position = UDim2.fromOffset(0, 116), BackgroundTransparency = 1,
+				Text = "No outfits yet\nWear accessories or an animation pack, then press Save current look", TextColor3 = Color3.fromRGB(150, 150, 150),
+				TextSize = 14, Font = Enum.Font.GothamMedium, TextWrapped = true, Visible = false, Parent = viewOutfits
+			})
+			Lib.RegisterThemeText(outfitEmpty, "Secondary")
+		end
+
+		local RefreshOutfits
+
+		local Preview = { cache = {}, order = {}, live = {}, queue = {}, cards = {}, working = false, statusClock = 0 }
+
+		function Preview.Signature(outfit)
+			local ids = {}
+			for _, item in ipairs(outfit.accessories) do ids[#ids + 1] = tostring(item.id) end
+			table.sort(ids)
+			return table.concat(ids, ",") .. "|" .. tostring(outfit.pack and outfit.pack.id or 0)
+		end
+
+		function Preview.Clear()
+			for key, model in pairs(Preview.cache) do
+				pcall(model.Destroy, model)
+				Preview.cache[key] = nil
+			end
+			Preview.order = {}
+			if Preview.base then
+				pcall(Preview.base.Destroy, Preview.base)
+				Preview.base = nil
+			end
+			Preview.baseFor = nil
+		end
+
+		function Preview.Base()
+			local character = App.Player.Character
+			if Preview.base and Preview.baseFor == character then return Preview.base end
+			Preview.Clear()
+			local model = character and Lib.CloneCharacterModel(character)
+			if not model then model = Lib.DescriptionModelOf(character, nil) end
+			if not model then return nil end
+			for _, object in ipairs(model:GetDescendants()) do
+				if object:IsA("LuaSourceContainer") then object:Destroy() end
+			end
+			for _, object in ipairs(model:GetChildren()) do
+				if object:IsA("Accessory") or object:IsA("Tool") or object:IsA("ForceField") or object:IsA("Highlight") then object:Destroy() end
+			end
+			Preview.base, Preview.baseFor = model, character
+			return model
+		end
+
+		function Preview.Build(outfit)
+			local key = Preview.Signature(outfit)
+			local cached = Preview.cache[key]
+			if cached then return cached end
+			local base = Preview.Base()
+			if not base then return nil end
+			local model = base:Clone()
+			for _, item in ipairs(outfit.accessories) do
+				pcall(Lib.DressModel, model, { id = item.id, itemType = Lib.BundleIds[item.id] and "Bundle" or "Asset" })
+			end
+			Preview.cache[key] = model
+			Preview.order[#Preview.order + 1] = key
+			while #Preview.order > 30 do
+				local oldKey = table.remove(Preview.order, 1)
+				local old = Preview.cache[oldKey]
+				Preview.cache[oldKey] = nil
+				if old then pcall(old.Destroy, old) end
+			end
+			return model
+		end
+
+		function Preview.Pack(outfit)
+			if not outfit.pack then return nil end
+			local ok, map = pcall(API.FetchBundleAnimationPack, outfit.pack.id)
+			if ok and type(map) == "table" and next(map) then return map end
+			return nil
+		end
+
+		function Preview.IsActive(outfit)
+			for _, item in ipairs(outfit.accessories) do
+				if not Lib.WornAccessories[item.id] then return false end
+			end
+			if outfit.pack then return tostring(State.CurrentActiveBundle) == tostring(outfit.pack.id) end
+			return #outfit.accessories > 0
+		end
+
+		function Preview.Pump()
+			if Preview.working then return end
+			Preview.working = true
+			task.spawn(function()
+				while #Preview.queue > 0 do
+					local job = table.remove(Preview.queue, 1)
+					if job.card.Parent then
+						local okBuild, model = pcall(Preview.Build, job.outfit)
+						if job.card.Parent then
+							if okBuild and model then
+								local packMap = Preview.Pack(job.outfit)
+								if job.card.Parent then
+									local okAttach = pcall(job.attach, model, packMap)
+									if not okAttach then pcall(job.fail) end
+								end
+							else
+								pcall(job.fail)
+							end
+						end
+					end
+					task.wait(0.05)
+				end
+				Preview.working = false
+			end)
+		end
+
+		function Preview.SetPaused(live, paused)
+			if live.paused == paused then return end
+			live.paused = paused
+			local track = live.states and live.index and live.states[live.index]
+			if track then pcall(track.AdjustSpeed, track, paused and 0 or 1) end
+		end
+
+		function Preview.SwitchState(live, index)
+			local states = live.states
+			if not states or #states == 0 then return end
+			local previous = live.index and states[live.index]
+			if previous and previous ~= states[index] then pcall(previous.Stop, previous, 0.25) end
+			live.index = index
+			live.timer = 0
+			local track = states[index]
+			pcall(track.Play, track, 0.25)
+			if live.paused then pcall(track.AdjustSpeed, track, 0) end
+		end
+
+		Lib.C(Run.RenderStepped, function(dt)
+			local live, cards = Preview.live, Preview.cards
+			if #live == 0 and #cards == 0 then return end
+			if not (EmotesSection.Visible and viewOutfits.Visible and UI.Main.Visible and not State.Minimized) then
+				for i = 1, #live do Preview.SetPaused(live[i], true) end
+				return
+			end
+			Preview.statusClock = Preview.statusClock + dt
+			if Preview.statusClock > 0.5 then
+				Preview.statusClock = 0
+				for i = #cards, 1, -1 do
+					if cards[i].frame.Parent then cards[i].Update() else table.remove(cards, i) end
+				end
+			end
+			local top = outfitScroll.AbsolutePosition.Y
+			local bottom = top + outfitScroll.AbsoluteSize.Y
+			for i = #live, 1, -1 do
+				local item = live[i]
+				if not item.viewport.Parent then
+					table.remove(live, i)
+				else
+					local y = item.viewport.AbsolutePosition.Y
+					local visible = y + item.viewport.AbsoluteSize.Y > top and y < bottom
+					Preview.SetPaused(item, not visible)
+					if visible then
+						item.yaw = item.yaw + dt * (item.hover and 1.8 or 0.35)
+						item.camera.CFrame = CFrame.lookAt(item.center + Vector3.new(math.sin(item.yaw) * item.radius, item.height, math.cos(item.yaw) * item.radius), item.center)
+						if item.states and #item.states > 0 then
+							if not item.index then
+								Preview.SwitchState(item, 1)
+							else
+								item.timer = item.timer + dt
+								if item.timer > 3.4 and #item.states > 1 then Preview.SwitchState(item, item.index % #item.states + 1) end
+							end
+						end
+					end
+				end
+			end
+		end)
+
+		do
+			local previousStop = Lib.StopEmoteWheel
+			function Lib.StopEmoteWheel()
+				if previousStop then previousStop() end
+				Preview.Clear()
+			end
+		end
+
+		local function MakeOutfitCard(outfit, index)
+			local card = Create("Frame", {
+				BackgroundColor3 = Color3.fromRGB(15, 15, 15), LayoutOrder = index, Parent = outfitScroll,
+				Create("UICorner", { CornerRadius = UDim.new(0, 10) })
+			})
+			local stroke = Create("UIStroke", { Color = Color3.fromRGB(128, 128, 128), Transparency = 0.85, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = card })
+			Lib.RegisterThemeElement(card, "BackgroundColor3", 0.5)
+			local viewport = Create("ViewportFrame", {
+				Size = UDim2.new(1, -16, 0, 168), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = Color3.fromRGB(24, 24, 24),
+				Ambient = Color3.fromRGB(170, 170, 170), LightColor = Color3.fromRGB(255, 255, 255), LightDirection = Vector3.new(-1, -1, -1), Parent = card,
+				Create("UICorner", { CornerRadius = UDim.new(0, 8) })
+			})
+			Lib.RegisterThemeElement(viewport, "BackgroundColor3", 0.7)
+			local shimmer = Lib.Skeleton.Block(viewport, UDim2.fromScale(1, 1), UDim2.new(), 8)
+			shimmer.ZIndex = 2
+			local overlay = Create("Frame", { Size = UDim2.new(1, -16, 0, 168), Position = UDim2.fromOffset(8, 8), BackgroundTransparency = 1, ZIndex = 5, Parent = card })
+
+			local function Chip(text, right, fill, ink)
+				return Create("TextLabel", {
+					AnchorPoint = Vector2.new(right and 1 or 0, 0), Position = UDim2.new(right and 1 or 0, right and -6 or 6, 0, 6), AutomaticSize = Enum.AutomaticSize.X,
+					Size = UDim2.fromOffset(0, 20), BackgroundColor3 = fill, BackgroundTransparency = 0.2, Text = text, TextColor3 = ink, TextSize = 10,
+					Font = Enum.Font.GothamBold, ZIndex = 6, Parent = overlay,
+					Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+					Create("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) })
+				})
+			end
+			local count = #outfit.accessories
+			Chip(count == 0 and "Pack only" or (count == 1 and "1 item" or (count .. " items")), false, Black, White)
+			local wornChip = Chip("Worn", true, Color3.fromRGB(70, 210, 120), Black)
+			wornChip.Visible = false
+			if outfit.pack then
+				Create("TextLabel", {
+					AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -6), Size = UDim2.new(1, -12, 0, 18), BackgroundColor3 = Black, BackgroundTransparency = 0.35,
+					Text = "Pack  \u{2022}  " .. tostring(outfit.pack.name), TextColor3 = White, TextSize = 10, Font = Enum.Font.GothamMedium,
+					TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 6, Parent = overlay,
+					Create("UICorner", { CornerRadius = UDim.new(0, 9) }),
+					Create("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) })
+				})
+			end
+
+			local nameLabel = Create("TextLabel", {
+				Size = UDim2.new(1, -16, 0, 18), Position = UDim2.fromOffset(8, 184), BackgroundTransparency = 1, Text = outfit.name,
+				TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 13, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd, Parent = card
+			})
+			Lib.RegisterThemeText(nameLabel, "Primary")
+			local sub = Create("TextLabel", {
+				Size = UDim2.new(1, -16, 0, 16), Position = UDim2.fromOffset(8, 203), BackgroundTransparency = 1,
+				Text = "Accessories: " .. count .. (outfit.pack and " + pack" or ""),
+				TextColor3 = Color3.fromRGB(150, 150, 150), TextSize = 11, Font = Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, Parent = card
+			})
+			Lib.RegisterThemeText(sub, "Secondary")
+			local applyBtn = Pill(card, "Apply", UDim2.fromOffset(8, 228), UDim2.new(1, -16, 0, 30), true)
+			local row = Create("Frame", {
+				Size = UDim2.new(1, -16, 0, 26), Position = UDim2.fromOffset(8, 266), BackgroundTransparency = 1, Parent = card,
+				Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+			})
+			local function Mini(text, order)
+				local button = Pill(row, text, UDim2.new(), UDim2.new(1 / 3, -4, 1, 0), false)
+				button.LayoutOrder = order
+				button.TextSize = 11
+				return button
+			end
+			local updateBtn, codeBtn, deleteBtn = Mini("Update", 1), Mini("Code", 2), Mini("Delete", 3)
+
+			local liveState
+			local function ClearShimmer()
+				if shimmer then
+					local gradient = shimmer:FindFirstChildOfClass("UIGradient")
+					if gradient then gradient:Destroy() end
+					shimmer:Destroy()
+					shimmer = nil
+				end
+			end
+			local function Fallback()
+				ClearShimmer()
+				local images = {}
+				for _, item in ipairs(outfit.accessories) do
+					if #images < 4 then images[#images + 1] = "rbxthumb://type=Asset&id=" .. item.id .. "&w=150&h=150" end
+				end
+				if outfit.pack and #images < 4 then
+					images[#images + 1] = "rbxthumb://type=BundleThumbnail&id=" .. tostring(outfit.pack.thumbnailId or outfit.pack.id) .. "&w=150&h=150"
+				end
+				local spots = {
+					{ UDim2.new(0, 6, 0, 28), UDim2.new(0.5, -9, 0.5, -20) }, { UDim2.new(0.5, 3, 0, 28), UDim2.new(0.5, -9, 0.5, -20) },
+					{ UDim2.new(0, 6, 0.5, 8), UDim2.new(0.5, -9, 0.5, -20) }, { UDim2.new(0.5, 3, 0.5, 8), UDim2.new(0.5, -9, 0.5, -20) }
+				}
+				if #images == 1 then spots = { { UDim2.new(0, 6, 0, 28), UDim2.new(1, -12, 1, -56) } } end
+				for i, image in ipairs(images) do
+					Create("ImageLabel", { Position = spots[i][1], Size = spots[i][2], BackgroundTransparency = 1, Image = image, ScaleType = Enum.ScaleType.Fit, ZIndex = 3, Parent = overlay })
+				end
+			end
+			local function Attach(model, packMap)
+				ClearShimmer()
+				if not viewport.Parent then return end
+				local world = Instance.new("WorldModel")
+				world.Parent = viewport
+				local camera = Instance.new("Camera")
+				camera.FieldOfView = 36
+				camera.Parent = viewport
+				viewport.CurrentCamera = camera
+				local avatar = model:Clone()
+				avatar.Parent = world
+				Lib.SettleModel(avatar, packMap ~= nil)
+				avatar:PivotTo(CFrame.new())
+				local box, size = avatar:GetBoundingBox()
+				local state = {
+					viewport = viewport, camera = camera, avatar = avatar, center = box.Position, radius = math.max(7, size.Y * 1.9), height = size.Y * 0.08,
+					yaw = 0.55, hover = false, timer = 0
+				}
+				if packMap then
+					local humanoid = avatar:FindFirstChildOfClass("Humanoid")
+					local animator = humanoid and (humanoid:FindFirstChildOfClass("Animator") or Create("Animator", { Parent = humanoid }))
+					if animator then
+						state.states = {}
+						for _, key in ipairs({ "idle", "walk", "run" }) do
+							if packMap[key] then
+								local animation = Create("Animation", { AnimationId = "rbxassetid://" .. tostring(packMap[key]) })
+								local okLoad, track = pcall(animator.LoadAnimation, animator, animation)
+								if okLoad and track then
+									track.Looped = true
+									track.Priority = Enum.AnimationPriority.Action
+									state.states[#state.states + 1] = track
+								end
+							end
+						end
+					end
+				end
+				camera.CFrame = CFrame.lookAt(state.center + Vector3.new(math.sin(state.yaw) * state.radius, state.height, math.cos(state.yaw) * state.radius), state.center)
+				liveState = state
+				Preview.live[#Preview.live + 1] = state
+			end
+
+			local function Update()
+				local active = Preview.IsActive(outfit)
+				wornChip.Visible = active
+				stroke.Color = active and Accent() or Color3.fromRGB(128, 128, 128)
+				stroke.Transparency = active and 0.2 or 0.85
+				stroke.Thickness = active and 1.5 or 1
+			end
+			Update()
+			Preview.cards[#Preview.cards + 1] = { frame = card, Update = Update }
+			card.MouseEnter:Connect(function() if liveState then liveState.hover = true end end)
+			card.MouseLeave:Connect(function() if liveState then liveState.hover = false end end)
+			Preview.queue[#Preview.queue + 1] = { card = card, outfit = outfit, attach = Attach, fail = Fallback }
+			Preview.Pump()
+
+			applyBtn.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				if applying then return end
+				applyBtn.Text = "Applying..."
+				task.spawn(function()
+					local fine = Lib.ApplyOutfit(outfit)
+					if not applyBtn.Parent then return end
+					applyBtn.Text = fine and "Applied" or "Done"
+					Update()
+					task.wait(1.6)
+					if applyBtn.Parent then applyBtn.Text = "Apply" end
+				end)
+			end)
+			updateBtn.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				local fresh = Capture(outfit.name)
+				if not fresh then
+					Lib.Notify({ Title = "Outfits", Text = "Nothing to save: wear an accessory or an animation pack first" })
+					return
+				end
+				outfits[index] = fresh
+				SaveOutfits()
+				RefreshOutfits()
+				Lib.Notify({ Title = fresh.name, Text = "Outfit updated" })
+			end)
+			codeBtn.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				local okCode, code = pcall(Lib.ShareEncode, "OUTFIT", { name = outfit.name, accessories = outfit.accessories, pack = outfit.pack })
+				if not okCode then
+					Lib.Notify({ Title = "Outfits", Text = "Could not create a code" })
+					return
+				end
+				if Lib.CopyText(code) then
+					Lib.Notify({ Title = outfit.name, Text = "Outfit code copied" })
+				else
+					codeBox.Text = code
+					Lib.Notify({ Title = outfit.name, Text = "Code placed in the field above" })
+				end
+			end)
+			local armed = false
+			deleteBtn.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				if not armed then
+					armed = true
+					deleteBtn.Text = "Sure?"
+					deleteBtn.BackgroundColor3 = Color3.fromRGB(190, 60, 60)
+					task.delay(2, function()
+						if deleteBtn.Parent and armed then
+							armed = false
+							deleteBtn.Text = "Delete"
+							deleteBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+						end
+					end)
+					return
+				end
+				table.remove(outfits, index)
+				SaveOutfits()
+				RefreshOutfits()
+			end)
+		end
+
+		function RefreshOutfits()
+			for _, child in ipairs(outfitScroll:GetChildren()) do
+				if child:IsA("Frame") then child:Destroy() end
+			end
+			Preview.live, Preview.cards, Preview.queue = {}, {}, {}
+			for index, outfit in ipairs(outfits) do MakeOutfitCard(outfit, index) end
+			outfitEmpty.Visible = #outfits == 0
+			outfitCounter.Text = #outfits .. " / " .. MAX_OUTFITS
+		end
+
+		saveBtn.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			if #outfits >= MAX_OUTFITS then
+				Lib.Notify({ Title = "Outfits", Text = "Outfit limit reached" })
+				return
+			end
+			local name = nameBox.Text:match("^%s*(.-)%s*$")
+			if name == "" then name = "Outfit " .. (#outfits + 1) end
+			local outfit = Capture(name)
+			if not outfit then
+				Lib.Notify({ Title = "Outfits", Text = "Nothing to save: wear an accessory or an animation pack first" })
+				return
+			end
+			table.insert(outfits, 1, outfit)
+			nameBox.Text = ""
+			SaveOutfits()
+			RefreshOutfits()
+			Lib.Notify({ Title = outfit.name, Text = "Outfit saved" })
+		end)
+
+		importBtn.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			local kind, data = Lib.ShareDecode(codeBox.Text)
+			if kind ~= "OUTFIT" then
+				Lib.Notify({ Title = "Outfits", Text = kind and "This is not an outfit code" or tostring(data) })
+				return
+			end
+			local outfit = Sanitize(data)
+			if not outfit then
+				Lib.Notify({ Title = "Outfits", Text = "Damaged code" })
+				return
+			end
+			if #outfits >= MAX_OUTFITS then
+				Lib.Notify({ Title = "Outfits", Text = "Outfit limit reached" })
+				return
+			end
+			table.insert(outfits, 1, outfit)
+			codeBox.Text = ""
+			SaveOutfits()
+			RefreshOutfits()
+			Lib.Notify({ Title = outfit.name, Text = "Outfit imported" })
+		end)
+
+		local wheelScroll = Create("ScrollingFrame", {
+			Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100),
+			BorderSizePixel = 0, Parent = viewWheel,
+			Create("UIListLayout", { Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder }),
+			Create("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 15) })
+		})
+		Lib.BindCanvas(wheelScroll, 20)
+
+		local groupMain = Lib.CreateFeatureGroup(wheelScroll, "Emote Wheel", 1)
+		Lib.CreateSettingToggleItem(groupMain, "Emote Wheel", "Quick access to your favourite emotes without opening the hub", Cfg.Enabled, function(value)
+			Cfg.Enabled = value
+			SaveWheel()
+			Apply()
+		end)
+		Lib.CreateSettingChoiceItem(groupMain, "Wheel Design", { { "Radial", "Radial" }, { "Taskbar", "Taskbar" } }, Cfg.Design, function(value)
+			Cfg.Design = value
+			Wheel.TaskbarHidden = false
+			SaveWheel()
+			Wheel.HideTaskbar()
+			Apply()
+		end)
+		Lib.CreateSettingChoiceItem(groupMain, "Radial Selection", { { "Release key", "Release" }, { "Click", "Click" } }, Cfg.Select, function(value)
+			Cfg.Select = value
+			SaveWheel()
+		end)
+		Lib.CreateSettingButtonItem(groupMain, "Keybind", "Assign a key to Emote Wheel in Settings > Binds", function()
+			pcall(function()
+				Lib.SwitchMainTab("Settings")
+				Lib.SwitchSettingsTab("Binds")
+			end)
+		end, true)
+
+		local groupSlots = Lib.CreateFeatureGroup(wheelScroll, "Wheel Slots", 2)
+		local tileHolder = Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = -1, Parent = groupSlots,
+			Create("UIGridLayout", { CellSize = UDim2.fromOffset(72, 72), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+			Create("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14), PaddingBottom = UDim.new(0, 12) })
+		})
+
+		local tiles = {}
+		local picker, pickerList, pickerTitle, pickerIndex
+
+		local function RefreshTiles()
+			for i = 1, SLOTS do
+				local tile, slot = tiles[i], Cfg.Slots[i]
+				if tile then
+					if slot then
+						tile.image.Image = Thumb(slot, 150)
+						tile.image.Visible = true
+						tile.plus.Visible = false
+					else
+						tile.image.Visible = false
+						tile.plus.Visible = true
+					end
+				end
+			end
+		end
+
+		local function SlotsChanged()
+			SaveWheel()
+			RefreshTiles()
+			if radial then radial.Refresh() end
+			if barShown then RebuildBar() end
+		end
+
+		local function SlotOf(id)
+			for i = 1, SLOTS do
+				local slot = Cfg.Slots[i]
+				if slot and tostring(slot.id) == tostring(id) then return i end
+			end
+		end
+
+		function Lib.WheelHas(id)
+			return SlotOf(id) ~= nil
+		end
+
+		function Lib.WheelToggle(data)
+			local index = SlotOf(data.id)
+			if index then
+				Cfg.Slots[index] = nil
+				SlotsChanged()
+				return false
+			end
+			for i = 1, SLOTS do
+				if not Cfg.Slots[i] then
+					Cfg.Slots[i] = { id = data.id, itemType = data.itemType == "Bundle" and "Bundle" or "Asset", name = data.name, price = data.price, thumbnailId = data.thumbnailId or data.id }
+					SlotsChanged()
+					return true
+				end
+			end
+			return nil
+		end
+
+		for i = 1, SLOTS do
+			local tile = Create("TextButton", {
+				LayoutOrder = i, BackgroundColor3 = Color3.fromRGB(22, 22, 22), Text = "", AutoButtonColor = false, Parent = tileHolder,
+				Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
+				Create("UIStroke", { Color = Color3.fromRGB(128, 128, 128), Transparency = 0.75, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+			})
+			Lib.RegisterThemeElement(tile, "BackgroundColor3", 0.7)
+			local image = Create("ImageLabel", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -14, 1, -14), BackgroundTransparency = 1,
+				ScaleType = Enum.ScaleType.Fit, Visible = false, Parent = tile
+			})
+			local plus = Create("TextLabel", {
+				Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "+", TextColor3 = Color3.fromRGB(130, 130, 134), TextSize = 26,
+				Font = Enum.Font.GothamMedium, Parent = tile
+			})
+			Create("TextLabel", {
+				Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = Black, BackgroundTransparency = 0.4, Text = tostring(i),
+				TextColor3 = White, TextSize = 10, Font = Enum.Font.GothamBold, ZIndex = 3, Parent = tile,
+				Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+			tiles[i] = { image = image, plus = plus }
+			tile.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				Lib.OpenWheelPicker(i)
+			end)
+		end
+
+		Lib.CreateSettingButtonItem(groupSlots, "Fill from Saved", "Use your first eight saved emotes", function()
+			local list = Lib.EmoteStores.Saved.List()
+			if #list == 0 then
+				Lib.Notify({ Title = "Emote Wheel", Text = "Save emotes with the star in Marketplace first" })
+				return
+			end
+			for i = 1, SLOTS do
+				local entry = list[i]
+				if entry then
+					local data = entry.data
+					Cfg.Slots[i] = { id = data.id, itemType = data.itemType == "Bundle" and "Bundle" or "Asset", name = data.name, price = data.price, thumbnailId = data.thumbnailId or data.id }
+				else
+					Cfg.Slots[i] = nil
+				end
+			end
+			SlotsChanged()
+		end, false)
+		Lib.CreateSettingButtonItem(groupSlots, "Clear all slots", "Empty every slot of the wheel and the taskbar", function()
+			for i = 1, SLOTS do Cfg.Slots[i] = nil end
+			SlotsChanged()
+		end, true)
+
+		local groupLook = Lib.CreateFeatureGroup(wheelScroll, "Look and Behaviour", 3)
+		Lib.CreateSettingSliderItem(groupLook, "Wheel Size", "Size of the radial wheel", 60, 140, Cfg.Scale, function(value)
+			Cfg.Scale = value
+			SaveWheel()
+			if radial and Wheel.IsOpen then radial.Scale.Scale = value / 100 end
+		end, false, "%", 5)
+		Lib.CreateSettingSliderItem(groupLook, "Taskbar Offset", "Distance between the taskbar and the bottom edge of the screen", 0, 200, Cfg.Offset, function(value)
+			Cfg.Offset = value
+			SaveWheel()
+			if bar and barShown and not hiddenNow then bar.Position = BarGoal(false) end
+		end, false, " px", 2)
+		Lib.CreateSettingToggleItem(groupLook, "Taskbar Auto-hide", "The taskbar slides away and returns when the cursor goes to the bottom edge", Cfg.AutoHide, function(value)
+			Cfg.AutoHide = value
+			SaveWheel()
+			if barShown then
+				Wheel.HideTaskbar()
+				Apply()
+			end
+		end)
+		Lib.CreateSettingToggleItem(groupLook, "Wheel Button", "A draggable on-screen button that opens the radial wheel, handy on touch devices", Cfg.Button == true, function(value)
+			Cfg.Button = value
+			SaveWheel()
+			UpdateFab()
+		end, true)
+
+		picker = Create("Frame", {
+			Size = UDim2.fromScale(1, 1), BackgroundColor3 = Black, BackgroundTransparency = 0.45, Visible = false, Active = true, ZIndex = 30, Parent = viewWheel
+		})
+		local panel = Create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.96, 0, 0.96, 0),
+			BackgroundColor3 = Color3.fromRGB(15, 15, 15), ZIndex = 31, Parent = picker,
+			Create("UICorner", { CornerRadius = UDim.new(0, 12) }),
+			Create("UIStroke", { Color = Color3.fromRGB(128, 128, 128), Transparency = 0.8, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+			Create("UISizeConstraint", { MaxSize = Vector2.new(720, 580), MinSize = Vector2.new(320, 320) })
+		})
+		Lib.RegisterThemeElement(panel, "BackgroundColor3", 0.5)
+
+		local Picker = { tab = "Saved", filter = "All", query = "", gen = 0, results = {}, cursors = {}, exhausted = {}, seen = {}, loading = false, typing = 0, tabs = {}, chips = {} }
+
+		pickerTitle = Create("TextLabel", {
+			Size = UDim2.new(1, -70, 0, 20), Position = UDim2.fromOffset(16, 12), BackgroundTransparency = 1, Text = "Wheel slot 1", TextColor3 = Color3.fromRGB(240, 240, 240),
+			TextSize = 15, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 32, Parent = panel
+		})
+		Lib.RegisterThemeText(pickerTitle, "Primary")
+		Picker.sub = Create("TextLabel", {
+			Size = UDim2.new(1, -70, 0, 14), Position = UDim2.fromOffset(16, 33), BackgroundTransparency = 1, Text = "Empty slot", TextColor3 = Color3.fromRGB(140, 140, 140),
+			TextSize = 11, Font = Enum.Font.Gotham, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 32, Parent = panel
+		})
+		Lib.RegisterThemeText(Picker.sub, "Secondary")
+		local pickerX = Create("TextButton", {
+			Size = UDim2.fromOffset(30, 30), Position = UDim2.new(1, -42, 0, 10), BackgroundTransparency = 1, Text = "\u{00D7}", TextSize = 22, Font = Enum.Font.GothamBold,
+			TextColor3 = Color3.fromRGB(150, 150, 150), AutoButtonColor = false, ZIndex = 33, Parent = panel
+		})
+		Lib.RegisterThemeText(pickerX, "Secondary")
+		pickerX.MouseEnter:Connect(function() Lib.Tween(pickerX, 0.15, Quad, Out, { TextColor3 = Color3.fromRGB(235, 235, 235) }) end)
+		pickerX.MouseLeave:Connect(function() Lib.Tween(pickerX, 0.15, Quad, Out, { TextColor3 = Color3.fromRGB(150, 150, 150) }) end)
+
+		Picker.box = Create("TextBox", {
+			Size = UDim2.new(1, -28, 0, 34), Position = UDim2.fromOffset(14, 56), BackgroundColor3 = Color3.fromRGB(22, 22, 22), Text = "",
+			PlaceholderText = "Search emotes and animation packs in Marketplace...", PlaceholderColor3 = Color3.fromRGB(120, 120, 120), TextColor3 = Color3.fromRGB(235, 235, 235),
+			TextSize = 12, Font = Enum.Font.GothamMedium, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 32, Parent = panel,
+			Create("UICorner", { CornerRadius = UDim.new(0, 8) }),
+			Create("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) })
+		})
+		Lib.RegisterThemeElement(Picker.box, "BackgroundColor3", 0.7)
+		Lib.RegisterThemeText(Picker.box, "Primary")
+
+		local function Segment(parent, text, size, position)
+			local button = Create("TextButton", {
+				Size = size, Position = position, BackgroundColor3 = Color3.fromRGB(32, 32, 32), Text = text, TextColor3 = Color3.fromRGB(200, 200, 200), TextSize = 11,
+				Font = Enum.Font.GothamBold, AutoButtonColor = false, ZIndex = 33, Parent = parent,
+				Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+			return button
+		end
+		local function Paint(button, on)
+			Lib.Tween(button, 0.18, Quad, Out, { BackgroundColor3 = on and White or Color3.fromRGB(32, 32, 32), TextColor3 = on and Black or Color3.fromRGB(200, 200, 200) })
+		end
+
+		for i, name in ipairs({ "Saved", "Recent", "Marketplace" }) do
+			Picker.tabs[name] = Segment(panel, name, UDim2.fromOffset(i == 3 and 104 or 70, 26), UDim2.fromOffset(14 + (i - 1) * 76, 100))
+		end
+		local chipEdge = { All = -142, Emotes = -78, Packs = -14 }
+		for i, name in ipairs({ "All", "Emotes", "Packs" }) do
+			local chip = Segment(panel, name, UDim2.fromOffset(i == 1 and 40 or 58, 24), UDim2.new(1, chipEdge[name], 0, 101))
+			chip.AnchorPoint = Vector2.new(1, 0)
+			Picker.chips[name] = chip
+		end
+
+		Picker.banner = Create("TextButton", {
+			Size = UDim2.new(1, -28, 0, 30), Position = UDim2.fromOffset(14, 136), BackgroundColor3 = Color3.fromRGB(32, 32, 32), Text = "", AutoButtonColor = false,
+			Visible = false, ZIndex = 33, Parent = panel,
+			Create("UICorner", { CornerRadius = UDim.new(0, 8) })
+		})
+		Lib.RegisterThemeElement(Picker.banner, "BackgroundColor3", 0.7)
+		Picker.bannerText = Create("TextLabel", {
+			Size = UDim2.new(1, -20, 1, 0), Position = UDim2.fromOffset(10, 0), BackgroundTransparency = 1, Text = "", TextColor3 = Color3.fromRGB(235, 235, 235), TextSize = 12,
+			Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 34, Parent = Picker.banner
+		})
+		Lib.RegisterThemeText(Picker.bannerText, "Primary")
+
+		Picker.grid = Create("ScrollingFrame", {
+			Size = UDim2.new(1, -28, 1, -194), Position = UDim2.fromOffset(14, 136), BackgroundTransparency = 1, ScrollBarThickness = 2,
+			ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100), BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 32, Parent = panel,
+			Create("UIGridLayout", { CellSize = UDim2.fromOffset(112, 138), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+			Create("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 6), PaddingBottom = UDim.new(0, 8) })
+		})
+		pickerList = Picker.grid
+		Picker.status = Create("TextLabel", {
+			Size = UDim2.new(1, -60, 0, 80), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), BackgroundTransparency = 1, Text = "",
+			TextColor3 = Color3.fromRGB(150, 150, 150), TextSize = 13, Font = Enum.Font.GothamMedium, TextWrapped = true, Visible = false, ZIndex = 33, Parent = panel
+		})
+		Lib.RegisterThemeText(Picker.status, "Secondary")
+
+		local pickerClear = Pill(panel, "Clear slot", UDim2.new(0, 14, 1, -44), UDim2.new(0.3, -14, 0, 32), false)
+		Picker.more = Pill(panel, "Load more", UDim2.new(0.5, -60, 1, -44), UDim2.fromOffset(120, 32), false)
+		local pickerClose = Pill(panel, "Close", UDim2.new(0.7, 0, 1, -44), UDim2.new(0.3, -14, 0, 32), true)
+		pickerClear.ZIndex, Picker.more.ZIndex, pickerClose.ZIndex = 33, 33, 33
+		Picker.more.Visible = false
+
+		local function ClosePicker()
+			picker.Visible = false
+			pickerIndex = nil
+			Picker.gen = Picker.gen + 1
+			Picker.loading = false
+		end
+
+		function Picker.Kinds()
+			if Picker.filter == "Emotes" then return { "Emotes" } end
+			if Picker.filter == "Packs" then return { "Packs" } end
+			return { "Emotes", "Packs" }
+		end
+
+		function Picker.HasMore()
+			for _, kind in ipairs(Picker.Kinds()) do
+				if not Picker.exhausted[kind] then return true end
+			end
+			return false
+		end
+
+		function Picker.Search(kind, keyword, cursor)
+			local info = kind == "Packs" and { name = "AnimationBundles", sub = 38, item = "Bundle", label = "Animation Pack" } or { name = "EmoteAnimations", sub = 39, item = "Asset", label = "Emote" }
+			local query = "limit=30&SortType=2&SortAggregation=5"
+			if keyword ~= "" then query = query .. "&Keyword=" .. Http:UrlEncode(keyword) end
+			if cursor and cursor ~= "" then query = query .. "&cursor=" .. cursor end
+			local urls = {
+				"https://catalog.roproxy.com/v1/search/items/details?category=AvatarAnimations&subcategory=" .. info.name .. "&" .. query,
+				"https://catalog.roproxy.com/v1/search/items/details?category=12&subcategory=" .. info.sub .. "&" .. query,
+				"https://catalog.roblox.com/v1/search/items/details?category=12&subcategory=" .. info.sub .. "&" .. query
+			}
+			local failure
+			for _, url in ipairs(urls) do
+				local ok, body, reason = API.HTTPRequest(url)
+				if not ok then
+					failure = reason or "request failed"
+				else
+					local decOk, decoded = pcall(Http.JSONDecode, Http, body)
+					if not decOk or type(decoded) ~= "table" then
+						failure = "response is not valid JSON"
+					elseif decoded.errors and decoded.errors[1] then
+						failure = tostring(decoded.errors[1].message or decoded.errors[1].code)
+					elseif type(decoded.data) == "table" then
+						local items = {}
+						for _, item in ipairs(decoded.data) do
+							if (item.itemType or info.item) == info.item and item.id then
+								local price = "Off Sale"
+								if item.priceStatus == "Free" or item.price == 0 then
+									price = "Free"
+								elseif item.price then
+									price = tostring(item.price) .. " Robux"
+								end
+								items[#items + 1] = {
+									id = item.id, itemType = info.item, name = item.name or info.label, price = price, thumbnailId = item.id,
+									creator = (item.creator and item.creator.name) or item.creatorName or "Unknown creator"
+								}
+							end
+						end
+						return items, decoded.nextPageCursor
+					end
+				end
+			end
+			return nil, nil, failure
+		end
+
+		function Picker.SlotOf(id)
+			for i = 1, SLOTS do
+				local slot = Cfg.Slots[i]
+				if slot and tostring(slot.id) == tostring(id) then return i end
+			end
+			return nil
+		end
+
+		function Picker.Card(data, order)
+			local isPack = data.itemType == "Bundle"
+			local current = pickerIndex and Cfg.Slots[pickerIndex]
+			local selected = current ~= nil and tostring(current.id) == tostring(data.id)
+			local button = Create("TextButton", {
+				BackgroundColor3 = Color3.fromRGB(22, 22, 22), Text = "", AutoButtonColor = false, LayoutOrder = order, ZIndex = 33, Parent = Picker.grid,
+				Create("UICorner", { CornerRadius = UDim.new(0, 9) })
+			})
+			Lib.RegisterThemeElement(button, "BackgroundColor3", 0.7)
+			local stroke = Create("UIStroke", {
+				Color = selected and Accent() or Color3.fromRGB(128, 128, 128), Transparency = selected and 0.1 or 0.85, Thickness = selected and 1.5 or 1,
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = button
+			})
+			local thumb = Create("ImageLabel", {
+				Size = UDim2.new(1, -12, 0, 84), Position = UDim2.fromOffset(6, 6), BackgroundColor3 = Color3.fromRGB(30, 30, 30), ScaleType = Enum.ScaleType.Fit,
+				Image = Thumb({ itemType = data.itemType, id = data.id, thumbnailId = data.thumbnailId }, 150), ZIndex = 34, Parent = button,
+				Create("UICorner", { CornerRadius = UDim.new(0, 7) })
+			})
+			Lib.RegisterThemeElement(thumb, "BackgroundColor3", 0.7)
+			Create("TextLabel", {
+				AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, -4), AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 16), BackgroundColor3 = Black,
+				BackgroundTransparency = 0.3, Text = isPack and "Pack" or "Emote", TextColor3 = White, TextSize = 9, Font = Enum.Font.GothamBold, ZIndex = 36, Parent = thumb,
+				Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+				Create("UIPadding", { PaddingLeft = UDim.new(0, 7), PaddingRight = UDim.new(0, 7) })
+			})
+			local used = Picker.SlotOf(data.id)
+			if selected or used then
+				Create("TextLabel", {
+					AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 16),
+					BackgroundColor3 = selected and Accent() or Black, BackgroundTransparency = selected and 0 or 0.3, Text = "#" .. tostring(used), TextColor3 = selected and Black or White,
+					TextSize = 9, Font = Enum.Font.GothamBold, ZIndex = 36, Parent = thumb,
+					Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+					Create("UIPadding", { PaddingLeft = UDim.new(0, 7), PaddingRight = UDim.new(0, 7) })
+				})
+			end
+			local nameLabel = Create("TextLabel", {
+				Size = UDim2.new(1, -12, 0, 28), Position = UDim2.fromOffset(6, 96), BackgroundTransparency = 1, Text = tostring(data.name or "Emote"), TextColor3 = Color3.fromRGB(240, 240, 240),
+				TextSize = 11, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true,
+				TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 34, Parent = button
+			})
+			Lib.RegisterThemeText(nameLabel, "Primary")
+			local priceLabel = Create("TextLabel", {
+				Size = UDim2.new(1, -12, 0, 12), Position = UDim2.fromOffset(6, 122), BackgroundTransparency = 1, Text = tostring(data.price or ""),
+				TextColor3 = data.price == "Free" and Color3.fromRGB(80, 220, 120) or Color3.fromRGB(140, 140, 140), TextSize = 10, Font = Enum.Font.Gotham,
+				TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 34, Parent = button
+			})
+			if data.price ~= "Free" then Lib.RegisterThemeText(priceLabel, "Secondary") end
+			button.MouseEnter:Connect(function() Lib.Tween(stroke, 0.15, Quad, Out, { Transparency = 0.35 }) end)
+			button.MouseLeave:Connect(function() Lib.Tween(stroke, 0.15, Quad, Out, { Transparency = selected and 0.1 or 0.85 }) end)
+			button.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				if pickerIndex then
+					Cfg.Slots[pickerIndex] = {
+						id = data.id, itemType = isPack and "Bundle" or "Asset", name = data.name, price = data.price, thumbnailId = data.thumbnailId or data.id
+					}
+					SlotsChanged()
+				end
+				ClosePicker()
+			end)
+		end
+
+		function Picker.Render()
+			for _, child in ipairs(Picker.grid:GetChildren()) do
+				if child:IsA("GuiObject") then child:Destroy() end
+			end
+			local tab, query = Picker.tab, Picker.query
+			local lowered = query:lower()
+			local list = {}
+			if tab == "Marketplace" then
+				list = Picker.results
+			else
+				local seen = {}
+				local store = tab == "Saved" and Lib.EmoteStores.Saved or Lib.EmoteStores.Recent
+				for _, entry in ipairs(store.List()) do
+					local data = entry.data
+					local key = tostring(data.id)
+					if not seen[key] and (lowered == "" or tostring(data.name or ""):lower():find(lowered, 1, true)) then
+						seen[key] = true
+						list[#list + 1] = data
+					end
+				end
+			end
+			for order, data in ipairs(list) do Picker.Card(data, order) end
+			local banner = tab ~= "Marketplace" and query ~= ""
+			Picker.banner.Visible = banner
+			if banner then Picker.bannerText.Text = 'Search "' .. query .. '" in Marketplace' end
+			local top = banner and 174 or 136
+			Picker.grid.Position = UDim2.fromOffset(14, top)
+			Picker.grid.Size = UDim2.new(1, -28, 1, -(top + 58))
+			local message
+			if tab == "Marketplace" then
+				if #list == 0 then
+					if Picker.loading then
+						message = "Searching Marketplace..."
+					elseif Picker.error then
+						message = "Could not reach Marketplace\n" .. Picker.error:sub(1, 160)
+					else
+						message = "No results found"
+					end
+				end
+			elseif #list == 0 then
+				if query ~= "" then
+					message = "No matches in this list"
+				elseif tab == "Saved" then
+					message = "No saved emotes yet\nTap the star on an emote card to save it"
+				else
+					message = "Nothing played recently yet"
+				end
+			end
+			Picker.status.Visible = message ~= nil
+			Picker.status.Text = message or ""
+			Picker.status.Position = UDim2.new(0.5, 0, 0.5, banner and 30 or 12)
+			Picker.more.Visible = tab == "Marketplace" and #list > 0 and Picker.HasMore()
+			Picker.more.Text = Picker.loading and "Loading..." or "Load more"
+			for name, button in pairs(Picker.chips) do button.Visible = tab == "Marketplace" end
+		end
+
+		function Picker.Load(reset)
+			Picker.gen = Picker.gen + 1
+			local gen = Picker.gen
+			if reset then
+				Picker.results, Picker.cursors, Picker.exhausted, Picker.seen = {}, {}, {}, {}
+				Picker.error = nil
+				Picker.grid.CanvasPosition = Vector2.zero
+			end
+			Picker.loading = true
+			Picker.loadedKey = Picker.query .. "|" .. Picker.filter
+			Picker.Render()
+			local kinds = Picker.Kinds()
+			task.spawn(function()
+				local jobs, pending = {}, 0
+				for _, kind in ipairs(kinds) do
+					if not Picker.exhausted[kind] then
+						pending = pending + 1
+						local keyword, cursor = Picker.query, Picker.cursors[kind]
+						task.spawn(function()
+							local ok, items, nextCursor, failure = pcall(Picker.Search, kind, keyword, cursor)
+							if not ok then
+								failure, items, nextCursor = items, nil, nil
+							end
+							jobs[kind] = { items = items, cursor = nextCursor, failure = failure }
+							pending = pending - 1
+						end)
+					end
+				end
+				local deadline = os.clock() + 30
+				while pending > 0 and os.clock() < deadline do task.wait(0.05) end
+				if gen ~= Picker.gen then return end
+				local lists, anyOk, failure = {}, false, nil
+				for _, kind in ipairs(kinds) do
+					local job = jobs[kind]
+					if job then
+						if job.items then
+							anyOk = true
+							lists[#lists + 1] = job.items
+							Picker.cursors[kind] = job.cursor
+							if not job.cursor then Picker.exhausted[kind] = true end
+						else
+							failure = failure or job.failure
+						end
+					end
+				end
+				local longest = 0
+				for _, list in ipairs(lists) do longest = math.max(longest, #list) end
+				for i = 1, longest do
+					for _, list in ipairs(lists) do
+						local item = list[i]
+						if item and not Picker.seen[tostring(item.id)] then
+							Picker.seen[tostring(item.id)] = true
+							Picker.results[#Picker.results + 1] = item
+						end
+					end
+				end
+				Picker.loading = false
+				if not anyOk and #Picker.results == 0 then Picker.error = tostring(failure or "No response") end
+				Picker.Render()
+			end)
+		end
+
+		function Picker.SetTab(name)
+			Picker.tab = name
+			for key, button in pairs(Picker.tabs) do Paint(button, key == name) end
+			if name == "Marketplace" then
+				if Picker.loadedKey ~= Picker.query .. "|" .. Picker.filter then
+					Picker.Load(true)
+				else
+					Picker.Render()
+				end
+			else
+				Picker.Render()
+			end
+		end
+
+		function Picker.SetFilter(name)
+			Picker.filter = name
+			for key, button in pairs(Picker.chips) do Paint(button, key == name) end
+			if Picker.tab == "Marketplace" then Picker.Load(true) end
+		end
+
+		for name, button in pairs(Picker.tabs) do
+			button.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				Picker.SetTab(name)
+			end)
+		end
+		for name, button in pairs(Picker.chips) do
+			button.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				Picker.SetFilter(name)
+			end)
+		end
+		Picker.banner.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			Picker.SetTab("Marketplace")
+		end)
+		Picker.more.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			if not Picker.loading and Picker.HasMore() then Picker.Load(false) end
+		end)
+		Picker.box:GetPropertyChangedSignal("Text"):Connect(function()
+			if Picker.suspend then return end
+			Picker.query = Picker.box.Text:match("^%s*(.-)%s*$")
+			Picker.typing = Picker.typing + 1
+			local token = Picker.typing
+			task.delay(0.55, function()
+				if token ~= Picker.typing or not picker.Visible then return end
+				if Picker.tab == "Marketplace" then
+					if Picker.loadedKey ~= Picker.query .. "|" .. Picker.filter then Picker.Load(true) end
+				else
+					Picker.Render()
+				end
+			end)
+		end)
+		Picker.box.FocusLost:Connect(function(enterPressed)
+			if enterPressed and Picker.query ~= "" and Picker.tab ~= "Marketplace" then Picker.SetTab("Marketplace") end
+		end)
+		pickerX.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			ClosePicker()
+		end)
+		pickerClose.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			ClosePicker()
+		end)
+		pickerClear.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			if pickerIndex then
+				Cfg.Slots[pickerIndex] = nil
+				SlotsChanged()
+			end
+			ClosePicker()
+		end)
+
+		function Lib.OpenWheelPicker(index)
+			pickerIndex = index
+			pickerTitle.Text = "Wheel slot " .. index
+			local slot = Cfg.Slots[index]
+			Picker.sub.Text = slot and tostring(slot.name or "Emote") or "Empty slot"
+			Picker.suspend = true
+			Picker.box.Text = ""
+			Picker.suspend = false
+			Picker.query = ""
+			Picker.loadedKey = nil
+			Picker.results, Picker.cursors, Picker.exhausted, Picker.seen, Picker.error = {}, {}, {}, {}, nil
+			Picker.filter = "All"
+			for key, button in pairs(Picker.chips) do Paint(button, key == "All") end
+			local startTab = "Marketplace"
+			if #Lib.EmoteStores.Saved.List() > 0 then
+				startTab = "Saved"
+			elseif #Lib.EmoteStores.Recent.List() > 0 then
+				startTab = "Recent"
+			end
+			picker.Visible = true
+			Picker.SetTab(startTab)
+		end
+
+		RefreshTiles()
+
+		local previousHook = Lib.OnEmotesTab
+		function Lib.OnEmotesTab(tabName)
+			if previousHook then previousHook(tabName) end
+			if tabName == "Outfits" then
+				RefreshOutfits()
+			elseif tabName == "Wheel" then
+				ClosePicker()
+				RefreshTiles()
+			end
+		end
+
+		RefreshOutfits()
+		task.defer(Apply)
+	end)
+	if not okOutfitsWheel then
+		warn("[Septus Hub] Outfits and Emote Wheel failed to load: " .. tostring(errOutfitsWheel))
+	end
+
 
 	function Lib.LoadEmotesPage(page)
 		if State.EmotesLoading then return end
@@ -38124,7 +44709,7 @@ function Lib.BuildUIPreview(parent, scale, layoutOrder, options)
 		Home = { "Overview", "Account", "Update Log" },
 		Features = { "Movement", "Visuals", "Combat" },
 		Scripts = { "Browse", "Saved", "Recent" },
-		Emotes = { "Emotes", "Accessories", "Saved", "Recent", "Collections", "Accessory Folders" },
+		Emotes = { "Emotes", "Accessories", "Clothing", "Body", "Saved", "Recent", "Emotes Folders", "Accessory Folders", "Clothing Folders", "Body Folders" },
 		Settings = { "Appearance", "Config" }
 	}
 	local reg = { card = {}, item = {}, input = {}, primary = {}, secondary = {}, accent = {}, thumb = {}, button = {}, switch = {}, slider = {}, nav = {}, sub = {} }
@@ -41504,7 +48089,8 @@ do
 
 	local Pages = Lib.BuildAppearanceTabs(View_Appearance)
 
-	local THEMES_FILE = "SeptusHub_Themes.json"
+	local THEMES_FILE = "SeptusHub_Themes_" .. tostring(App.Player.UserId) .. ".json"
+	local LEGACY_THEMES_FILE = "SeptusHub_Themes.json"
 	local THEME_KEYS = { "Background", "Surface", "Text", "Accent", "Item", "Muted", "SwitchOff" }
 
 	local function SaveCustomThemes()
@@ -41523,14 +48109,23 @@ do
 	local function LoadCustomThemes()
 		if not (isfile and readfile) then return end
 		pcall(function()
+			if not isfile(THEMES_FILE) and writefile and isfile(LEGACY_THEMES_FILE) then
+				writefile(THEMES_FILE, readfile(LEGACY_THEMES_FILE))
+			end
 			if not isfile(THEMES_FILE) then return end
+			local dropped = false
 			for _, entry in ipairs(Services.HttpService:JSONDecode(readfile(THEMES_FILE))) do
 				local theme = { Name = tostring(entry.Name or "Custom") }
 				for _, key in ipairs(THEME_KEYS) do
 					theme[key] = Color3.fromHex(entry[key])
 				end
-				table.insert(State.CustomThemes, theme)
+				if Lib.Advent and Lib.Advent.IsLockedCopy(theme) then
+					dropped = true
+				else
+					table.insert(State.CustomThemes, theme)
+				end
 			end
+			if dropped then SaveCustomThemes() end
 		end)
 	end
 
@@ -42180,11 +48775,15 @@ do
 			end
 		end
 
-		function Lib.SelectTheme(index)
+		function Lib.SelectTheme(index, auto)
 			local spec = Lib.ResolveTheme(index)
 			if not spec then return end
+			if not auto and State.ThemeAuto then
+				local control = Lib.ToggleControls["Time of Day Theme"]
+				if control then control.Set(false) else State.ThemeAuto = false end
+			end
 			State.SelectedThemeIndex = index
-			Lib.ApplyTheme(spec)
+			Lib.ThemeTransition(spec, function() Lib.ApplyTheme(spec) end)
 			UpdateSelection()
 		end
 
@@ -42295,6 +48894,9 @@ do
 				AddCard(0, 200, "Halloween 🎃", Lib.HalloweenTheme)
 				AddCard(-1, 201, "Winter ❄", Lib.WinterTheme)
 				AddCard(-2, 202, "GTA VI 🌴", Lib.GTATheme)
+				for k = 3, 6 do
+					AddCard(-k, 200 + k, Lib.TimeThemes[-k].Label, Lib.TimeThemes[-k])
+				end
 				if Lib.Advent then
 					for _, reward in ipairs(Lib.Advent.Unlocked(Lib.Advent.ThemeKinds)) do
 						AddCard(-100 - reward.day, 300 + reward.day, reward.name, reward.spec)
@@ -42769,7 +49371,29 @@ do
 
 	CreateThemePicker(Pages.Theme, 1)
 
-	local ThemeWindowGroup = Lib.CreateFeatureGroup(Pages.Theme, "Window Customization", 2)
+	do
+		local TimeGroup = Lib.CreateFeatureGroup(Pages.Theme, "Time of Day", 2)
+		Lib.SearchGroups[TimeGroup] = true
+		Lib.CreateSettingToggleItem(TimeGroup, "Time of Day Theme", "Switches Morning, Day, Evening and Night themes automatically by your local time", State.ThemeAuto, function(value)
+			State.ThemeAuto = value
+			if value then Lib.ApplyTimeTheme() end
+		end, true)
+		Lib.ConfigExtras.ThemeAuto = {
+			Dump = function() return { Value = State.ThemeAuto } end,
+			Apply = function(data)
+				local control = Lib.ToggleControls["Time of Day Theme"]
+				if control and data.Value ~= nil then control.Set(data.Value == true) end
+			end
+		}
+		task.spawn(function()
+			while not State.Unloaded do
+				task.wait(15)
+				Lib.ApplyTimeTheme()
+			end
+		end)
+	end
+
+	local ThemeWindowGroup = Lib.CreateFeatureGroup(Pages.Theme, "Window Customization", 3)
 	Lib.SearchGroups[ThemeWindowGroup] = true
 	Lib.CreateSettingSliderItem(ThemeWindowGroup, "Corner Radius", "Adjust the roundness of the main window corners", 0, 28, State.CornerRadius, function(val)
 		Lib.SetCornerRadius(val)
@@ -42783,6 +49407,19 @@ do
 		State.PanelTransparency = val
 		Lib.ApplyPanelTransparency()
 	end, true)
+
+	local ThemeFxGroup = Lib.CreateFeatureGroup(Pages.Theme, "Theme Animation", 4)
+	Lib.SearchGroups[ThemeFxGroup] = true
+	Lib.CreateSettingChoiceItem(ThemeFxGroup, "Theme Transition", { "Wave", "Sweep", "Off" }, State.ThemeAnim, function(value)
+		State.ThemeAnim = value
+	end, true)
+	Lib.ConfigExtras.ThemeAnim = {
+		Dump = function() return { Value = State.ThemeAnim } end,
+		Apply = function(data)
+			local control = Lib.ChoiceControls["Theme Transition"]
+			if control and data.Value then control.Set(data.Value) end
+		end
+	}
 
 	local WindowStyleGroup = Lib.CreateFeatureGroup(Pages.Window, "Navigation & Layout", 1)
 	Lib.SearchGroups[WindowStyleGroup] = true
@@ -42824,7 +49461,33 @@ do
 		Lib.ApplyHeader()
 	end, true)
 
+	local GlassGroup = Lib.CreateFeatureGroup(Pages.Window, "Glass & Blur", 2)
+	Lib.SearchGroups[GlassGroup] = true
+	Lib.CreateSettingToggleItem(GlassGroup, "Menu Backdrop Blur", "Softly blurs the game scene behind the menu while it is open", State.MenuBlur, function(val)
+		State.MenuBlur = val
+		Lib.MenuBlurSet(UI.Main.Visible and not State.MenuHiding)
+	end)
+	Lib.CreateSettingSliderItem(GlassGroup, "Backdrop Blur Strength", "How strong the scene blur behind the menu is", 2, 40, State.MenuBlurSize, function(val)
+		State.MenuBlurSize = val
+		if State.MenuBlur and UI.Main.Visible and not State.MenuHiding then Lib.MenuBlurSet(true) end
+	end)
+	Lib.CreateSettingToggleItem(GlassGroup, "Frosted Look", "Adds a soft frosted-glass sheen and a light glass edge to the main window", State.FrostedLook, function(val)
+		State.FrostedLook = val
+		Lib.ApplyFrost()
+	end)
+	Lib.CreateSettingSliderItem(GlassGroup, "Frost Intensity", "How visible the frosted sheen and glass edge are", 0, 100, State.FrostIntensity, function(val)
+		State.FrostIntensity = val
+		Lib.ApplyFrost()
+	end, true)
+
 	CreateFontPicker(Pages.Interface, 2)
+
+	local StartupGroup = Lib.CreateFeatureGroup(Pages.Interface, "Startup", 1)
+	Lib.SearchGroups[StartupGroup] = true
+	Lib.CreateSettingToggleItem(StartupGroup, "New Year Loading Screen", "Keeps the New Year decorations on the intro and welcome screen; turn off for a clean look at the next start", State.NewYearIntro, function(val)
+		State.NewYearIntro = val
+		if writefile then pcall(writefile, "SeptusHub_Intro.txt", val and "on" or "off") end
+	end, true)
 
 	local NotificationSettingsGroup = Lib.CreateFeatureGroup(Pages.Notifications, "Notification System", 1)
 	Lib.SearchGroups[NotificationSettingsGroup] = true
@@ -44065,6 +50728,10 @@ end
 		{ "CornerRadius", "CornerRadius", "Corner Radius" },
 		{ "WindowTransparency", "WindowTransparency", "Window Transparency" },
 		{ "PanelTransparency", "PanelTransparency", "Panel Transparency" },
+		{ "MenuBlur", "MenuBlur", "Menu Backdrop Blur", true },
+		{ "MenuBlurSize", "MenuBlurSize", "Backdrop Blur Strength" },
+		{ "FrostedLook", "FrostedLook", "Frosted Look", true },
+		{ "FrostIntensity", "FrostIntensity", "Frost Intensity" },
 		{ "BgOpacity", "BgOpacity", "Background Opacity" },
 		{ "BgZoom", "BgZoom", "Background Zoom" },
 		{ "BgSaturation", "BgSaturation", "Background Saturation" },
@@ -44731,7 +51398,7 @@ function Lib.Unload()
 	pcall(Lib.ReleaseCharacter, wasFlying)
 
 	State.FlingTarget = nil
-	for _, name in ipairs({ "StopCamera", "StopPlayersHub", "StopBring", "StopMacro", "StopCurrentEmote", "StopEsp", "StopNewYear", "StopItemEsp", "StopWorld", "StopMusic", "ReleaseBgSaturation", "StopCombat", "StopBgFx", "StopShaderFx", "StopFakeLag", "StopWaypoints", "StopPets", "ClosePalette" }) do
+	for _, name in ipairs({ "StopCamera", "StopPlayersHub", "StopInspector", "StopBring", "StopMacro", "StopCurrentEmote", "StopEmoteWheel", "StopEsp", "StopNewYear", "StopItemEsp", "StopWorld", "StopMusic", "ReleaseBgSaturation", "StopCombat", "StopBgFx", "StopShaderFx", "StopFakeLag", "StopWaypoints", "StopPets", "ClosePalette" }) do
 		local cleanup = Lib[name]
 		if cleanup then pcall(cleanup) end
 	end
@@ -44755,6 +51422,7 @@ function Lib.Unload()
 
 	for _, connection in ipairs(Lib.Conns) do connection:Disconnect() end
 	table.clear(Lib.Conns)
+	pcall(Lib.StopMenuBlur)
 	ClickSound:Destroy()
 	for _, delay in ipairs({ 0.3, 1, 2.5 }) do task.delay(delay, pcall, Lib.ReleaseCharacter, wasFlying) end
 end
@@ -44815,6 +51483,10 @@ function Lib.SwitchMainTab(tab)
 	elseif tab == "Emotes" then
 		if State.CurrentEmotesTab == "Accessories" then
 			if not State.AccessoryCache[1] and not State.AccessoriesLoading and Lib.LoadAccessoriesPage then Lib.LoadAccessoriesPage(1) end
+		elseif State.CurrentEmotesTab == "Clothing" then
+			if not State.ClothingCache[1] and not State.ClothingLoading and Lib.LoadClothingPage then Lib.LoadClothingPage(1) end
+		elseif State.CurrentEmotesTab == "Body" then
+			if not State.BodyCache[1] and not State.BodyLoading and Lib.LoadBodyPage then Lib.LoadBodyPage(1) end
 		else
 			local currentCache = (State.EmotesCategory == "Emotes") and State.EmotesCache or State.AnimationPacksCache
 			if not currentCache[1] and not State.EmotesLoading and Lib.LoadEmotesPage then Lib.LoadEmotesPage(1) end
@@ -45304,6 +51976,14 @@ local function StartLoadingSequence(Blur)
 	local Out, InOut = Enum.EasingDirection.Out, Enum.EasingDirection.InOut
 	local White, Muted = Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 168, 200)
 	local Gold, Ice, Red = Color3.fromRGB(255, 214, 120), Color3.fromRGB(170, 200, 255), Color3.fromRGB(214, 52, 66)
+	local festive = State.NewYearIntro
+	local RedHover = Color3.fromRGB(240, 84, 96)
+	local Soft, Mark, Check = Color3.fromRGB(212, 226, 246), Color3.fromRGB(130, 156, 196), Color3.fromRGB(96, 214, 128)
+	if not festive then
+		Muted, Ice, Gold = Color3.fromRGB(150, 150, 150), Color3.fromRGB(235, 235, 235), Color3.fromRGB(235, 235, 235)
+		Red, RedHover = Color3.fromRGB(34, 34, 34), Color3.fromRGB(62, 62, 62)
+		Soft, Mark, Check = Color3.fromRGB(225, 225, 225), Color3.fromRGB(150, 150, 150), Color3.fromRGB(235, 235, 235)
+	end
 	local russian = State.Language == "Русский"
 	local Loops, Slots = {}, {}
 	local BRAND = "RAVENSCALL"
@@ -45326,9 +52006,9 @@ local function StartLoadingSequence(Blur)
 	})
 	Lib.Create("Frame", {
 		Name = "Sky", Size = UDim2.fromScale(1, 1), BackgroundColor3 = White, BackgroundTransparency = 0.12, BorderSizePixel = 0, ZIndex = 50, Parent = Backdrop,
-		Lib.Create("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(12, 24, 58), Color3.fromRGB(6, 10, 28)), Rotation = 90 })
+		Lib.Create("UIGradient", { Color = ColorSequence.new(festive and Color3.fromRGB(12, 24, 58) or Color3.fromRGB(16, 16, 16), festive and Color3.fromRGB(6, 10, 28) or Color3.fromRGB(0, 0, 0)), Rotation = 90 })
 	})
-	Lib.XmasScene(Backdrop, 50, Loop)
+	if festive then Lib.XmasScene(Backdrop, 50, Loop) end
 
 	local CenterBox = Lib.Create("Frame", {
 		Size = UDim2.fromOffset(440, 420), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5),
@@ -45360,19 +52040,19 @@ local function StartLoadingSequence(Blur)
 
 	Loop(Lib.Create("ImageLabel", {
 		Size = UDim2.fromOffset(130, 130), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, Image = Lib.XmasGlow,
-		ImageColor3 = Color3.fromRGB(255, 226, 170), ImageTransparency = 0.82, ZIndex = 72, Parent = LogoSlot
+		ImageColor3 = festive and Color3.fromRGB(255, 226, 170) or Ice, ImageTransparency = 0.82, ZIndex = 72, Parent = LogoSlot
 	}), TweenInfo.new(2.6, Sine, InOut, -1, true), { Size = UDim2.fromOffset(160, 160), ImageTransparency = 0.9 })
 
 	Lib.Create("ImageLabel", {
 		Size = UDim2.fromOffset(84, 84), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, Image = "rbxassetid://113533839488998",
 		ScaleType = Enum.ScaleType.Fit, ZIndex = 74, Parent = LogoSlot
 	})
-	Lib.XmasHat(LogoSlot, UDim2.new(0.5, -18, 0.5, -35), -14, 76, Loop)
+	if festive then Lib.XmasHat(LogoSlot, UDim2.new(0.5, -18, 0.5, -35), -14, 76, Loop) end
 
 	local TitleSlot = Slot(112, 440, 40, 0.3)
 	local Shine = Lib.Create("UIGradient", {
 		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Ice), ColorSequenceKeypoint.new(0.42, Ice), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 240, 190)),
+			ColorSequenceKeypoint.new(0, Ice), ColorSequenceKeypoint.new(0.42, Ice), ColorSequenceKeypoint.new(0.5, festive and Color3.fromRGB(255, 240, 190) or White),
 			ColorSequenceKeypoint.new(0.58, Ice), ColorSequenceKeypoint.new(1, Ice)
 		}),
 		Offset = Vector2.new(-1, 0)
@@ -45385,11 +52065,12 @@ local function StartLoadingSequence(Blur)
 
 	local SubtitleSlot = Slot(158, 440, 16, 0.45)
 	Lib.Create("TextLabel", {
-		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = T("NEW YEAR EDITION") .. " " .. Lib.XmasYear(), TextColor3 = Color3.fromRGB(255, 214, 140),
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = festive and (T("NEW YEAR EDITION") .. " " .. Lib.XmasYear()) or ("SEPTUS HUB " .. Lib.Version.Display), TextColor3 = festive and Color3.fromRGB(255, 214, 140) or Ice,
 		TextSize = 10, Font = Enum.Font.GothamMedium, ZIndex = 73, Parent = SubtitleSlot
 	})
 
 	local ChipSlot = Slot(184, 320, 26, 0.6)
+	ChipSlot.Visible = festive
 	local Chip = Lib.Create("Frame", {
 		Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, Position = UDim2.fromScale(0.5, 0), AnchorPoint = Vector2.new(0.5, 0),
 		BackgroundColor3 = Gold, BackgroundTransparency = 0.9, ZIndex = 73, Parent = ChipSlot,
@@ -45410,12 +52091,14 @@ local function StartLoadingSequence(Blur)
 		Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, BackgroundTransparency = 1, Text = Lib.XmasCountdown(),
 		TextColor3 = Color3.fromRGB(255, 230, 170), TextSize = 11, Font = Enum.Font.GothamBold, ZIndex = 74, Parent = Chip
 	})
-	task.spawn(function()
-		while ChipLabel.Parent do
-			task.wait(1)
-			if ChipLabel.Parent then ChipLabel.Text = Lib.XmasCountdown() end
-		end
-	end)
+	if festive then
+		task.spawn(function()
+			while ChipLabel.Parent do
+				task.wait(1)
+				if ChipLabel.Parent then ChipLabel.Text = Lib.XmasCountdown() end
+			end
+		end)
+	end
 
 	local Line = Lib.Create("Frame", {
 		Size = UDim2.fromOffset(0, 1), Position = UDim2.new(0.5, 0, 0, 226), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = Ice,
@@ -45510,13 +52193,14 @@ local function StartLoadingSequence(Blur)
 			BorderSizePixel = 0, ZIndex = 76, Parent = StartCap, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
 		})
 	end
+	StartCap.Visible = festive
 	local Arrow = Lib.Create("TextLabel", {
 		Size = UDim2.fromOffset(16, 44), Position = UDim2.new(1, -28, 0, 0), BackgroundTransparency = 1, Text = "→", TextColor3 = White,
 		TextTransparency = 0.45, TextSize = 14, Font = Enum.Font.GothamBold, ZIndex = 77, Parent = StartBtn
 	})
 	Hover(StartBtn, StartScale, function()
 		Lib.Tween(Arrow, 0.3, Quint, Out, { Position = UDim2.new(1, -22, 0, 0), TextTransparency = 0 })
-		Lib.Tween(StartBtn, 0.2, Quad, Out, { BackgroundColor3 = Color3.fromRGB(240, 84, 96) })
+		Lib.Tween(StartBtn, 0.2, Quad, Out, { BackgroundColor3 = RedHover })
 		Lib.Tween(StartStroke, 0.2, Quad, Out, { Transparency = 0.1 })
 	end, function()
 		Lib.Tween(Arrow, 0.3, Quint, Out, { Position = UDim2.new(1, -28, 0, 0), TextTransparency = 0.45 })
@@ -45528,7 +52212,7 @@ local function StartLoadingSequence(Blur)
 	local GitStroke = Lib.Create("UIStroke", { Color = Ice, Thickness = 1, Transparency = 0.75, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 	local GithubBtn = Lib.Create("TextButton", {
 		Size = UDim2.fromOffset(150, 44), Position = center, AnchorPoint = anchor, BackgroundColor3 = Ice, BackgroundTransparency = 0.93,
-		Text = "GitHub", TextColor3 = Color3.fromRGB(212, 226, 246), TextSize = 13, Font = Enum.Font.GothamMedium, AutoButtonColor = false,
+		Text = "GitHub", TextColor3 = Soft, TextSize = 13, Font = Enum.Font.GothamMedium, AutoButtonColor = false,
 		ZIndex = 74, Parent = Slot(288, 166, 52, 1.05, 84),
 		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 10) }), GitScale, GitStroke
 	})
@@ -45536,7 +52220,7 @@ local function StartLoadingSequence(Blur)
 		Lib.Tween(GithubBtn, 0.25, Quad, Out, { BackgroundTransparency = 0.86, TextColor3 = White })
 		Lib.Tween(GitStroke, 0.25, Quad, Out, { Transparency = 0.4 })
 	end, function()
-		Lib.Tween(GithubBtn, 0.25, Quad, Out, { BackgroundTransparency = 0.93, TextColor3 = Color3.fromRGB(212, 226, 246) })
+		Lib.Tween(GithubBtn, 0.25, Quad, Out, { BackgroundTransparency = 0.93, TextColor3 = Soft })
 		Lib.Tween(GitStroke, 0.25, Quad, Out, { Transparency = 0.75 })
 	end)
 
@@ -45548,9 +52232,9 @@ local function StartLoadingSequence(Blur)
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 73, Parent = Slot(y, 240, 22, delay)
 		})
 		local box = Lib.Create("Frame", {
-			Size = UDim2.fromOffset(16, 16), Position = UDim2.new(0, 14, 0.5, -8), BackgroundColor3 = Color3.fromRGB(96, 214, 128), BackgroundTransparency = 1, ZIndex = 74, Parent = toggle,
+			Size = UDim2.fromOffset(16, 16), Position = UDim2.new(0, 14, 0.5, -8), BackgroundColor3 = Check, BackgroundTransparency = 1, ZIndex = 74, Parent = toggle,
 			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 5) }),
-			Lib.Create("UIStroke", { Color = Color3.fromRGB(130, 156, 196), Thickness = 1.2 })
+			Lib.Create("UIStroke", { Color = Mark, Thickness = 1.2 })
 		})
 		local check = Lib.Create("TextLabel", {
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "✓", TextColor3 = Color3.fromRGB(0, 0, 0), TextSize = 12,
@@ -45620,7 +52304,7 @@ local function StartLoadingSequence(Blur)
 
 	local function Burst()
 		local origin = StartBtn.AbsolutePosition + StartBtn.AbsoluteSize / 2 - SplashModal.AbsolutePosition
-		local palette = { Red, Gold, Color3.fromRGB(96, 214, 128), Color3.fromRGB(110, 170, 255), White }
+		local palette = festive and { Red, Gold, Color3.fromRGB(96, 214, 128), Color3.fromRGB(110, 170, 255), White } or { Ice, White, Muted }
 		for i = 1, 18 do
 			local angle = (i / 18) * math.pi * 2 + math.random() * 0.3
 			local dist = 60 + math.random() * 80
@@ -45676,6 +52360,7 @@ local function StartLoadingSequence(Blur)
 			UI.Main.Size = UDim2.fromOffset(760, 510)
 			UI.Main.Visible = true
 			Lib.Tween(UI.Main, 0.4, Back, Out, { Size = State.OriginalSize })
+			Lib.MenuBlurSet(true)
 
 			if UI.SHToggleButton then
 				UI.SHToggleButton.Visible = true
@@ -45694,6 +52379,10 @@ local function PlayCinematicIntro(onComplete)
 	local Out, In, InOut = Enum.EasingDirection.Out, Enum.EasingDirection.In, Enum.EasingDirection.InOut
 	local White, Dim, Amber = Color3.fromRGB(255, 255, 255), Color3.fromRGB(130, 148, 182), Color3.fromRGB(255, 184, 77)
 	local Gold, Ice, Red, Green = Color3.fromRGB(255, 214, 120), Color3.fromRGB(190, 214, 255), Color3.fromRGB(235, 64, 82), Color3.fromRGB(96, 214, 128)
+	local festive = State.NewYearIntro
+	if not festive then Ice, Dim = Color3.fromRGB(235, 235, 235), Color3.fromRGB(130, 130, 130) end
+	local Accent = festive and Gold or Ice
+	local Spectrum = festive and { Red, Gold, Green } or { Ice, White, Ice }
 	local center, anchor = UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5)
 	local russian = State.Language == "Русский"
 	local Loops = {}
@@ -45718,9 +52407,9 @@ local function PlayCinematicIntro(onComplete)
 	})
 	Lib.Create("Frame", {
 		Name = "Sky", Size = UDim2.fromScale(1, 1), BackgroundColor3 = White, BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = 100, Parent = Backdrop,
-		Lib.Create("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(12, 24, 58), Color3.fromRGB(6, 10, 28)), Rotation = 90 })
+		Lib.Create("UIGradient", { Color = ColorSequence.new(festive and Color3.fromRGB(12, 24, 58) or Color3.fromRGB(16, 16, 16), festive and Color3.fromRGB(6, 10, 28) or Color3.fromRGB(0, 0, 0)), Rotation = 90 })
 	})
-	Lib.XmasScene(Backdrop, 100, Loop)
+	if festive then Lib.XmasScene(Backdrop, 100, Loop) end
 
 	task.spawn(function()
 		local Stage = Lib.Create("CanvasGroup", { Size = UDim2.fromOffset(900, 700), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, ZIndex = 120, Parent = IntroGui })
@@ -45735,13 +52424,13 @@ local function PlayCinematicIntro(onComplete)
 		})
 		Loop(Lib.Create("ImageLabel", {
 			Size = UDim2.fromOffset(110, 110), Position = center, AnchorPoint = anchor, BackgroundTransparency = 1, Image = Lib.XmasGlow,
-			ImageColor3 = Color3.fromRGB(255, 226, 170), ImageTransparency = 0.84, ZIndex = 121, Parent = LogoHolder
+			ImageColor3 = festive and Color3.fromRGB(255, 226, 170) or Ice, ImageTransparency = 0.84, ZIndex = 121, Parent = LogoHolder
 		}), TweenInfo.new(2.4, Sine, InOut, -1, true), { Size = UDim2.fromOffset(140, 140), ImageTransparency = 0.93 })
-		Lib.XmasWreath(LogoHolder, center, 62, 122, Loop)
+		if festive then Lib.XmasWreath(LogoHolder, center, 62, 122, Loop) end
 		local ArcStroke = Lib.Create("UIStroke", { Color = White, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 		local ArcGradient = Lib.Create("UIGradient", {
 			Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Red), ColorSequenceKeypoint.new(0.15, Gold), ColorSequenceKeypoint.new(0.3, Green), ColorSequenceKeypoint.new(1, Green)
+				ColorSequenceKeypoint.new(0, Spectrum[1]), ColorSequenceKeypoint.new(0.15, Spectrum[2]), ColorSequenceKeypoint.new(0.3, Spectrum[3]), ColorSequenceKeypoint.new(1, Spectrum[3])
 			}),
 			Transparency = NumberSequence.new({
 				NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.7), NumberSequenceKeypoint.new(0.31, 1), NumberSequenceKeypoint.new(1, 1)
@@ -45781,7 +52470,7 @@ local function PlayCinematicIntro(onComplete)
 
 		local Subtitle = Lib.Create("TextLabel", {
 			Size = UDim2.fromOffset(360, 14), Position = UDim2.new(0.5, 0, 0, 216), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1,
-			Text = T("NEW YEAR EDITION") .. " " .. Lib.XmasYear(), TextColor3 = Color3.fromRGB(255, 214, 140), TextTransparency = 1, TextSize = 10,
+			Text = festive and (T("NEW YEAR EDITION") .. " " .. Lib.XmasYear()) or ("SEPTUS HUB " .. Lib.Version.Display), TextColor3 = festive and Color3.fromRGB(255, 214, 140) or Ice, TextTransparency = 1, TextSize = 10,
 			Font = Enum.Font.GothamMedium, ZIndex = 121, Parent = Box
 		})
 
@@ -45798,13 +52487,13 @@ local function PlayCinematicIntro(onComplete)
 			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
 			Lib.Create("UIGradient", {
 				Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Red), ColorSequenceKeypoint.new(0.5, Gold), ColorSequenceKeypoint.new(1, Green)
+					ColorSequenceKeypoint.new(0, Spectrum[1]), ColorSequenceKeypoint.new(0.5, Spectrum[2]), ColorSequenceKeypoint.new(1, Spectrum[3])
 				})
 			})
 		})
 		local Head = Lib.Create("ImageLabel", {
 			Size = UDim2.fromOffset(30, 30), Position = UDim2.new(0.5, -120, 0, 254), AnchorPoint = anchor, BackgroundTransparency = 1,
-			Image = Lib.XmasGlow, ImageColor3 = Gold, ImageTransparency = 1, ZIndex = 123, Parent = Box
+			Image = Lib.XmasGlow, ImageColor3 = Accent, ImageTransparency = 1, ZIndex = 123, Parent = Box
 		})
 		local Percent = Lib.Create("TextLabel", {
 			Size = UDim2.fromOffset(60, 14), Position = UDim2.new(0.5, -120, 0, 266), BackgroundTransparency = 1, Text = "0%", TextColor3 = Dim,
@@ -45812,11 +52501,12 @@ local function PlayCinematicIntro(onComplete)
 		})
 		local Status = Lib.Create("TextLabel", {
 			Size = UDim2.fromOffset(170, 14), Position = UDim2.new(0.5, 120, 0, 266), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1,
-			Text = T("Unpacking decorations"), TextColor3 = Dim, TextTransparency = 1, TextSize = 10, Font = Enum.Font.GothamMedium,
+			Text = T(festive and "Unpacking decorations" or "Starting up"), TextColor3 = Dim, TextTransparency = 1, TextSize = 10, Font = Enum.Font.GothamMedium,
 			TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 121, Parent = Box
 		})
 
-		local Stages = { { 0.28, "Hanging the garlands" }, { 0.58, "Wrapping the gifts" }, { 0.86, "Lighting the tree" }, { 1, "Happy New Year!" } }
+		local Stages = festive and { { 0.28, "Hanging the garlands" }, { 0.58, "Wrapping the gifts" }, { 0.86, "Lighting the tree" }, { 1, "Happy New Year!" } }
+			or { { 0.28, "Loading modules" }, { 0.58, "Preparing interface" }, { 0.86, "Almost ready" }, { 1, "Ready" } }
 		local nextStage = 1
 		local Progress = Instance.new("NumberValue")
 		Progress.Parent = IntroGui
@@ -45850,7 +52540,7 @@ local function PlayCinematicIntro(onComplete)
 				for i, letter in ipairs(letters) do
 					task.delay((i - 1) * 0.07, function()
 						if not letter.Parent then return end
-						Lib.Tween(letter, 0.3, Sine, Out, { TextColor3 = Gold })
+						Lib.Tween(letter, 0.3, Sine, Out, { TextColor3 = Accent })
 						task.delay(0.3, function()
 							if letter.Parent then Lib.Tween(letter, 0.5, Sine, Out, { TextColor3 = White }) end
 						end)
@@ -45907,7 +52597,7 @@ local function PlayCinematicIntro(onComplete)
 		Lib.Create("TextLabel", {
 			Size = UDim2.fromOffset(360, 54), Position = UDim2.new(0.5, 0, 0, 104), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1,
 			Text = T("We strongly advise against using this script in games with powerful anti-cheats for the safety of your progress."),
-			TextColor3 = Color3.fromRGB(184, 198, 224), TextSize = 13, Font = Enum.Font.GothamMedium, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top,
+			TextColor3 = festive and Color3.fromRGB(184, 198, 224) or Color3.fromRGB(190, 190, 190), TextSize = 13, Font = Enum.Font.GothamMedium, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top,
 			ZIndex = 125, Parent = Warn
 		})
 		local Timer = Lib.Create("Frame", {
