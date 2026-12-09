@@ -4,6 +4,32 @@
 
 ## Changelog
 
+Version V4.2
+			
+				"Adding four time-of-day themes to Settings > Appearance > Theme: Morning, Day, Evening and Night. Each one has its own palette and animated scenery: a rising sun with drifting clouds, a bright sky with hills, a sunset with a setting sun and first stars, and a night sky with a moon, twinkling stars and meteors.",
+				"Adding the Time of Day Theme switch to Appearance > Theme: the hub changes the theme by itself by your local time (Morning 06-11, Day 11-17, Evening 17-22, Night 22-06) with the Theme Transition animation. Choosing a theme by hand turns it off, and the setting is saved in configs.",
+				"Adding a choice to turn off the New Year decorations of the loading screen: Settings > Appearance > Interface > Startup now has a New Year Loading Screen switch that keeps the intro and welcome screen but removes the snow, tree, wreath, hat, countdown and festive colors.",
+				"Adding a theme change animation: a Wave that spreads from the cursor or a Sweep that glides across the window, with a Theme Transition choice in Appearance > Theme.",
+				"Adding player selection to ESP: choose Only Selected or All Except Selected players in ESP settings and pick the players from a list with avatars, search, All and Clear.",
+				"Adding item selection to Item ESP: choose Only Selected or All Except Selected items and pick them from a live list of found items grouped by name.",
+				"Adding the Body section to Marketplace: Hair, Heads and Full Bodies with an All switch, Preview, Wear, search, Saved and Body Folders, plus filters by type, popularity, favorites, price, creator, newness and best selling.",
+				"Adding Best Selling sorting to Emotes, Accessories and Clothing, and renaming Collections in Marketplace to Emotes Folders.",
+				"Adding a details menu to Marketplace > Emotes and Animation Packs: press a card to open a window with a copy of your avatar playing the emote or pack and the Wheel, Collections and Favorite buttons. For animation packs you can preview every animation (idle, walk, run, jump, fall, climb, swim) and wear each of them separately instead of the whole pack.",
+				"Adding undo to Part Deleted: Ctrl+Z brings back the last deleted part, and a Deleted Parts window (gear next to Part Deleted) lists the deleted parts with Restore for each one, Restore All and Forget All. Parts are now hidden instead of destroyed, the list keeps the latest 100. Commands: undelete [all].",
+				"Adding three Boost FPS presets (Low, Medium, Extreme) and a result line that shows your FPS before and after enabling. The map is now processed in parts, so enabling it no longer freezes the game, and Boost FPS can be set with the command boost [low | medium | extreme].",
+				"Adding Clothing Folders to Marketplace: create folders and save clothing into them with the folder button on any clothing card.",
+				"Adding Player Inspector to Features > Players: press a player in the list to open a side menu with Copy Skin, copying single accessories, personal ESP, tags above the head, Spectate, Follow, Teleport and more, plus Click To Inspect to open it by pressing a player in the world.",
+				"Fixed Features > Players: the avatar of the selected player is now shown in Selected Player.",
+				"Adding Outfits to Marketplace: save your worn accessories and the active animation pack as a named outfit, apply it in one click, update it with your current look, share it as a code and import codes from others.",
+				"Adding Emote Wheel with two designs: a Radial wheel that opens on a keybind (hold and release the key or click an emote) and a Windows 11 style Taskbar at the bottom center of the screen, outside the hub window.",
+				"Adding the Wheel tab to Marketplace: assign up to eight emotes from Saved and Recent, switch the design, set the wheel size, taskbar offset and auto-hide, and turn on a draggable on-screen button for touch devices.",
+				"Adding Emote Wheel, Outfit: Next, Outfit: Previous and Outfit: Take Off All to Settings > Binds.",
+				"Adding the Clothing section to Marketplace: shirts, T-shirts, sweaters, jackets, pants, dresses and skirts, bodysuits, shorts, shoes and classic clothing with search, Try on, Wear, Saved and filters by category, price, popularity, favorites, newness and creator.",
+				"Reworked Follow in Features > Players: four modes (Snap, Smooth, Walk and Orbit), position presets (Behind, Front, Left, Right, Above), a facing option, and Follow now resumes by itself when the player you follow leaves and rejoins. Everything is in Follow Settings and Follow Mode Tuning.",
+				"Fixed Home > Account: playtime, first launch and activity are now stored separately for every Roblox account, so switching to another account and back no longer resets them. The data of the account that used the hub last is carried over automatically.",
+				"Adding the Mode (All, Free, Paid) and Key system (All, No key, Key only) filters to Scripts > Filters: they work with every connected service, and paid scripts now get a Paid badge.",
+				"Fixed the Advent Calendar and Christmas Tree themes from the previous update showing up without decorations on accounts that never claimed them: their saves and custom themes are now stored separately for each account, and copies of unclaimed themes are removed.",
+
 Version V4.1.1
 		
 				"Fixed Marketplace: choosing Animation Packs in the filters no longer mixes emotes into the list, only animation packs are shown.",
