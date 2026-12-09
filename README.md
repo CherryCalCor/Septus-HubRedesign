@@ -2,11 +2,11 @@
 <div align="center">
 
 # SEPTUS HUB
-### REDESIGN V4.1.1
+### REDESIGN V4.2
 
 **"Precision in every line."**
 
-[ ![Version](https://img.shields.io/badge/Version-V4.1.1-000000?style=for-the-badge) ](ССЫЛКА)
+[ ![Version](https://img.shields.io/badge/Version-V4.2-000000?style=for-the-badge) ](ССЫЛКА)
 
 By RS Project x Catalyst Team
 
