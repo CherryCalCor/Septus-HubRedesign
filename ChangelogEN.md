@@ -4,6 +4,15 @@
 
 ## Changelog
 
+Version V4.2.1
+
+				"Adding a details menu to Marketplace > Body > Full Bodies: press a card to open a window with a preview of the body and wear each part separately (head, torso, arms, legs), from one body or mixed from different bodies, with Favorite and Folders buttons.",
+				"Improved Copy Skin in Features > Players: it now copies the body model too (head, torso, arms, legs and proportions) and the animation pack the player wears, and Body Model and Animations were added to Copy parts in the Look tab of the Player Inspector.",
+				"A copied skin now comes back after Reset and death: clothing, colors, face, accessories, body and animations are put on again after every respawn until you press Restore My Look.",
+				"Reworked the animations of the Taskbar design in Marketplace > Wheel: the bar fades in and slides away smoothly, icons pop in one by one, hovering magnifies an icon and its neighbours like a dock, the tooltip glides between icons, presses leave a ripple and the emote that is playing gets a glowing, breathing indicator.",
+				"Adding a clear button to the code field in Config > Share: one press empties the field, so long codes no longer have to be deleted by hand.",
+				"Fixed the New Year Magic shader: after the script is closed, the snowfall, the blue frost and garland layer and the winter night lighting no longer stay in the game, and leftovers of an earlier run are cleaned up when the shader is turned on or off."
+
 Version V4.2
 			
 				"Adding four time-of-day themes to Settings > Appearance > Theme: Morning, Day, Evening and Night. Each one has its own palette and animated scenery: a rising sun with drifting clouds, a bright sky with hills, a sunset with a setting sun and first stars, and a night sky with a moon, twinkling stars and meteors.",
