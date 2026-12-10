@@ -255,8 +255,8 @@ local Refs = App.Refs
 
 Lib.Conns = {}
 Lib.Version = {
-	Current = "4.2",
-	Display = "V4.2",
+	Current = "4.2.1",
+	Display = "V4.2.1",
 	Url = "https://raw.githubusercontent.com/CherryCalCor/Septus-HubRedesign/refs/heads/main/version.json",
 	Repo = "https://github.com/CherryCalCor/Septus-HubRedesign",
 	Status = "idle",
@@ -3833,6 +3833,17 @@ do
 		["Hair"] = "Волосы",
 		["Heads"] = "Головы",
 		["Full Bodies"] = "Тела целиком",
+		["Left arm"] = "Левая рука",
+		["Right arm"] = "Правая рука",
+		["Left leg"] = "Левая нога",
+		["Right leg"] = "Правая нога",
+		["Body parts"] = "Части тела",
+		["Wear any part of this body separately"] = "Надевайте любую часть этого тела отдельно",
+		["Wear all"] = "Надеть всё",
+		["Take off all"] = "Снять всё",
+		["Folders"] = "Папки",
+		["Body part equipped"] = "Часть тела надета",
+		["Adding a details menu to Marketplace > Body > Full Bodies: press a card to open a window with a preview of the body and wear each part separately (head, torso, arms, legs), from one body or mixed from different bodies, with Favorite and Folders buttons."] = "Добавлено меню деталей в Marketplace > Тело > Тела целиком: нажмите на карточку, чтобы открыть окно с предпросмотром тела и надеть каждую часть отдельно (голову, торс, руки, ноги) — из одного тела или смешав части разных тел, а также кнопки «Избранное» и «Папки».",
 		["Full body"] = "Тело целиком",
 		["Head"] = "Голова",
 		["Best Selling"] = "Лидеры продаж",
@@ -3862,6 +3873,16 @@ do
 		["Press a player in the world to select them and open the menu"] = "Нажмите на игрока в мире, чтобы выбрать его и открыть меню",
 		["Clear Inspector ESP"] = "Сбросить ESP инспектора",
 		["Turns off the personal ESP of every player"] = "Выключает личный ESP всех игроков",
+		["Improved Copy Skin in Features > Players: it now copies the body model too (head, torso, arms, legs and proportions) and the animation pack the player wears, and Body Model and Animations were added to Copy parts in the Look tab of the Player Inspector."] = "Улучшено «Копировать скин» в Features > Players: теперь копируется и модель тела (голова, торс, руки, ноги и пропорции), и пак анимаций, который носит игрок; во вкладку Look инспектора игрока в «Copy parts» добавлены «Модель тела» и «Анимации».",
+		["A copied skin now comes back after Reset and death: clothing, colors, face, accessories, body and animations are put on again after every respawn until you press Restore My Look."] = "Скопированный скин теперь возвращается после Reset и смерти: одежда, цвета, лицо, аксессуары, тело и анимации надеваются заново после каждого возрождения, пока вы не нажмёте «Вернуть мой вид».",
+		["Reworked the animations of the Taskbar design in Marketplace > Wheel: the bar fades in and slides away smoothly, icons pop in one by one, hovering magnifies an icon and its neighbours like a dock, the tooltip glides between icons, presses leave a ripple and the emote that is playing gets a glowing, breathing indicator."] = "Переработаны анимации дизайна «Панель задач» в Marketplace > Wheel: панель плавно появляется и уезжает, иконки выпрыгивают по очереди, при наведении иконка и её соседи увеличиваются как в доке, подсказка скользит между иконками, нажатие оставляет волну, а играющая эмоция получает светящийся «дышащий» индикатор.",
+		["Adding a clear button to the code field in Config > Share: one press empties the field, so long codes no longer have to be deleted by hand."] = "Добавлена кнопка очистки в поле кода в Config > Share: одно нажатие очищает поле, и длинные коды больше не нужно стирать вручную.",
+		["Fixed the New Year Magic shader: after the script is closed, the snowfall, the blue frost and garland layer and the winter night lighting no longer stay in the game, and leftovers of an earlier run are cleaned up when the shader is turned on or off."] = "Исправлен шейдер «Новогодняя магия»: после закрытия скрипта снегопад, синий морозный слой с гирляндой и освещение зимней ночи больше не остаются в игре, а остатки прошлого запуска убираются при включении и выключении шейдера.",
+		["Body Model"] = "Модель тела",
+		["Body, clothing, colors, face, accessories and animations"] = "Тело, одежда, цвета, лицо, аксессуары и анимации",
+		["Wait a moment, the previous copy is still in progress"] = "Подождите, предыдущее копирование ещё идёт",
+		["is not available for this player"] = "недоступно для этого игрока",
+		["Could not copy the skin"] = "Не удалось скопировать скин",
 		["Restore My Look"] = "Вернуть мой вид",
 		["Returns your own clothing and accessories after copying a skin"] = "Возвращает вашу одежду и аксессуары после копирования скина",
 		["Tag"] = "Метка",
@@ -3871,7 +3892,6 @@ do
 		["Personal highlight and info tag for this player"] = "Личная подсветка и информация для этого игрока",
 		["Info Tag"] = "Информация",
 		["Copy Skin"] = "Копировать скин",
-		["Clothing, colors, face and accessories"] = "Одежда, цвета, лицо и аксессуары",
 		["Bring your own outfit back"] = "Вернуть ваш собственный образ",
 		["View the world through their camera"] = "Смотреть через камеру игрока",
 		["Follow"] = "Следовать",
@@ -9330,7 +9350,18 @@ end
 function Lib.BuildUpdateLog(view)
 	local releases = {
 		{
-			version = "V4.2", date = "Dec 9", latest = true,
+			version = "V4.2.1", date = "Dec 10", latest = true,
+			notes = {
+				"Adding a details menu to Marketplace > Body > Full Bodies: press a card to open a window with a preview of the body and wear each part separately (head, torso, arms, legs), from one body or mixed from different bodies, with Favorite and Folders buttons.",
+				"Improved Copy Skin in Features > Players: it now copies the body model too (head, torso, arms, legs and proportions) and the animation pack the player wears, and Body Model and Animations were added to Copy parts in the Look tab of the Player Inspector.",
+				"A copied skin now comes back after Reset and death: clothing, colors, face, accessories, body and animations are put on again after every respawn until you press Restore My Look.",
+				"Reworked the animations of the Taskbar design in Marketplace > Wheel: the bar fades in and slides away smoothly, icons pop in one by one, hovering magnifies an icon and its neighbours like a dock, the tooltip glides between icons, presses leave a ripple and the emote that is playing gets a glowing, breathing indicator.",
+				"Adding a clear button to the code field in Config > Share: one press empties the field, so long codes no longer have to be deleted by hand.",
+				"Fixed the New Year Magic shader: after the script is closed, the snowfall, the blue frost and garland layer and the winter night lighting no longer stay in the game, and leftovers of an earlier run are cleaned up when the shader is turned on or off."
+			}
+		},
+		{
+			version = "V4.2", date = "Dec 9",
 			notes = {
 				"Adding four time-of-day themes to Settings > Appearance > Theme: Morning, Day, Evening and Night. Each one has its own palette and animated scenery: a rising sun with drifting clouds, a bright sky with hills, a sunset with a setting sun and first stars, and a night sky with a moon, twinkling stars and meteors.",
 				"Adding the Time of Day Theme switch to Appearance > Theme: the hub changes the theme by itself by your local time (Morning 06-11, Day 11-17, Evening 17-22, Night 22-06) with the Theme Transition animation. Choosing a theme by hand turns it off, and the setting is saved in configs.",
@@ -20455,6 +20486,11 @@ do
 		end
 	end)
 
+	for _ = 1, 20 do
+		local stale = Services.Lighting:FindFirstChild("Septus_Shaders")
+		if not stale then break end
+		pcall(stale.Destroy, stale)
+	end
 	Refs.ShaderFolder = Lib.Create("Folder", { Name = "Septus_Shaders", Parent = Services.Lighting })
 	Refs.LightApplied = {}
 
@@ -20508,8 +20544,25 @@ do
 		end
 	end
 
+	function Lib.SweepNewYearShader()
+		local roots = { Services.Workspace }
+		pcall(function() if type(gethui) == "function" then roots[#roots + 1] = gethui() end end)
+		pcall(function() roots[#roots + 1] = game:GetService("CoreGui") end)
+		pcall(function() roots[#roots + 1] = App.Player:FindFirstChildOfClass("PlayerGui") end)
+		for _, root in ipairs(roots) do
+			for _, name in ipairs({ "Septus_Snow", "Septus_NewYear" }) do
+				for _ = 1, 20 do
+					local leftover = root:FindFirstChild(name)
+					if not leftover then break end
+					pcall(leftover.Destroy, leftover)
+				end
+			end
+		end
+	end
+
 	function Lib.ResetShaders()
 		Lib.StopShaderFx()
+		Lib.SweepNewYearShader()
 		if Refs.ShaderKind == "RTX" and Refs.OrigTech ~= nil then
 			pcall(sethiddenproperty, Services.Lighting, "Technology", Refs.OrigTech)
 		end
@@ -21191,6 +21244,8 @@ do
 	end
 
 	function Lib.ApplyNewYearShader()
+		if State.Unloaded then return end
+		Lib.SweepNewYearShader()
 		SetShader("NewYear", {
 			ClockTime = 23,
 			Brightness = 1.6,
@@ -21210,6 +21265,7 @@ do
 			{ "DepthOfFieldEffect", { FarIntensity = 0.18, FocusDistance = 45, InFocusRadius = 60, NearIntensity = 0 } },
 			{ "Atmosphere", { Density = 0.36, Offset = 0.15, Color = Color3.fromRGB(148, 176, 230), Decay = Color3.fromRGB(52, 74, 128), Glare = 0.25, Haze = 1.4 } }
 		})
+		Refs.ShaderFx = Lib.SweepNewYearShader
 
 		local folder, cfg = Refs.ShaderFolder, State.NewYearCfg
 		local cc = folder:FindFirstChildOfClass("ColorCorrectionEffect")
@@ -21393,6 +21449,7 @@ do
 			snowField:Destroy()
 			glintField:Destroy()
 			gui:Destroy()
+			Lib.SweepNewYearShader()
 		end
 	end
 
@@ -33799,6 +33856,37 @@ function Lib.MakePlayerInspector(ctx)
 		ctx.Repaint(player)
 	end
 
+	local SKIN_MARK = "SeptusSkin"
+	local ALL_PARTS = { Body = true, Clothing = true, Colors = true, Face = true, Accessories = true, Pack = true }
+	local BODY_FIELDS = { "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg", "BodyTypeScale", "DepthScale", "HeadScale", "HeightScale", "ProportionScale", "WidthScale" }
+	local PACK_NAMES = { "idle", "walk", "run", "jump", "fall", "climb", "swim", "swimidle", "sit" }
+	local PACK_FIELDS = {
+		{ "IdleAnimation", "idle", "Animation1" }, { "IdleAnimation", "idle", "Animation2" }, { "WalkAnimation", "walk", "WalkAnim" },
+		{ "RunAnimation", "run", "RunAnim" }, { "JumpAnimation", "jump", "JumpAnim" }, { "FallAnimation", "fall", "FallAnim" },
+		{ "ClimbAnimation", "climb", "ClimbAnim" }, { "SwimAnimation", "swim", "Swim" }
+	}
+	local R15_PARTS = {
+		"Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand",
+		"LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot"
+	}
+	local RIG_ATTACH = {
+		Head = "NeckRigAttachment", UpperTorso = "WaistRigAttachment", LowerTorso = "RootRigAttachment",
+		LeftUpperArm = "LeftShoulderRigAttachment", LeftLowerArm = "LeftElbowRigAttachment", LeftHand = "LeftWristRigAttachment",
+		RightUpperArm = "RightShoulderRigAttachment", RightLowerArm = "RightElbowRigAttachment", RightHand = "RightWristRigAttachment",
+		LeftUpperLeg = "LeftHipRigAttachment", LeftLowerLeg = "LeftKneeRigAttachment", LeftFoot = "LeftAnkleRigAttachment",
+		RightUpperLeg = "RightHipRigAttachment", RightLowerLeg = "RightKneeRigAttachment", RightFoot = "RightAnkleRigAttachment"
+	}
+	local Persist, Overlay, busy = nil, nil, false
+	local K = {
+		Scale = { "BodyTypeScale", "DepthScale", "HeadScale", "HeightScale", "ProportionScale", "WidthScale" },
+		Sync = { "Shirt", "Pants", "ShirtGraphic", "BodyColors" },
+		Verify = { 1.2, 1.5 },
+		Inert = {
+			EvaluateStateMachine = false, BreakJointsOnDeath = false, RequiresNeck = false,
+			DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None, HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		}
+	}
+
 	local function Snapshot()
 		local char = App.Player.Character
 		if Backup or not char then return end
@@ -33814,6 +33902,15 @@ function Lib.MakePlayerInspector(ctx)
 		Backup.Face = face and face.Texture
 	end
 
+	local function Sanitize(clone)
+		for _, descendant in ipairs(clone:GetDescendants()) do
+			if descendant:IsA("JointInstance") or descendant:IsA("WeldConstraint") or descendant:IsA("Constraint") or descendant:IsA("BodyMover") or descendant:IsA("Humanoid") or descendant:IsA("BaseScript") then
+				descendant:Destroy()
+			end
+		end
+		return clone
+	end
+
 	local function Give(char, hum, source)
 		local clone = Dup(source)
 		if not clone then return end
@@ -33824,6 +33921,7 @@ function Lib.MakePlayerInspector(ctx)
 				descendant:Destroy()
 			end
 		end
+		clone:SetAttribute(SKIN_MARK, true)
 		local head, handle = char:FindFirstChild("Head"), clone:FindFirstChild("Handle")
 		if head and handle and handle:IsA("BasePart") then handle.CFrame = head.CFrame end
 		if not pcall(hum.AddAccessory, hum, clone) then
@@ -33841,56 +33939,541 @@ function Lib.MakePlayerInspector(ctx)
 		end
 	end
 
-	local function CopyLook(player, parts)
-		local source = player.Character
-		local char, hum = Mine()
-		if not source or not char or not hum then
-			Say("Character is not loaded")
-			return false
+	local function OwnDescription(hum)
+		local ok, applied = pcall(hum.GetAppliedDescription, hum)
+		if ok and applied then return applied end
+		local fetched
+		ok, fetched = pcall(Services.Players.GetHumanoidDescriptionFromUserId, Services.Players, App.Player.UserId)
+		return ok and fetched or nil
+	end
+
+	local function TheirDescription(player)
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			local ok, applied = pcall(hum.GetAppliedDescription, hum)
+			if ok and applied then return applied end
 		end
-		Snapshot()
-		if parts.Clothing then
-			for _, child in ipairs(char:GetChildren()) do
-				if CLOTHES[child.ClassName] then child:Destroy() end
-			end
-			for _, child in ipairs(source:GetChildren()) do
-				local copy = CLOTHES[child.ClassName] and Dup(child)
-				if copy then copy.Parent = char end
-			end
-		end
-		if parts.Colors then
-			local colors = source:FindFirstChildOfClass("BodyColors")
-			local copy = colors and Dup(colors)
-			if copy then
-				local old = char:FindFirstChildOfClass("BodyColors")
-				if old then old:Destroy() end
-				copy.Parent = char
+		local ok, fetched = pcall(Services.Players.GetHumanoidDescriptionFromUserId, Services.Players, player.UserId)
+		return ok and fetched or nil
+	end
+
+	local function ReadBody(player)
+		local description = TheirDescription(player)
+		if not description then return nil end
+		local body, count = {}, 0
+		for _, field in ipairs(BODY_FIELDS) do
+			local ok, value = pcall(function() return description[field] end)
+			if ok and value ~= nil then
+				body[field] = value
+				count += 1
 			end
 		end
-		if parts.Face then
-			local theirs, own = source:FindFirstChild("Head"), char:FindFirstChild("Head")
-			local from, to = theirs and theirs:FindFirstChildOfClass("Decal"), own and own:FindFirstChildOfClass("Decal")
-			if from and to then to.Texture = from.Texture end
-		end
-		if parts.Accessories then
-			for _, child in ipairs(char:GetChildren()) do
-				if child:IsA("Accessory") then child:Destroy() end
+		return count > 0 and body or nil
+	end
+
+	local function ReadPack(source, player)
+		local pack, found = {}, false
+		local animate = source:FindFirstChild("Animate")
+		if animate then
+			for _, name in ipairs(PACK_NAMES) do
+				local container = animate:FindFirstChild(name)
+				if container then
+					local list = {}
+					for _, anim in ipairs(container:GetChildren()) do
+						if anim:IsA("Animation") and anim.AnimationId ~= "" then list[anim.Name] = anim.AnimationId end
+					end
+					if next(list) then
+						pack[name] = list
+						found = true
+					end
+				end
 			end
-			for _, child in ipairs(source:GetChildren()) do
-				if child:IsA("Accessory") then Give(char, hum, child) end
+		end
+		if found then return pack end
+		local description = TheirDescription(player)
+		if not description then return nil end
+		for _, row in ipairs(PACK_FIELDS) do
+			local ok, id = pcall(function() return description[row[1]] end)
+			if ok and type(id) == "number" and id > 0 then
+				pack[row[2]] = pack[row[2]] or {}
+				pack[row[2]][row[3]] = "rbxassetid://" .. id
+				found = true
+			end
+		end
+		return found and pack or nil
+	end
+
+	local function Signature(char)
+		local out = {}
+		for _, name in ipairs(R15_PARTS) do
+			local part = char:FindFirstChild(name)
+			if part and part:IsA("BasePart") then
+				out[#out + 1] = name .. (part:IsA("MeshPart") and part.MeshId or "") .. tostring(part.Size)
+			end
+		end
+		return table.concat(out, "|")
+	end
+
+	local function BodyDiffers(description, body)
+		for field, value in pairs(body) do
+			local ok, current = pcall(function() return description[field] end)
+			if ok and current ~= value then return true end
+		end
+		return false
+	end
+
+	local function ClearOverlay()
+		local current = Overlay
+		Overlay = nil
+		if not current then return end
+		for _, entry in ipairs(current.Hidden) do
+			if entry[1].Parent then entry[1].Transparency = entry[2] end
+		end
+		if current.Hum and current.Hum.Parent and current.Hip then pcall(function() current.Hum.HipHeight = current.Hip end) end
+		if current.Folder then current.Folder:Destroy() end
+	end
+
+	local Sk = {}
+
+	function Sk.Count(char)
+		local count = 0
+		for _, child in ipairs(char:GetChildren()) do
+			if CLOTHES[child.ClassName] or child:IsA("Accessory") then count += 1 end
+		end
+		return count
+	end
+
+	function Sk.Quiet(char, limit)
+		local now = os.clock()
+		local deadline, last, since = now + limit, -1, now
+		while os.clock() < deadline and App.Player.Character == char do
+			local count = Sk.Count(char)
+			if count ~= last then
+				last, since = count, os.clock()
+			elseif os.clock() - since >= 0.4 then
+				return
+			end
+			task.wait(0.1)
+		end
+	end
+
+	function Sk.Mesh(part)
+		local id = part.MeshId
+		return id:match("%d+") or id
+	end
+
+	function Sk.Matches(char, model)
+		for _, name in ipairs(R15_PARTS) do
+			local mine, ref = char:FindFirstChild(name), model:FindFirstChild(name)
+			if mine and ref and mine:IsA("MeshPart") and ref:IsA("MeshPart") then
+				if Sk.Mesh(mine) ~= Sk.Mesh(ref) or (mine.Size - ref.Size).Magnitude > 0.05 * math.max(ref.Size.Magnitude, 1) then return false end
+				local rig = RIG_ATTACH[name]
+				local a, b = mine:FindFirstChild(rig), ref:FindFirstChild(rig)
+				if a and b and a:IsA("Attachment") and b:IsA("Attachment") and (a.Position - b.Position).Magnitude > 0.05 then return false end
 			end
 		end
 		return true
 	end
 
+	function Sk.Landed(char, model, before, limit)
+		local started = os.clock()
+		while App.Player.Character == char do
+			if Sk.Matches(char, model) then return true end
+			local elapsed = os.clock() - started
+			if elapsed > limit or (elapsed > 0.9 and Signature(char) == before) then return false end
+			task.wait(0.1)
+		end
+		return false
+	end
+
+	function Sk.Sync(char)
+		local current = Overlay
+		local model = current and current.Folder
+		if not model or not model.Parent then return end
+		for _, class in ipairs(K.Sync) do
+			for _, child in ipairs(model:GetChildren()) do
+				if child.ClassName == class then child:Destroy() end
+			end
+			local source = char:FindFirstChildOfClass(class)
+			local copy = source and Dup(source)
+			if copy then copy.Parent = model end
+		end
+		local head, skin = char:FindFirstChild("Head"), model:FindFirstChild("Head")
+		local face = head and head:FindFirstChildOfClass("Decal")
+		local skinFace = skin and skin:FindFirstChildOfClass("Decal")
+		if face and skinFace and skinFace.Texture ~= face.Texture then skinFace.Texture = face.Texture end
+	end
+
+	function Sk.Build(char, hum, description)
+		if hum.RigType ~= Enum.HumanoidRigType.R15 or not Lib.ModelFromDescription or not Lib.RigFrames then return false end
+		local model = Lib.ModelFromDescription(char, description)
+		if not model then return false end
+		if App.Player.Character ~= char then
+			model:Destroy()
+			return false
+		end
+		ClearOverlay()
+		local oldFrames, newFrames = Lib.RigFrames(char), Lib.RigFrames(model)
+		local anchor = CFrame.identity
+		if oldFrames and newFrames then
+			local lowerOld, lowerNew = char:FindFirstChild("LowerTorso"), model:FindFirstChild("LowerTorso")
+			local a = lowerOld and lowerOld:FindFirstChild("RootRigAttachment")
+			local b = lowerNew and lowerNew:FindFirstChild("RootRigAttachment")
+			if a and b and a:IsA("Attachment") and b:IsA("Attachment") then anchor = a.CFrame * b.CFrame:Inverse() end
+		end
+		local offsets = {}
+		for _, name in ipairs(R15_PARTS) do
+			local skin, old = model:FindFirstChild(name), char:FindFirstChild(name)
+			if skin and skin:IsA("BasePart") and old and old:IsA("BasePart") then
+				if oldFrames and newFrames and oldFrames[name] and newFrames[name] then
+					offsets[name] = oldFrames[name]:Inverse() * anchor * newFrames[name]
+				else
+					local rig = RIG_ATTACH[name]
+					local a, b = old:FindFirstChild(rig), skin:FindFirstChild(rig)
+					offsets[name] = a and b and a:IsA("Attachment") and b:IsA("Attachment") and a.CFrame * b.CFrame:Inverse() or CFrame.identity
+				end
+			end
+		end
+		for _, object in ipairs(model:GetDescendants()) do
+			if object:IsA("JointInstance") or object:IsA("LuaSourceContainer") or object:IsA("Attachment") or object:IsA("FaceControls") then object:Destroy() end
+		end
+		local modelHum = model:FindFirstChildOfClass("Humanoid")
+		local hip = modelHum and modelHum.HipHeight
+		local hidden, kept = {}, {}
+		for name, offset in pairs(offsets) do
+			local skin, old = model:FindFirstChild(name), char:FindFirstChild(name)
+			skin.Anchored, skin.CanCollide, skin.CanQuery, skin.CanTouch, skin.Massless = false, false, false, false, true
+			skin.CFrame = old.CFrame * offset
+			local weld = Instance.new("Weld")
+			weld.Name = "SkinWeld"
+			weld.Part0, weld.Part1, weld.C0 = old, skin, offset
+			weld.Parent = skin
+			kept[skin] = true
+			hidden[#hidden + 1] = { old, old.Transparency == 1 and 0 or old.Transparency }
+			old.Transparency = 1
+			for _, child in ipairs(old:GetChildren()) do
+				if child:IsA("Decal") or child:IsA("Texture") then
+					hidden[#hidden + 1] = { child, child.Transparency == 1 and 0 or child.Transparency }
+					child.Transparency = 1
+				end
+			end
+		end
+		if next(kept) == nil then
+			model:Destroy()
+			return false
+		end
+		for _, child in ipairs(model:GetChildren()) do
+			if child ~= modelHum and not kept[child] then child:Destroy() end
+		end
+		if modelHum then
+			for _, child in ipairs(modelHum:GetChildren()) do child:Destroy() end
+			for property, value in pairs(K.Inert) do pcall(function() modelHum[property] = value end) end
+		end
+		model.Name = "SeptusSkinBody"
+		Overlay = { Folder = model, Hidden = hidden, Hum = hum, Hip = hum.HipHeight }
+		if hip and hip > 0 then pcall(function() hum.HipHeight = hip end) end
+		model.Parent = char
+		Sk.Sync(char)
+		return true
+	end
+
+	local function ApplyBody(char, hum, body)
+		local description = OwnDescription(hum)
+		if not description then return false, false end
+		if Backup and Backup.Char == char and not Backup.Description then
+			local ok, copy = pcall(description.Clone, description)
+			if ok then Backup.Description = copy end
+		end
+		ClearOverlay()
+		if not BodyDiffers(description, body) then return true, false end
+		local base = Dup(description)
+		for field, value in pairs(body) do
+			pcall(function() description[field] = value end)
+		end
+		local reference = Lib.ModelFromDescription and Lib.ModelFromDescription(char, description)
+		local before = Signature(char)
+		local ok = pcall(hum.ApplyDescription, hum, description)
+		if App.Player.Character ~= char then
+			if reference then reference:Destroy() end
+			return false, false
+		end
+		local landed = false
+		if ok and reference then
+			landed = Sk.Landed(char, reference, before, 3)
+		elseif ok then
+			task.wait(0.4)
+			landed = Signature(char) ~= before
+		end
+		if reference then reference:Destroy() end
+		if landed then
+			Sk.Quiet(char, 2.5)
+			return true, true
+		end
+		local rebuilt = false
+		if ok and base and Signature(char) ~= before then
+			pcall(hum.ApplyDescription, hum, base)
+			Sk.Quiet(char, 2.5)
+			rebuilt = true
+			if App.Player.Character ~= char then return false, false end
+		end
+		if base then
+			for _, field in ipairs(K.Scale) do
+				pcall(function() description[field] = base[field] end)
+			end
+		end
+		return Sk.Build(char, hum, description), rebuilt
+	end
+
+	local function StopTracks(hum)
+		local animator = hum:FindFirstChildOfClass("Animator")
+		if not animator then return end
+		for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+			pcall(track.Stop, track, 0.1)
+		end
+	end
+
+	local function ApplyPack(char, hum, pack)
+		local animate = char:FindFirstChild("Animate") or char:WaitForChild("Animate", 6)
+		if not animate then return false end
+		if Backup and Backup.Char == char and not Backup.Anim then
+			Backup.Anim = {}
+			for _, container in ipairs(animate:GetChildren()) do
+				for _, anim in ipairs(container:GetChildren()) do
+					if anim:IsA("Animation") then Backup.Anim[anim] = anim.AnimationId end
+				end
+			end
+		end
+		local changed = false
+		for name, list in pairs(pack) do
+			local container = animate:FindFirstChild(name)
+			if container then
+				for animName, id in pairs(list) do
+					local anim = container:FindFirstChild(animName)
+					if anim and anim:IsA("Animation") and anim.AnimationId ~= id then
+						anim.AnimationId = id
+						changed = true
+					end
+				end
+			end
+		end
+		if changed then StopTracks(hum) end
+		return true
+	end
+
+	local function ApplyRecord(char, hum, record, parts)
+		local all = parts == nil
+		if (all or parts.Body) and record.Body then
+			local applied, rebuilt = ApplyBody(char, hum, record.Body)
+			if applied and rebuilt then all = true end
+		end
+		if App.Player.Character ~= char then return end
+		local function Wants(key)
+			return record[key] ~= nil and (all or parts[key] == true)
+		end
+		if Wants("Clothing") then
+			for _, child in ipairs(char:GetChildren()) do
+				if CLOTHES[child.ClassName] then child:Destroy() end
+			end
+			for _, item in ipairs(record.Clothing) do
+				local copy = Dup(item)
+				if copy then
+					copy:SetAttribute(SKIN_MARK, true)
+					copy.Parent = char
+				end
+			end
+		end
+		if Wants("Colors") then
+			local copy = Dup(record.Colors)
+			if copy then
+				local old = char:FindFirstChildOfClass("BodyColors")
+				if old then old:Destroy() end
+				copy:SetAttribute(SKIN_MARK, true)
+				copy.Parent = char
+			end
+		end
+		if Wants("Face") then
+			local head = char:FindFirstChild("Head")
+			local decal = head and head:FindFirstChildOfClass("Decal")
+			if decal then decal.Texture = record.Face end
+		end
+		if Wants("Accessories") then
+			for _, child in ipairs(char:GetChildren()) do
+				if child:IsA("Accessory") then child:Destroy() end
+			end
+			for _, item in ipairs(record.Accessories) do Give(char, hum, item) end
+		end
+		if Wants("Pack") and not State.CurrentActiveBundle then
+			pcall(ApplyPack, char, hum, record.Pack)
+		end
+		Sk.Sync(char)
+	end
+
+	local function Missing(char, record)
+		local function Has(test)
+			for _, child in ipairs(char:GetChildren()) do
+				if child:GetAttribute(SKIN_MARK) and test(child) then return true end
+			end
+			return false
+		end
+		if record.Clothing and #record.Clothing > 0 and not Has(function(child) return CLOTHES[child.ClassName] end) then return true end
+		if record.Accessories and #record.Accessories > 0 and not Has(function(child) return child:IsA("Accessory") end) then return true end
+		if record.Colors and not Has(function(child) return child:IsA("BodyColors") end) then return true end
+		return false
+	end
+
+	function Sk.Rest(record)
+		local parts = {}
+		for key in pairs(ALL_PARTS) do
+			if key ~= "Body" and record[key] ~= nil then parts[key] = true end
+		end
+		return parts
+	end
+
+	function Sk.Verify(char, hum, record)
+		for _, delay in ipairs(K.Verify) do
+			task.wait(delay)
+			if State.Unloaded or Persist ~= record or App.Player.Character ~= char then return end
+			if not busy and Missing(char, record) then
+				busy = true
+				pcall(ApplyRecord, char, hum, record, Sk.Rest(record))
+				busy = false
+			end
+		end
+	end
+
+	local function Reapply(character)
+		local record = Persist
+		if not record then return end
+		local hum = character:WaitForChild("Humanoid", 10)
+		if not hum or not character:WaitForChild("Head", 10) then return end
+		Lib.WaitForAppearance(character, 8)
+		task.wait(0.35)
+		local function Alive()
+			return not State.Unloaded and Persist == record and App.Player.Character == character
+		end
+		if not Alive() then return end
+		busy = true
+		Snapshot()
+		pcall(ApplyRecord, character, hum, record, nil)
+		busy = false
+		for _, delay in ipairs({ 1.5, 2.5 }) do
+			task.wait(delay)
+			if not Alive() then return end
+			if Missing(character, record) then
+				busy = true
+				pcall(ApplyRecord, character, hum, record, Sk.Rest(record))
+				busy = false
+			end
+		end
+	end
+
+	local function CopyLook(player, parts)
+		local source = player.Character
+		local char, hum = Mine()
+		local sourceHum = source and source:FindFirstChildOfClass("Humanoid")
+		if not source or not sourceHum or not char or not hum then
+			Say("Character is not loaded")
+			return false
+		end
+		if busy then
+			Say("Wait a moment, the previous copy is still in progress")
+			return false
+		end
+		busy = true
+		local ok, result = pcall(function()
+			Snapshot()
+			local record = Persist or {}
+			local used, missing = {}, {}
+			if parts.Clothing then
+				record.Clothing = {}
+				for _, child in ipairs(source:GetChildren()) do
+					local copy = CLOTHES[child.ClassName] and Dup(child)
+					if copy then record.Clothing[#record.Clothing + 1] = copy end
+				end
+				used.Clothing = true
+			end
+			if parts.Colors then
+				local colors = source:FindFirstChildOfClass("BodyColors")
+				local copy = colors and Dup(colors)
+				if copy then
+					record.Colors = copy
+					used.Colors = true
+				else
+					missing[#missing + 1] = "Body Colors"
+				end
+			end
+			if parts.Face then
+				local head = source:FindFirstChild("Head")
+				local decal = head and head:FindFirstChildOfClass("Decal")
+				if decal then
+					record.Face = decal.Texture
+					used.Face = true
+				else
+					missing[#missing + 1] = "Face"
+				end
+			end
+			if parts.Accessories then
+				record.Accessories = {}
+				for _, child in ipairs(source:GetChildren()) do
+					if child:IsA("Accessory") then
+						local copy = Dup(child)
+						if copy then record.Accessories[#record.Accessories + 1] = Sanitize(copy) end
+					end
+				end
+				used.Accessories = true
+			end
+			if parts.Body then
+				local body = sourceHum.RigType == hum.RigType and ReadBody(player)
+				if body then
+					record.Body = body
+					used.Body = true
+				else
+					missing[#missing + 1] = "Body Model"
+				end
+			end
+			if parts.Pack then
+				local pack = sourceHum.RigType == hum.RigType and ReadPack(source, player)
+				if pack then
+					record.Pack = pack
+					used.Pack = true
+					if State.CurrentActiveBundle then pcall(Lib.StopCurrentEmote) end
+				else
+					missing[#missing + 1] = "Animations"
+				end
+			end
+			for _, name in ipairs(missing) do Say(name .. " is not available for this player") end
+			if next(used) == nil then return false end
+			Persist = record
+			ApplyRecord(char, hum, record, used)
+			return true
+		end)
+		busy = false
+		if not ok then
+			warn("[Septus] Copy Skin failed: " .. tostring(result))
+			Say("Could not copy the skin")
+			return false
+		end
+		if result then task.spawn(Sk.Verify, char, hum, Persist) end
+		return result
+	end
+
 	local function Restore(silent)
 		local char, hum = Mine()
 		local saved = Backup
+		Persist = nil
 		if not saved or saved.Char ~= char or not hum then
+			ClearOverlay()
 			if not silent then Say("Nothing to restore") end
 			return
 		end
 		Backup = nil
+		ClearOverlay()
+		if saved.Description then
+			pcall(hum.ApplyDescription, hum, saved.Description)
+			task.wait(0.25)
+		end
+		if App.Player.Character ~= char then return end
 		Wipe(char, true)
 		for _, item in ipairs(saved.Items) do
 			if item:IsA("Accessory") then
@@ -33903,14 +34486,30 @@ function Lib.MakePlayerInspector(ctx)
 		local head = char:FindFirstChild("Head")
 		local face = head and head:FindFirstChildOfClass("Decal")
 		if face and saved.Face then face.Texture = saved.Face end
+		if saved.Anim then
+			local changed = false
+			for anim, id in pairs(saved.Anim) do
+				if anim.Parent and anim.AnimationId ~= id then
+					pcall(function() anim.AnimationId = id end)
+					changed = true
+				end
+			end
+			if changed then StopTracks(hum) end
+		end
 		if not silent then Say("Your look was restored") end
 	end
 
-	Lib.C(App.Player.CharacterAdded, function()
+	Lib.C(App.Player.CharacterAdded, function(character)
+		Overlay = nil
 		if Backup then
 			for _, item in ipairs(Backup.Items) do item:Destroy() end
 			Backup = nil
 		end
+		if Persist and not State.Unloaded then task.spawn(Reapply, character) end
+	end)
+
+	Lib.C(Lib.PackEvent.Event, function()
+		if Persist and Persist.Pack and State.CurrentActiveBundle and not busy then Persist.Pack = nil end
 	end)
 
 	local function Esc(text)
@@ -34148,11 +34747,11 @@ function Lib.MakePlayerInspector(ctx)
 	end)
 
 	Caption(actions, 4, "Copy")
-	Action(actions, 5, "Copy Skin", "Clothing, colors, face and accessories", function()
+	Action(actions, 5, "Copy Skin", "Body, clothing, colors, face, accessories and animations", function()
 		local player = current
 		if not player then return end
 		task.spawn(function()
-			if CopyLook(player, { Clothing = true, Colors = true, Face = true, Accessories = true }) then Say("Skin copied from " .. player.DisplayName) end
+			if CopyLook(player, ALL_PARTS) then Say("Skin copied from " .. player.DisplayName) end
 		end)
 	end)
 	Action(actions, 6, "Restore My Look", "Bring your own outfit back", function() task.spawn(Restore, false) end)
@@ -34199,7 +34798,7 @@ function Lib.MakePlayerInspector(ctx)
 	local look = scrolls[2]
 	Caption(look, 1, "Copy parts")
 	local grid = Lib.Create("Frame", {
-		Size = UDim2.new(1, 0, 0, 70), BackgroundTransparency = 1, LayoutOrder = 2, Parent = look,
+		Size = UDim2.new(1, 0, 0, 108), BackgroundTransparency = 1, LayoutOrder = 2, Parent = look,
 		Lib.Create("UIGridLayout", { CellSize = UDim2.new(0.5, -3, 0, 32), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder })
 	})
 	local function Part(order, text, parts)
@@ -34215,11 +34814,13 @@ function Lib.MakePlayerInspector(ctx)
 	Part(2, "Body Colors", { Colors = true })
 	Part(3, "Face", { Face = true })
 	Part(4, "Accessories", { Accessories = true })
+	Part(5, "Body Model", { Body = true })
+	Part(6, "Animations", { Pack = true })
 	Action(look, 3, "Copy Everything", "Same as Copy Skin", function()
 		local player = current
 		if not player then return end
 		task.spawn(function()
-			if CopyLook(player, { Clothing = true, Colors = true, Face = true, Accessories = true }) then Say("Skin copied from " .. player.DisplayName) end
+			if CopyLook(player, ALL_PARTS) then Say("Skin copied from " .. player.DisplayName) end
 		end)
 	end)
 	local lookHead = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1, LayoutOrder = 4, Parent = look })
@@ -39665,7 +40266,6 @@ do
 
 	xpcall(function()
 		Lib.BodyKinds = {}
-		local R15Parts = { "Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" }
 		local Fields = { "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg", "Face" }
 
 		function Lib.BodyDescription(character, data)
@@ -39713,14 +40313,6 @@ do
 			return ok and model or nil
 		end
 
-		local RigAttachments = {
-			Head = "NeckRigAttachment", UpperTorso = "WaistRigAttachment", LowerTorso = "RootRigAttachment",
-			LeftUpperArm = "LeftShoulderRigAttachment", LeftLowerArm = "LeftElbowRigAttachment", LeftHand = "LeftWristRigAttachment",
-			RightUpperArm = "RightShoulderRigAttachment", RightLowerArm = "RightElbowRigAttachment", RightHand = "RightWristRigAttachment",
-			LeftUpperLeg = "LeftHipRigAttachment", LeftLowerLeg = "LeftKneeRigAttachment", LeftFoot = "LeftAnkleRigAttachment",
-			RightUpperLeg = "RightHipRigAttachment", RightLowerLeg = "RightKneeRigAttachment", RightFoot = "RightAnkleRigAttachment"
-		}
-
 		function Lib.HideOldHair(assetId)
 			local entry, humanoid = worn[assetId], LocalHumanoid()
 			if not entry or not humanoid then return end
@@ -39741,12 +40333,198 @@ do
 			entry.Hidden = hidden
 		end
 
-		function Lib.WearBody(assetId, silent)
+		local Slots = {
+			Head = { "Head" },
+			Torso = { "UpperTorso", "LowerTorso" },
+			LeftArm = { "LeftUpperArm", "LeftLowerArm", "LeftHand" },
+			RightArm = { "RightUpperArm", "RightLowerArm", "RightHand" },
+			LeftLeg = { "LeftUpperLeg", "LeftLowerLeg", "LeftFoot" },
+			RightLeg = { "RightUpperLeg", "RightLowerLeg", "RightFoot" }
+		}
+		local SlotOrder = { "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg" }
+		local SyncList = { "Shirt", "Pants", "ShirtGraphic", "BodyColors" }
+		local SyncSet = { Shirt = true, Pants = true, ShirtGraphic = true, BodyColors = true }
+		local Inert = {
+			EvaluateStateMachine = false, BreakJointsOnDeath = false, RequiresNeck = false,
+			DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None, HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		}
+		local Pieces, Veiled, hooked, syncQueued = {}, {}, nil, false
+		Lib.BodySlots, Lib.BodySlotOrder, Lib.WearingItems = Slots, SlotOrder, wearing
+
+		local function Unveil(name)
+			local list = Veiled[name]
+			Veiled[name] = nil
+			if not list then return end
+			for _, entry in ipairs(list) do
+				if entry[1].Parent then entry[1].Transparency = entry[2] end
+			end
+		end
+
+		local function Release(name)
+			local piece = Pieces[name]
+			if not piece then return end
+			Pieces[name] = nil
+			pcall(piece.Skin.Destroy, piece.Skin)
+			Unveil(name)
+		end
+
+		local function AttachOf(character, name, attach)
+			local piece = Pieces[name]
+			if piece then return piece.Atts[attach] end
+			local part = character:FindFirstChild(name)
+			local found = part and part:FindFirstChild(attach)
+			return found and found:IsA("Attachment") and found.CFrame or nil
+		end
+
+		local function Reflow(character)
+			local oldFrames = Lib.RigFrames(character)
+			if not oldFrames then return end
+			local rel = { LowerTorso = CFrame.identity }
+			local lower = Pieces.LowerTorso
+			local lowerOld = character:FindFirstChild("LowerTorso")
+			local oldRoot = lowerOld and lowerOld:FindFirstChild("RootRigAttachment")
+			if lower and lower.Atts.RootRigAttachment and oldRoot and oldRoot:IsA("Attachment") then
+				rel.LowerTorso = oldRoot.CFrame * lower.Atts.RootRigAttachment:Inverse()
+			end
+			for _, link in ipairs(RigTree) do
+				local parentFrame = rel[link[2]]
+				local a, b = AttachOf(character, link[2], link[3]), AttachOf(character, link[1], link[3])
+				if parentFrame and a and b then rel[link[1]] = parentFrame * a * b:Inverse() end
+			end
+			for name, piece in pairs(Pieces) do
+				local frame, base = rel[name], oldFrames[name]
+				if frame and base then
+					local offset = base:Inverse() * frame
+					piece.Weld.C0 = offset
+					piece.Skin.CFrame = piece.Weld.Part0.CFrame * offset
+				end
+			end
+		end
+
+		local function SyncModel(character, model)
+			for _, class in ipairs(SyncList) do
+				for _, child in ipairs(model:GetChildren()) do
+					if child.ClassName == class then child:Destroy() end
+				end
+				local source = character:FindFirstChildOfClass(class)
+				if source then
+					local ok, copy = pcall(source.Clone, source)
+					if ok and copy then copy.Parent = model end
+				end
+			end
+		end
+
+		local function QueueSync()
+			if syncQueued then return end
+			syncQueued = true
+			task.defer(function()
+				syncQueued = false
+				local character = App.Player.Character
+				if not character then return end
+				for _, entry in pairs(worn) do
+					if entry.Models then
+						for _, model in ipairs(entry.Models) do
+							if model.Parent then SyncModel(character, model) end
+						end
+					end
+				end
+			end)
+		end
+
+		local function Unhook()
+			if not hooked then return end
+			hooked.Added:Disconnect()
+			hooked.Removed:Disconnect()
+			hooked = nil
+		end
+
+		local function Hook(character)
+			if hooked and hooked.Char == character then return end
+			Unhook()
+			local function Check(child)
+				if SyncSet[child.ClassName] then QueueSync() end
+			end
+			hooked = { Char = character, Added = Lib.C(character.ChildAdded, Check), Removed = Lib.C(character.ChildRemoved, Check) }
+		end
+
+		local function ReleaseOwner(assetId)
+			for name, piece in pairs(Pieces) do
+				if piece.Owner == assetId then Release(name) end
+			end
+			local character = App.Player.Character
+			if character then Reflow(character) end
+		end
+
+		local function Prune()
+			local gone = {}
+			for id, entry in pairs(worn) do
+				local slots = entry.Slots
+				if slots then
+					for slot in pairs(slots) do
+						local held = false
+						for _, name in ipairs(Slots[slot]) do
+							local piece = Pieces[name]
+							if piece and piece.Owner == id then
+								held = true
+								break
+							end
+						end
+						if not held then slots[slot] = nil end
+					end
+					if next(slots) == nil then gone[#gone + 1] = id end
+				end
+			end
+			for _, id in ipairs(gone) do Lib.TakeOffAccessory(id) end
+		end
+
+		function Lib.ResetBodyPieces()
+			table.clear(Pieces)
+			table.clear(Veiled)
+			Unhook()
+		end
+
+		function Lib.BodySlotWorn(assetId, slot)
+			local entry = worn[assetId]
+			return entry ~= nil and entry.Slots ~= nil and entry.Slots[slot] == true
+		end
+
+		function Lib.BodySlotList(slots)
+			local list = {}
+			for _, slot in ipairs(SlotOrder) do
+				if slots[slot] then list[#list + 1] = slot end
+			end
+			return list
+		end
+
+		function Lib.TakeOffBodySlot(assetId, slot)
+			local entry = worn[assetId]
+			if not entry or not entry.Slots or not entry.Slots[slot] then return end
+			for _, name in ipairs(Slots[slot]) do
+				local piece = Pieces[name]
+				if piece and piece.Owner == assetId then Release(name) end
+			end
+			entry.Slots[slot] = nil
+			if next(entry.Slots) == nil then
+				Lib.TakeOffAccessory(assetId)
+				return
+			end
+			local character = App.Player.Character
+			if character then Reflow(character) end
+			wearEvent:Fire()
+		end
+
+		function Lib.WearBody(assetId, silent, only)
 			assetId = tonumber(assetId)
 			local kind = assetId and Lib.BodyKinds[assetId]
 			if not kind then return false end
 			if kind == "Hair" then return Lib.WearAccessory(assetId, silent, true) end
-			if worn[assetId] or wearing[assetId] then return false end
+			if wearing[assetId] then return false end
+			local entry = worn[assetId]
+			local fresh = {}
+			for _, slot in ipairs(kind == "Head" and { "Head" } or only or SlotOrder) do
+				if Slots[slot] and not (entry and entry.Slots and entry.Slots[slot]) then fresh[#fresh + 1] = slot end
+			end
+			if #fresh == 0 then return false end
 			local function Fail(text)
 				wearing[assetId] = nil
 				wearEvent:Fire()
@@ -39759,11 +40537,6 @@ do
 			if not humanoid then return Fail("Your character is not loaded yet") end
 			if humanoid.RigType ~= Enum.HumanoidRigType.R15 then return Fail("Heads and bodies need an R15 avatar") end
 			local character = humanoid.Parent
-			local previous = {}
-			for id in pairs(worn) do
-				if Lib.BodyKinds[id] and Lib.BodyKinds[id] ~= "Hair" then previous[#previous + 1] = id end
-			end
-			for _, id in ipairs(previous) do Lib.TakeOffAccessory(id) end
 			local description = Lib.BodyDescription(character, { id = assetId, bodyKind = kind })
 			local model = description and Lib.ModelFromDescription(character, description)
 			if not model then return Fail("Could not load this body") end
@@ -39771,76 +40544,84 @@ do
 				model:Destroy()
 				return Fail("Your character changed, try again")
 			end
-			local folder = Instance.new("Folder")
-			folder.Name = "SeptusBody"
-			local hidden, count = {}, 0
-			-- Full bodies keep their own proportions: every skin part is placed from the new body's rest pose
-			-- (not glued to the old joint of the current avatar), so limbs stay connected to the torso.
-			local oldFrames, newFrames
-			if kind ~= "Head" then
-				oldFrames, newFrames = Lib.RigFrames(character), Lib.RigFrames(model)
+			for _, object in ipairs(model:GetDescendants()) do
+				if object:IsA("JointInstance") or object:IsA("LuaSourceContainer") or object:IsA("FaceControls") then object:Destroy() end
 			end
-			local anchorOffset
-			if oldFrames and newFrames then
-				local lowerOld, lowerNew = character:FindFirstChild("LowerTorso"), model:FindFirstChild("LowerTorso")
-				local a = lowerOld and lowerOld:FindFirstChild("RootRigAttachment")
-				local b = lowerNew and lowerNew:FindFirstChild("RootRigAttachment")
-				anchorOffset = a and b and a:IsA("Attachment") and b:IsA("Attachment") and a.CFrame * b.CFrame:Inverse() or CFrame.identity
-			end
-			for _, name in ipairs(kind == "Head" and { "Head" } or R15Parts) do
-				local source, old = model:FindFirstChild(name), character:FindFirstChild(name)
-				if source and source:IsA("BasePart") and old and old:IsA("BasePart") then
-					local rig = RigAttachments[name]
-					local oldAtt, newAtt = old:FindFirstChild(rig), source:FindFirstChild(rig)
-					local offset = oldAtt and newAtt and oldAtt:IsA("Attachment") and newAtt:IsA("Attachment") and oldAtt.CFrame * newAtt.CFrame:Inverse() or CFrame.identity
-					if anchorOffset and oldFrames[name] and newFrames[name] then
-						offset = oldFrames[name]:Inverse() * anchorOffset * newFrames[name]
-					end
-					local skin = source:Clone()
-					for _, object in ipairs(skin:GetDescendants()) do
-						if object:IsA("JointInstance") or object:IsA("LuaSourceContainer") or object:IsA("Attachment") or object:IsA("FaceControls") then object:Destroy() end
-					end
-					skin.Name = name .. "Skin"
-					skin.Anchored, skin.CanCollide, skin.CanQuery, skin.CanTouch, skin.Massless = false, false, false, false, true
-					skin.CFrame = old.CFrame * offset
-					local weld = Instance.new("Weld")
-					weld.Name = "SkinWeld"
-					weld.Part0, weld.Part1, weld.C0 = old, skin, offset
-					weld.Parent = skin
-					skin.Parent = folder
-					count += 1
-					hidden[#hidden + 1] = { old, old.Transparency }
-					old.Transparency = 1
-					for _, child in ipairs(old:GetChildren()) do
-						if child:IsA("Decal") or child:IsA("Texture") then
-							hidden[#hidden + 1] = { child, child.Transparency }
-							child.Transparency = 1
+			local kept, got = {}, {}
+			for _, slot in ipairs(fresh) do
+				for _, name in ipairs(Slots[slot]) do
+					local skin, old = model:FindFirstChild(name), character:FindFirstChild(name)
+					if skin and skin:IsA("BasePart") and old and old:IsA("BasePart") then
+						Release(name)
+						local atts = {}
+						for _, object in ipairs(skin:GetChildren()) do
+							if object:IsA("Attachment") then atts[object.Name] = object.CFrame end
 						end
+						for _, object in ipairs(skin:GetDescendants()) do
+							if object:IsA("Attachment") then object:Destroy() end
+						end
+						skin.Anchored, skin.CanCollide, skin.CanQuery, skin.CanTouch, skin.Massless = false, false, false, false, true
+						skin.CFrame = old.CFrame
+						local weld = Instance.new("Weld")
+						weld.Name = "SkinWeld"
+						weld.Part0, weld.Part1 = old, skin
+						weld.Parent = skin
+						local list = { { old, old.Transparency } }
+						old.Transparency = 1
+						for _, child in ipairs(old:GetChildren()) do
+							if child:IsA("Decal") or child:IsA("Texture") then
+								list[#list + 1] = { child, child.Transparency }
+								child.Transparency = 1
+							end
+						end
+						Veiled[name] = list
+						Pieces[name] = { Skin = skin, Weld = weld, Owner = assetId, Atts = atts }
+						kept[skin] = true
+						got[slot] = true
 					end
 				end
 			end
-			model:Destroy()
-			local function Restore()
-				for _, entry in ipairs(hidden) do
-					if entry[1].Parent then entry[1].Transparency = entry[2] end
-				end
-			end
-			if count == 0 then
-				folder:Destroy()
+			if next(got) == nil then
+				model:Destroy()
 				return Fail("Could not load this body")
 			end
-			folder.Parent = character
-			worn[assetId] = { Object = folder, Undo = Restore }
+			local modelHum = model:FindFirstChildOfClass("Humanoid")
+			for _, child in ipairs(model:GetChildren()) do
+				if child ~= modelHum and not kept[child] then child:Destroy() end
+			end
+			if modelHum then
+				for _, child in ipairs(modelHum:GetChildren()) do child:Destroy() end
+				for property, value in pairs(Inert) do pcall(function() modelHum[property] = value end) end
+			end
+			model.Name = "SeptusBody"
+			SyncModel(character, model)
+			model.Parent = character
+			if not entry then
+				entry = { Object = model, Slots = {}, Models = {}, Undo = function() ReleaseOwner(assetId) end }
+				worn[assetId] = entry
+			else
+				entry.Extra = entry.Extra or {}
+				entry.Extra[#entry.Extra + 1] = model
+			end
+			entry.Models[#entry.Models + 1] = model
+			for slot in pairs(got) do entry.Slots[slot] = true end
+			Hook(character)
+			Reflow(character)
+			Prune()
 			wearing[assetId] = nil
 			wearEvent:Fire()
-			if not silent then Lib.Notify({ Title = "Body", Text = kind == "Head" and "Head equipped" or "Body equipped" }) end
+			if not silent then Lib.Notify({ Title = "Body", Text = kind == "Head" and "Head equipped" or (#fresh == #SlotOrder and "Body equipped" or "Body part equipped") }) end
 			return true
 		end
 	end, warn)
 
 	local pending = {}
 	Lib.C(App.Player.CharacterAdded, function(character)
-		for id in pairs(worn) do pending[id] = true; worn[id] = nil end
+		for id, entry in pairs(worn) do
+			pending[id] = entry.Slots and Lib.BodySlotList(entry.Slots) or true
+			worn[id] = nil
+		end
+		if Lib.ResetBodyPieces then Lib.ResetBodyPieces() end
 		if next(pending) == nil then return end
 		wearEvent:Fire()
 		if not character:WaitForChild("Humanoid", 10) then return end
@@ -39854,7 +40635,7 @@ do
 			task.spawn(function()
 				for _ = 1, 3 do
 					if App.Player.Character ~= character or worn[id] then return end
-					if Lib.WearAccessory(id, true) then return end
+					if (type(ids[id]) == "table" and Lib.WearBody(id, true, ids[id])) or (type(ids[id]) ~= "table" and Lib.WearAccessory(id, true)) then return end
 					task.wait(1)
 				end
 			end)
@@ -39957,9 +40738,26 @@ do
 		end
 		-- body parts first, accessories afterwards, so hats and hair follow the final pose of the rig
 		if not animated and Lib.ReassembleModel then pcall(Lib.ReassembleModel, model) end
+		-- Roblox welds accessories as Handle -> body part, our SeatAccessory welds body part -> Handle:
+		-- only the Handle may be moved, otherwise body parts fly away to the unplaced accessory
 		for _, object in ipairs(model:GetDescendants()) do
 			if object.Name == "AccessoryWeld" and object:IsA("Weld") and object.Part0 and object.Part1 then
-				object.Part1.CFrame = object.Part0.CFrame * object.C0 * object.C1:Inverse()
+				local part0, part1 = object.Part0, object.Part1
+				if part0:FindFirstAncestorWhichIsA("Accoutrement") then
+					part0.CFrame = part1.CFrame * object.C1 * object.C0:Inverse()
+				else
+					part1.CFrame = part0.CFrame * object.C0 * object.C1:Inverse()
+				end
+			end
+		end
+		-- an accessory that is still far from the body would shrink the whole preview, drop it
+		local root = model:FindFirstChild("HumanoidRootPart")
+		if root then
+			for _, child in ipairs(model:GetChildren()) do
+				local handle = child:IsA("Accoutrement") and child:FindFirstChild("Handle")
+				if handle and handle:IsA("BasePart") and (handle.Position - root.Position).Magnitude > 25 then
+					child:Destroy()
+				end
 			end
 		end
 		local humanoid = model:FindFirstChildOfClass("Humanoid")
@@ -40803,6 +41601,371 @@ do
 		modal.Show(data, key, onChange, cardStar)
 	end
 
+	function Lib.BuildBodyDetails()
+		local gold, gray, green, red = Color3.fromRGB(255, 200, 40), Color3.fromRGB(145, 145, 145), Color3.fromRGB(80, 220, 120), Color3.fromRGB(220, 50, 50)
+		local UIS, Run = Services.UserInputService, Services.Run
+		local SlotNames = { Head = "Head", Torso = "Torso", LeftArm = "Left arm", RightArm = "Right arm", LeftLeg = "Left leg", RightLeg = "Right leg" }
+		local api, state, closing, token, shimmer = {}, nil, false, 0, nil
+		local yaw, dragging, lastX, ready = 0.5, false, 0, false
+		local center, radius, height = Vector3.zero, 9, 0.5
+
+		local backdrop = Lib.Create("TextButton", {
+			Name = "BodyDetailsBackdrop", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1,
+			Text = "", AutoButtonColor = false, Visible = false, ZIndex = 30, Parent = UI.Main
+		})
+		local window = Lib.Create("Frame", {
+			Size = UDim2.fromScale(0.9, 0.92), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundColor3 = Color3.fromRGB(16, 16, 16), ClipsDescendants = true, Active = true, ZIndex = 31, Parent = backdrop,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 12) }),
+			Lib.Create("UIStroke", { Color = Color3.fromRGB(60, 60, 60), Thickness = 1, Transparency = 0.5 }),
+			Lib.Create("UISizeConstraint", { MaxSize = Vector2.new(460, 580) })
+		})
+		Lib.RegisterThemeElement(window, "BackgroundColor3", 0.7)
+		local windowScale = Lib.Create("UIScale", { Parent = window })
+		local body = Lib.Create("ScrollingFrame", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100),
+			CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 32, Parent = window,
+			Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 10), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 14) }),
+			Lib.Create("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+		local viewport = Lib.Create("ViewportFrame", {
+			Size = UDim2.new(1, 0, 0, 270), BackgroundColor3 = Color3.fromRGB(24, 24, 24), Active = true, LayoutOrder = 1,
+			Ambient = Color3.fromRGB(170, 170, 170), LightColor = Color3.fromRGB(255, 255, 255), LightDirection = Vector3.new(-1, -1, -1), ZIndex = 33, Parent = body,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 10) })
+		})
+		Lib.RegisterThemeElement(viewport, "BackgroundColor3", 0.7)
+		local world = Instance.new("WorldModel")
+		world.Parent = viewport
+		local camera = Instance.new("Camera")
+		camera.FieldOfView = 40
+		camera.Parent = viewport
+		viewport.CurrentCamera = camera
+		local status = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, -24, 0, 42), Position = UDim2.new(0, 12, 0.5, -21), BackgroundTransparency = 1, Text = "", TextColor3 = Color3.fromRGB(160, 160, 160),
+			TextSize = 12, Font = Enum.Font.GothamMedium, TextWrapped = true, ZIndex = 36, Parent = viewport
+		})
+		Lib.RegisterThemeText(status, "Secondary")
+		local hint = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 16), Position = UDim2.new(0, 0, 1, -22), BackgroundTransparency = 1, Text = "Drag to rotate", TextColor3 = Color3.fromRGB(130, 130, 130),
+			TextSize = 11, Font = Enum.Font.GothamMedium, Visible = false, ZIndex = 36, Parent = viewport
+		})
+		Lib.RegisterThemeText(hint, "Secondary")
+		local close = Lib.Create("TextButton", {
+			Size = UDim2.fromOffset(30, 30), Position = UDim2.new(1, -40, 0, 10), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.4,
+			Text = "\u{00D7}", TextColor3 = Color3.new(1, 1, 1), TextSize = 20, Font = Enum.Font.GothamBold, AutoButtonColor = false, ZIndex = 36, Parent = viewport,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local side = Lib.Create("Frame", {
+			Size = UDim2.fromOffset(112, 66), Position = UDim2.new(1, -10, 0, 50), AnchorPoint = Vector2.new(1, 0), BackgroundTransparency = 1, ZIndex = 35, Parent = viewport,
+			Lib.Create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+
+		local function Pill(order, text, build)
+			local button = Lib.Create("TextButton", {
+				Size = UDim2.fromOffset(112, 30), LayoutOrder = order, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35,
+				Text = "", AutoButtonColor = false, ZIndex = 36, Parent = side,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 15) })
+			})
+			local label = Lib.Create("TextLabel", {
+				Size = UDim2.new(1, -34, 1, 0), Position = UDim2.fromOffset(30, 0), BackgroundTransparency = 1, Text = text, TextColor3 = Color3.new(1, 1, 1),
+				TextSize = 12, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 37, Parent = button
+			})
+			local tint = build(button)
+			button.MouseEnter:Connect(function() Lib.Tween(button, 0.15, Quad, Out, { BackgroundTransparency = 0.15 }) end)
+			button.MouseLeave:Connect(function() Lib.Tween(button, 0.15, Quad, Out, { BackgroundTransparency = 0.35 }) end)
+			return button, function(on)
+				local color = on and gold or Color3.new(1, 1, 1)
+				label.TextColor3 = color
+				for _, item in ipairs(tint) do item[1][item[2]] = color end
+			end
+		end
+		local folderBtn, paintFolder = Pill(1, "Folders", function(button)
+			local tint = {}
+			for _, descendant in ipairs(Lib.MiniIcon("folder", button, UDim2.fromOffset(9, 8), Color3.new(1, 1, 1)):GetDescendants()) do
+				if descendant:IsA("UIStroke") then tint[#tint + 1] = { descendant, "Color" } end
+			end
+			return tint
+		end)
+		local starBtn, paintStar = Pill(2, "Favorite", function(button)
+			local glyph = Lib.Create("TextLabel", {
+				Size = UDim2.fromOffset(18, 30), Position = UDim2.fromOffset(8, 0), BackgroundTransparency = 1, Text = "\u{2605}", TextColor3 = Color3.new(1, 1, 1),
+				TextSize = 15, Font = Enum.Font.GothamBold, ZIndex = 37, Parent = button
+			})
+			return { { glyph, "TextColor3" } }
+		end)
+
+		local info = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, LayoutOrder = 2, ZIndex = 33, Parent = body,
+			Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) })
+		})
+		local title = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, TextColor3 = Color3.fromRGB(245, 245, 245), TextSize = 17, Font = Enum.Font.GothamBold,
+			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 34, Parent = info
+		})
+		Lib.RegisterThemeText(title, "Primary")
+		local meta = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, 26), BackgroundTransparency = 1, ZIndex = 34, Parent = info,
+			Lib.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+		local function MetaLabel(order, text)
+			return Lib.Create("TextLabel", {
+				Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = order, BackgroundTransparency = 1, Text = text, TextColor3 = gray,
+				TextSize = 12, Font = Enum.Font.GothamMedium, ZIndex = 35, Parent = meta
+			})
+		end
+		local kindLabel = MetaLabel(1, "Full body")
+		Lib.RegisterThemeText(kindLabel, "Secondary")
+		local dotLabel = MetaLabel(2, "\u{2022}")
+		Lib.RegisterThemeText(dotLabel, "Secondary")
+		local priceLabel = MetaLabel(3, "")
+
+		local actions = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, LayoutOrder = 3, ZIndex = 33, Parent = body,
+			Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) })
+		})
+		local allBtn = Lib.Create("TextButton", {
+			Size = UDim2.fromScale(1, 1), BackgroundColor3 = White, Text = "Wear all", TextColor3 = Black, TextSize = 13, Font = Enum.Font.GothamBold,
+			AutoButtonColor = false, ZIndex = 34, Parent = actions,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 10) })
+		})
+		Hover(allBtn)
+
+		local parts = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 4, ZIndex = 33, Parent = body,
+			Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }),
+			Lib.Create("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+		local partsHead = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, LayoutOrder = 1, ZIndex = 34, Parent = parts })
+		local partsTitle = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1, Text = "Body parts", TextColor3 = Color3.fromRGB(240, 240, 240), TextSize = 13, Font = Enum.Font.GothamBold,
+			TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 35, Parent = partsHead
+		})
+		Lib.RegisterThemeText(partsTitle, "Primary")
+		local partsHint = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, 18), BackgroundTransparency = 1, Text = "Wear any part of this body separately",
+			TextColor3 = gray, TextSize = 11, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 35, Parent = partsHead
+		})
+		Lib.RegisterThemeText(partsHint, "Secondary")
+		local partsList = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 2, ZIndex = 34, Parent = parts,
+			Lib.Create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+
+		local rows = {}
+		for index, slot in ipairs(Lib.BodySlotOrder) do
+			local row = Lib.Create("Frame", {
+				Size = UDim2.new(1, 0, 0, 40), LayoutOrder = index, BackgroundColor3 = Color3.fromRGB(24, 24, 24), ZIndex = 35, Parent = partsList,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 10) }),
+				Lib.Create("UIStroke", { Color = Color3.fromRGB(60, 60, 60), Thickness = 1, Transparency = 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+			})
+			Lib.RegisterThemeElement(row, "BackgroundColor3", 0.7, true)
+			local name = Lib.Create("TextLabel", {
+				Size = UDim2.new(1, -112, 1, 0), Position = UDim2.fromOffset(14, 0), BackgroundTransparency = 1, Text = SlotNames[slot], TextColor3 = Color3.fromRGB(235, 235, 235),
+				TextSize = 13, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 36, Parent = row
+			})
+			Lib.RegisterThemeText(name, "Primary")
+			local wear = Lib.Create("TextButton", {
+				Size = UDim2.fromOffset(84, 28), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), BackgroundColor3 = White, Text = "Wear",
+				TextColor3 = Black, TextSize = 12, Font = Enum.Font.GothamBold, AutoButtonColor = false, ZIndex = 37, Parent = row,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) })
+			})
+			Hover(wear)
+			rows[slot] = wear
+		end
+
+		local function Paint()
+			local S = state
+			if not S then return end
+			local busy = wearing[S.id] == true
+			local all = true
+			for slot, button in pairs(rows) do
+				local on = Lib.BodySlotWorn(S.id, slot)
+				all = all and on
+				button.Text = busy and "..." or on and "Take off" or "Wear"
+				button.BackgroundColor3 = on and red or White
+				button.TextColor3 = on and White or Black
+			end
+			local full = all and not busy
+			allBtn.Text = busy and "Loading..." or all and "Take off all" or "Wear all"
+			allBtn.BackgroundColor3 = full and red or White
+			allBtn.TextColor3 = full and White or Black
+		end
+
+		local function PaintMarks()
+			local S = state
+			if not S then return end
+			paintStar(Lib.BodyStores.Saved.Has(S.key))
+			paintFolder(Lib.BodyCollections ~= nil and Lib.BodyCollections.Has(S.key))
+		end
+
+		Lib.C(Lib.WearEvent.Event, Paint)
+
+		for slot, button in pairs(rows) do
+			button.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				local S = state
+				if not S or wearing[S.id] then return end
+				if Lib.BodySlotWorn(S.id, slot) then
+					Lib.TakeOffBodySlot(S.id, slot)
+				else
+					task.spawn(Lib.WearBody, S.id, false, { slot })
+				end
+			end)
+		end
+
+		allBtn.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			local S = state
+			if not S or wearing[S.id] then return end
+			local all = true
+			for slot in pairs(rows) do
+				if not Lib.BodySlotWorn(S.id, slot) then
+					all = false
+					break
+				end
+			end
+			if all then
+				Lib.TakeOffAccessory(S.id)
+			else
+				task.spawn(Lib.WearBody, S.id, false)
+			end
+		end)
+
+		local function Done(message)
+			if shimmer then
+				local gradient = shimmer:FindFirstChildOfClass("UIGradient")
+				if gradient then gradient:Destroy() end
+				shimmer:Destroy()
+				shimmer = nil
+			end
+			status.Text = message or ""
+		end
+
+		viewport.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging, lastX = true, input.Position.X
+			end
+		end)
+		Lib.C(UIS.InputChanged, function(input)
+			if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+				yaw -= (input.Position.X - lastX) * 0.012
+				lastX = input.Position.X
+			end
+		end)
+		Lib.C(UIS.InputEnded, function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end
+		end)
+		Lib.C(Run.RenderStepped, function(dt)
+			if not ready or not backdrop.Visible or State.Minimized or not UI.Main.Visible then return end
+			if not dragging then yaw += dt * 0.5 end
+			camera.CFrame = CFrame.lookAt(center + Vector3.new(math.sin(yaw) * radius, height, math.cos(yaw) * radius), center)
+		end)
+
+		starBtn.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			local S = state
+			if not S then return end
+			local on = Lib.BodyStores.Saved.Toggle(S.key, S.data)
+			paintStar(on)
+			if S.star and S.star.Parent then S.star.TextColor3 = on and gold or Color3.new(1, 1, 1) end
+			if S.onChange then task.defer(S.onChange) end
+		end)
+
+		folderBtn.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			local S = state
+			if S and Lib.BodyCollections then Lib.BodyCollections.Pick(S.key, S.data, S.data.name, PaintMarks) end
+		end)
+
+		function api.Show(data, key, onChange, cardStar)
+			if backdrop.Visible or closing then return end
+			token += 1
+			local mine = token
+			local S = { data = data, key = key, onChange = onChange, star = cardStar, id = tonumber(data.id) }
+			state = S
+			title.Text = tostring(data.name or "Unknown Body")
+			local price = tostring(data.price or "")
+			priceLabel.Text = price
+			priceLabel.TextColor3 = price == "Free" and green or gray
+			priceLabel.Visible = price ~= ""
+			dotLabel.Visible = price ~= ""
+			PaintMarks()
+			Paint()
+			body.CanvasPosition = Vector2.zero
+			world:ClearAllChildren()
+			ready, dragging = false, false
+			hint.Visible = false
+			status.Text = ""
+			if shimmer then shimmer:Destroy() end
+			shimmer = Lib.Skeleton.Block(viewport, UDim2.fromScale(1, 1), UDim2.new(), 8)
+			shimmer.ZIndex = 34
+			windowScale.Scale = 0.94
+			Lib.GlassOpen(backdrop)
+			Lib.Tween(windowScale, 0.25, Quint, Out, { Scale = 1 })
+
+			task.spawn(function()
+				local character = App.Player.Character or App.Player.CharacterAdded:Wait()
+				if token ~= mine then return end
+				local description = Lib.BodyDescription(character, { id = data.id, bodyKind = "Body" })
+				local model = description and Lib.ModelFromDescription(character, description)
+				if token ~= mine then
+					if model then model:Destroy() end
+					return
+				end
+				if not model then return Done("Unable to load this body") end
+				local modelHum = model:FindFirstChildOfClass("Humanoid")
+				if modelHum then pcall(function() modelHum.AutomaticScalingEnabled = false end) end
+				for _, object in ipairs(model:GetDescendants()) do
+					if object:IsA("BasePart") then
+						object.Anchored, object.CanCollide, object.CanQuery, object.CanTouch = true, false, false, false
+					elseif object:IsA("Motor6D") or object:IsA("Animator") or object:IsA("LuaSourceContainer") then
+						object:Destroy()
+					end
+				end
+				if modelHum then
+					for _, child in ipairs(modelHum:GetChildren()) do
+						if child:IsA("NumberValue") then child:Destroy() end
+					end
+				end
+				Settle(model, false)
+				model:PivotTo(CFrame.new())
+				model.Parent = world
+				local box, size = model:GetBoundingBox()
+				center, radius, height = box.Position, math.max(7, size.Y * 1.75), size.Y * 0.1
+				ready = true
+				hint.Visible = true
+				Done()
+			end)
+		end
+
+		function api.Close()
+			if not backdrop.Visible or closing then return end
+			closing = true
+			token += 1
+			state = nil
+			ready, dragging = false, false
+			Lib.GlassClose(backdrop, function()
+				backdrop.Visible = false
+				closing = false
+				world:ClearAllChildren()
+			end)
+		end
+
+		close.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			api.Close()
+		end)
+		backdrop.MouseButton1Click:Connect(api.Close)
+
+		Lib.BodyDetails = api
+		return api
+	end
+
+	function Lib.OpenBodyDetails(data, key, onChange, cardStar)
+		local modal = Lib.BodyDetails or Lib.BuildBodyDetails()
+		modal.Show(data, key, onChange, cardStar)
+	end
+
 	local AccessoryScroll = Lib.Create("ScrollingFrame", { Size = UDim2.new(1, 0, 1, -40), BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100), BorderSizePixel = 0, Parent = View_Accessories })
 	local AccessoryGrid = Lib.Create("UIGridLayout", { CellSize = UDim2.fromOffset(185, 230), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = AccessoryScroll })
 	Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 15), Parent = AccessoryScroll })
@@ -41235,12 +42398,13 @@ do
 			local bundle = data.itemType == "Bundle"
 			local card = Lib.Create("Frame", { Size = UDim2.fromOffset(185, 230), BackgroundColor3 = Color3.fromRGB(15, 15, 15), LayoutOrder = order, Parent = parent or Scroll, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) }) })
 			Lib.RegisterThemeElement(card, "BackgroundColor3", 0.5)
+			local hit = kind == "Body" and Lib.Create("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = card })
 			local image = Lib.Create("ImageLabel", { Size = UDim2.new(1, -16, 0, 110), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = Color3.fromRGB(22, 22, 22),
 				Image = "rbxthumb://type=" .. (bundle and "BundleThumbnail" or "Asset") .. "&id=" .. tostring(data.thumbnailId or data.id) .. "&w=420&h=420", ScaleType = Enum.ScaleType.Fit, Parent = card, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }) })
 			Lib.RegisterThemeElement(image, "BackgroundColor3", 0.7)
 			local key = tostring(data.id)
 			local slim = { id = data.id, itemType = data.itemType or "Asset", name = data.name, price = data.price, thumbnailId = data.thumbnailId or data.id, creator = data.creator, bodyKind = kind }
-			Lib.MakeStar(card, UDim2.new(1, -36, 0, 14), Lib.BodyStores.Saved.Has(key), function()
+			local star = Lib.MakeStar(card, UDim2.new(1, -36, 0, 14), Lib.BodyStores.Saved.Has(key), function()
 				local on = Lib.BodyStores.Saved.Toggle(key, slim)
 				if onChange then task.defer(onChange) end
 				return on
@@ -41270,6 +42434,14 @@ do
 			end)
 			Hover(previewBtn)
 			BindWear(wearBtn, assetId, Lib.WearBody)
+			if hit then
+				hit.MouseEnter:Connect(function() Lib.Tween(card, 0.2, Quad, Out, { BackgroundColor3 = Lib.Lighten(Lib.Theme.Card, 0.05) }) end)
+				hit.MouseLeave:Connect(function() Lib.Tween(card, 0.2, Quad, Out, { BackgroundColor3 = Lib.Theme.Card }) end)
+				hit.MouseButton1Click:Connect(function()
+					Lib.PlayClick()
+					Lib.OpenBodyDetails(slim, key, onChange, star)
+				end)
+			end
 		end
 		Lib.CreateBodyCard = CreateCard
 		Lib.BodyCollections = Lib.BuildCollections(MakeEmotesTab("Body Folders", 339), "SeptusHub_BodyCollections.json", UDim2.fromOffset(185, 230), UDim2.fromOffset(12, 12), 8, CreateCard)
@@ -41786,9 +42958,12 @@ do
 			if fab then fab.Visible = want end
 		end
 
-		local bar, tip, tipText, taskLoop, barShown, hiddenNow = nil, nil, nil, nil, false, false
+		local bar, barStroke, tip, tipText, tipStroke, taskLoop, barShown, hiddenNow = nil, nil, nil, nil, nil, nil, false, false
 		local barEntries = {}
 		local BAR_H = 56
+		local Quint, Sine = Enum.EasingStyle.Quint, Enum.EasingStyle.Sine
+		local barToken, tipToken = 0, 0
+		local entering, enterIndex, slotCount = false, 0, 0
 
 		local function BarGoal(hide)
 			if hide then return UDim2.new(0.5, 0, 1, BAR_H + 30) end
@@ -41798,80 +42973,185 @@ do
 		local function BuildBar()
 			bar = Create("Frame", {
 				Name = "EmoteTaskbar", AnchorPoint = Vector2.new(0.5, 1), Position = BarGoal(true), Size = UDim2.fromOffset(0, BAR_H),
-				AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(30, 32, 38), BackgroundTransparency = 0.08,
+				AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(30, 32, 38), BackgroundTransparency = 1,
 				ZIndex = 110, Visible = false, Parent = UI.Screen,
 				Create("UICorner", { CornerRadius = UDim.new(0, 14) }),
-				Create("UIStroke", { Color = White, Transparency = 0.88, Thickness = 1 }),
+				Create("UIStroke", { Color = White, Transparency = 1, Thickness = 1 }),
 				Create("UIListLayout", {
 					FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
 					VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder
 				}),
 				Create("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) })
 			})
+			barStroke = bar:FindFirstChildOfClass("UIStroke")
 			tip = Create("Frame", {
 				Name = "EmoteTaskbarTip", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X,
-				BackgroundColor3 = Color3.fromRGB(34, 36, 42), BackgroundTransparency = 0.04, Visible = false, ZIndex = 112, Parent = UI.Screen,
+				BackgroundColor3 = Color3.fromRGB(34, 36, 42), BackgroundTransparency = 1, Visible = false, ZIndex = 112, Parent = UI.Screen,
 				Create("UICorner", { CornerRadius = UDim.new(0, 7) }),
-				Create("UIStroke", { Color = White, Transparency = 0.88, Thickness = 1 }),
+				Create("UIStroke", { Color = White, Transparency = 1, Thickness = 1 }),
 				Create("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) })
 			})
+			tipStroke = tip:FindFirstChildOfClass("UIStroke")
 			tipText = Create("TextLabel", {
-				Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = "", TextColor3 = White,
+				Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = "", TextColor3 = White, TextTransparency = 1,
 				TextSize = 12, Font = Enum.Font.GothamMedium, ZIndex = 113, Parent = tip
 			})
 		end
 
 		local function ShowTip(button, text)
 			if not (tip and bar) then return end
+			tipToken = tipToken + 1
 			tipText.Text = text
-			tip.Position = UDim2.fromOffset(button.AbsolutePosition.X + button.AbsoluteSize.X / 2, bar.AbsolutePosition.Y - 8)
-			tip.Visible = true
+			local goal = UDim2.fromOffset(button.AbsolutePosition.X + button.AbsoluteSize.X / 2, bar.AbsolutePosition.Y - 8)
+			if tip.Visible then
+				Lib.Tween(tip, 0.16, Quint, Out, { Position = goal })
+			else
+				tip.Position = goal + UDim2.fromOffset(0, 8)
+				tip.Visible = true
+				Lib.Tween(tip, 0.24, Quint, Out, { Position = goal })
+			end
+			Lib.Tween(tip, 0.16, Quad, Out, { BackgroundTransparency = 0.04 })
+			Lib.Tween(tipText, 0.16, Quad, Out, { TextTransparency = 0 })
+			Lib.Tween(tipStroke, 0.16, Quad, Out, { Transparency = 0.88 })
+		end
+
+		local function HideTip(instant)
+			tipToken = tipToken + 1
+			local token = tipToken
+			if not tip then return end
+			if instant or not tip.Visible then
+				tip.Visible = false
+				return
+			end
+			Lib.Tween(tip, 0.14, Quad, In, { BackgroundTransparency = 1, Position = tip.Position + UDim2.fromOffset(0, 5) })
+			Lib.Tween(tipText, 0.12, Quad, In, { TextTransparency = 1 })
+			Lib.Tween(tipStroke, 0.12, Quad, In, { Transparency = 1 })
+			task.delay(0.16, function()
+				if token == tipToken and tip then tip.Visible = false end
+			end)
+		end
+
+		-- dock effect: the hovered icon grows, its neighbours grow a little, the rest stay calm
+		local function Dock(index)
+			for _, entry in ipairs(barEntries) do
+				if entry.zoom then
+					local gap = index and math.abs(entry.slot - index) or 9
+					entry.rest = gap == 0 and 1.2 or gap == 1 and 1.07 or 1
+					if not entry.pressed then Lib.Tween(entry.zoom, 0.24, Back, Out, { Scale = entry.rest }) end
+				end
+			end
 		end
 
 		local function BarEntry(order, tooltip, onClick, check)
+			slotCount = slotCount + 1
 			local button = Create("TextButton", {
 				Size = UDim2.fromOffset(44, 44), BackgroundColor3 = White, BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
-				LayoutOrder = order, ZIndex = 111, Parent = bar,
+				LayoutOrder = order, ZIndex = 111, ClipsDescendants = true, Parent = bar,
 				Create("UICorner", { CornerRadius = UDim.new(0, 9) })
 			})
-			local zoom = Create("UIScale", { Parent = button })
+			local zoom = Create("UIScale", { Scale = entering and 0 or 1, Parent = button })
 			local indicator = Create("Frame", {
 				AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.fromOffset(0, 3),
 				BackgroundColor3 = Accent(), BorderSizePixel = 0, ZIndex = 112, Parent = button,
 				Create("UICorner", { CornerRadius = UDim.new(1, 0) })
 			})
+			local glow = Create("UIStroke", { Color = Accent(), Thickness = 1.4, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = button })
+			local entry = { button = button, zoom = zoom, indicator = indicator, glow = glow, check = check, on = false, rest = 1, slot = slotCount, pressed = false }
 			button.MouseEnter:Connect(function()
-				Lib.Tween(button, 0.14, Quad, Out, { BackgroundTransparency = 0.9 })
+				Lib.Tween(button, 0.16, Quad, Out, { BackgroundTransparency = 0.9 })
 				ShowTip(button, tooltip)
+				Dock(entry.slot)
 			end)
 			button.MouseLeave:Connect(function()
-				Lib.Tween(button, 0.14, Quad, Out, { BackgroundTransparency = 1 })
-				Lib.Tween(zoom, 0.16, Back, Out, { Scale = 1 })
-				if tip then tip.Visible = false end
+				entry.pressed = false
+				Lib.Tween(button, 0.2, Quad, Out, { BackgroundTransparency = 1 })
+				HideTip()
+				Dock(nil)
 			end)
-			button.MouseButton1Down:Connect(function() Lib.Tween(zoom, 0.08, Quad, Out, { Scale = 0.88 }) end)
-			button.MouseButton1Up:Connect(function() Lib.Tween(zoom, 0.2, Back, Out, { Scale = 1 }) end)
+			button.MouseButton1Down:Connect(function()
+				entry.pressed = true
+				Lib.Tween(zoom, 0.09, Quad, Out, { Scale = entry.rest * 0.88 })
+			end)
+			button.MouseButton1Up:Connect(function()
+				entry.pressed = false
+				Lib.Tween(zoom, 0.28, Back, Out, { Scale = entry.rest })
+			end)
 			button.MouseButton1Click:Connect(function()
 				Lib.PlayClick()
+				local ripple = Create("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = Accent(),
+					BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 111, Parent = button,
+					Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+				})
+				Lib.Tween(ripple, 0.5, Quint, Out, { Size = UDim2.fromOffset(66, 66), BackgroundTransparency = 1 })
+				task.delay(0.55, function() ripple:Destroy() end)
 				onClick()
 			end)
-			local entry = { button = button, indicator = indicator, check = check, on = false }
+			if entering then
+				enterIndex = enterIndex + 1
+				task.delay((enterIndex - 1) * 0.045, function()
+					if zoom.Parent then Lib.Tween(zoom, 0.46, Back, Out, { Scale = 1 }) end
+				end)
+			end
 			barEntries[#barEntries + 1] = entry
 			return entry
 		end
 
 		local function BarSeparator(order)
 			local line = Create("Frame", {
-				Size = UDim2.fromOffset(1, 26), BackgroundColor3 = White, BackgroundTransparency = 0.86, BorderSizePixel = 0,
+				Size = UDim2.fromOffset(1, 26), BackgroundColor3 = White, BackgroundTransparency = entering and 1 or 0.86, BorderSizePixel = 0,
 				LayoutOrder = order, ZIndex = 111, Parent = bar
 			})
+			if entering then
+				task.delay(0.12, function()
+					if line.Parent then Lib.Tween(line, 0.4, Quad, Out, { BackgroundTransparency = 0.86 }) end
+				end)
+			end
 			barEntries[#barEntries + 1] = { button = line }
 		end
 
-		local function RebuildBar()
+		local function SetOn(entry, on, silent)
+			entry.on = on
+			Lib.Tween(entry.indicator, silent and 0.01 or 0.34, Back, Out, { Size = UDim2.fromOffset(on and 16 or 0, 3) })
+			if entry.pulse then
+				entry.pulse:Cancel()
+				entry.pulse = nil
+			end
+			if on then
+				local fade = Lib.Tween(entry.glow, silent and 0.01 or 0.28, Quad, Out, { Transparency = 0.5 })
+				fade.Completed:Connect(function(state)
+					if state == Enum.PlaybackState.Completed and entry.on and entry.glow.Parent then
+						entry.pulse = Services.Tween:Create(entry.glow, TweenInfo.new(0.9, Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.84 })
+						entry.pulse:Play()
+					end
+				end)
+				if not silent then
+					Lib.Tween(entry.zoom, 0.12, Quad, Out, { Scale = entry.rest * 1.2 }).Completed:Connect(function()
+						if entry.zoom.Parent then Lib.Tween(entry.zoom, 0.34, Back, Out, { Scale = entry.rest }) end
+					end)
+				end
+			else
+				Lib.Tween(entry.glow, 0.25, Quad, Out, { Transparency = 1 })
+			end
+		end
+
+		local function UpdateIndicators(silent)
+			for _, entry in ipairs(barEntries) do
+				if entry.check then
+					local on = entry.check() == true
+					if entry.on ~= on then SetOn(entry, on, silent) end
+				end
+			end
+		end
+
+		local function RebuildBar(animate)
 			if not bar then return end
-			for _, entry in ipairs(barEntries) do entry.button:Destroy() end
+			for _, entry in ipairs(barEntries) do
+				if entry.pulse then entry.pulse:Cancel() end
+				entry.button:Destroy()
+			end
 			barEntries = {}
+			slotCount, enterIndex, entering = 0, 0, animate == true
 			local start = BarEntry(0, "Septus Hub", function() Lib.ToggleMenu() end, function()
 				return UI.Main ~= nil and UI.Main.Visible and not State.Minimized
 			end)
@@ -41912,32 +43192,39 @@ do
 				BackgroundColor3 = Color3.fromRGB(226, 82, 82), BorderSizePixel = 0, ZIndex = 112, Parent = stop.button,
 				Create("UICorner", { CornerRadius = UDim.new(0, 3) })
 			})
-		end
-
-		local function UpdateIndicators()
-			for _, entry in ipairs(barEntries) do
-				if entry.check then
-					local on = entry.check() == true
-					if entry.on ~= on then
-						entry.on = on
-						Lib.Tween(entry.indicator, 0.2, Quad, Out, { Size = UDim2.fromOffset(on and 16 or 0, 3) })
-					end
-				end
-			end
+			entering = false
+			UpdateIndicators(true)
 		end
 
 		local function SetBarHidden(hide)
 			if hiddenNow == hide or not bar then return end
 			hiddenNow = hide
-			if hide and tip then tip.Visible = false end
-			Lib.Tween(bar, hide and 0.22 or 0.34, hide and Quad or Back, hide and In or Out, { Position = BarGoal(hide) })
+			if hide then HideTip() end
+			Lib.Tween(bar, hide and 0.24 or 0.4, hide and Quad or Back, hide and In or Out, { Position = BarGoal(hide) })
 		end
 
-		function Wheel.HideTaskbar()
+		function Wheel.HideTaskbar(instant)
 			barShown = false
-			if taskLoop then taskLoop:Disconnect() taskLoop = nil end
-			if bar then bar.Visible = false end
-			if tip then tip.Visible = false end
+			barToken = barToken + 1
+			local token = barToken
+			if taskLoop then
+				taskLoop:Disconnect()
+				taskLoop = nil
+			end
+			HideTip(true)
+			if not bar then return end
+			if instant or State.Unloaded or not bar.Visible then
+				bar.Visible = false
+				return
+			end
+			Lib.Tween(bar, 0.28, Quad, In, { Position = BarGoal(true), BackgroundTransparency = 1 })
+			Lib.Tween(barStroke, 0.26, Quad, In, { Transparency = 1 })
+			for _, entry in ipairs(barEntries) do
+				if entry.zoom then Lib.Tween(entry.zoom, 0.22, Quad, In, { Scale = 0.6 }) end
+			end
+			task.delay(0.3, function()
+				if token == barToken and bar then bar.Visible = false end
+			end)
 		end
 
 		function Wheel.ShowTaskbar()
@@ -41949,13 +43236,18 @@ do
 					return
 				end
 			end
-			RebuildBar()
+			barToken = barToken + 1
+			RebuildBar(true)
 			barShown = true
 			hiddenNow = Cfg.AutoHide and UIS.MouseEnabled
 			bar.Position = BarGoal(true)
+			bar.BackgroundTransparency = 1
+			barStroke.Transparency = 1
 			bar.Visible = true
+			Lib.Tween(bar, 0.34, Quad, Out, { BackgroundTransparency = 0.08 })
+			Lib.Tween(barStroke, 0.34, Quad, Out, { Transparency = 0.88 })
 			if not hiddenNow then
-				Lib.Tween(bar, 0.4, Back, Out, { Position = BarGoal(false) })
+				Lib.Tween(bar, 0.5, Back, Out, { Position = BarGoal(false) })
 			end
 			if taskLoop then taskLoop:Disconnect() end
 			local clock = 0
@@ -42720,7 +44012,7 @@ do
 			SaveWheel()
 			RefreshTiles()
 			if radial then radial.Refresh() end
-			if barShown then RebuildBar() end
+			if barShown then RebuildBar(true) end
 		end
 
 		local function SlotOf(id)
@@ -47886,10 +49178,33 @@ function Lib.BuildShareGroup(scroll, order, getDump, applyDump)
 		TextSize = 12, Font = Enum.Font.GothamMedium, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd, Parent = row,
 		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) }),
-		Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) })
+		Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 34) })
 	})
 	Lib.RegisterThemeElement(box, "BackgroundColor3", 0.7)
 	Lib.RegisterThemeText(box, "Primary")
+	local clear = Lib.Create("TextButton", {
+		Name = "ClearCode", Size = UDim2.fromOffset(22, 22), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -112, 0, 18),
+		BackgroundColor3 = Color3.fromRGB(70, 70, 70), BackgroundTransparency = 1, Text = "\u{00D7}", TextColor3 = Color3.fromRGB(170, 170, 170),
+		TextTransparency = 1, TextSize = 18, Font = Enum.Font.GothamBold, AutoButtonColor = false, Visible = false, ZIndex = 3, Parent = row,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+	})
+	local function SyncClear()
+		local want = box.Text ~= ""
+		if want == clear.Visible then return end
+		clear.Visible = want
+		clear.BackgroundTransparency = 1
+		clear.TextColor3 = Color3.fromRGB(170, 170, 170)
+		clear.TextTransparency = want and 1 or 0
+		if want then Lib.Tween(clear, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { TextTransparency = 0 }) end
+	end
+	box:GetPropertyChangedSignal("Text"):Connect(SyncClear)
+	clear.MouseEnter:Connect(function() Lib.Tween(clear, 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { BackgroundTransparency = 0.55, TextColor3 = Color3.fromRGB(255, 255, 255) }) end)
+	clear.MouseLeave:Connect(function() Lib.Tween(clear, 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { BackgroundTransparency = 1, TextColor3 = Color3.fromRGB(170, 170, 170) }) end)
+	clear.MouseButton1Click:Connect(function()
+		Lib.PlayClick()
+		box.Text = ""
+		box:CaptureFocus()
+	end)
 	local import = Lib.Create("TextButton", {
 		Size = UDim2.fromOffset(94, 34), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), BackgroundColor3 = Color3.new(1, 1, 1),
 		Text = "Import", TextColor3 = Color3.new(0, 0, 0), TextSize = 12, Font = Enum.Font.GothamBold, AutoButtonColor = false, Parent = row,
@@ -51404,6 +52719,10 @@ function Lib.Unload()
 	end
 
 	for _, tool in pairs(Refs.Tools) do pcall(tool.Destroy, tool) end
+	pcall(Lib.ResetShaders)
+	Refs.LightWorld, Refs.LightFB, Refs.LightShader, Refs.LightBoost = nil, nil, nil, nil
+	pcall(Lib.SyncLighting)
+	pcall(Lib.SweepNewYearShader)
 	if Refs.ShaderFolder then Refs.ShaderFolder:Destroy() end
 
 	local char = App.Player.Character
