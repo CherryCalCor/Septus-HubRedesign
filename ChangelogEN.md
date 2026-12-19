@@ -4,6 +4,28 @@
 
 ## Changelog
 
+Version = V4.3
+
+				"Adding Character Effects to Features > Visuals > Models: Wings in five styles (Angel, Demon, Butterfly, Crystal and Cyber) that flap faster in the air, Leg Trails in six styles with a flat ribbon mode and sparks, an Aura with four particle styles and a Magic Circle that rotates on the ground under your feet, all with their own colors, rainbow and glow settings.",
+				"Adding new Pet: Krampus - a horned winter beast with a chain, a sack and a birch rod, unlocked on the final day of the Bloody New Year event.",
+				"Adding Bloody New Year event (Dec 21 - Jan 2): a new Home > Bloody New Year tab with the Cursed Clock - restore a shard every day to unlock the Bloody New Year shader, 5 new themes with their own animated decorations, profile and avatar frames, cursor effects, a card charm, an orbit, a badge and the Krampus pet.",
+				"Fixed layered clothing fitting the original body instead of the new one: after wearing a body from Marketplace, layered clothing now adapts to the new body shape and size, and goes back to the original fit when the body is taken off.",
+				"Adding Avatar Studio to Marketplace: a live avatar preview without clothes and accessories, catalog categories (Clothing, Accessories, Body, Emotes) with subcategories, filters, a list of equipped items, saving the built look to Outfits and wearing it right away.",
+				"Fixed Home > Executor Test showing false Failed results on mobile and PC executors: functions are now also found in the script environment and by their aliases, the Debug, touch, click and script checks were corrected, and missing mouse and keyboard functions are Skipped on mobile.",
+				"Fixed a memory leak that could make the hub slow down over long sessions: connections of removed list items are now released instead of piling up.",
+				"Fixed Fov Changer overriding the game camera when it was not used: the game keeps its own FOV (scopes, sprint effects) while the slider is at 70.",
+				"Fixed Cinematic Mode not hiding the whole interface: the game interface is now hidden by default and stays hidden while the mode is on, chat, the player list and the backpack no longer come back by themselves, the new chat with bubbles is hidden too, and the ESP name overlay is hidden together with the hub.",
+				"Adding Settings > Monitor: live game and Lua memory, tracked connections, interface objects, enabled switches and FPS with a comparison against an earlier point, plus a button that turns off heavy effects.",
+				"Adding Low-End Mode to Settings > Monitor: one switch turns off particles, snowfall, animated backgrounds, menu blur, the music visualizer, New Year Magic, theme decorations, theme and cursor effects and outfit preview animations, and remembers the choice.",
+				"Adding an error log to Settings > Monitor: errors in hub callbacks and switches are recorded with their location and can be copied as a report with the executor, device and unsupported features.",
+				"Adding a Not supported mark to features that need executor functions the current executor lacks, such as the Remote Spy hooks.",
+				"Adding Auto-Load After Teleport to Server Management: the hub reloads itself after Rejoin, Server Hop or any teleport.",
+				"Adding more camera path easing and speed: Ease In, Ease Out and Sine next to Smooth, Linear and Keyframes, plus a Path Speed slider (10-400%) that speeds up or slows down the playback of a path.",
+				"Adding a Spectate & Follow panel to Camera: pick a player with the arrows, start or stop Spectate and Follow from one place and switch between players without turning anything off.",
+				"Adding a live model to the ESP settings previews: Box, Name, Health, Tracer and Skeleton now show an animated copy of your own avatar instead of a drawn figure, so the style, size and colors can be checked on a real character.",
+				"Adding Executor Test results to the Roblox console (F9, Client tab): every check is printed as Passed or Issue, issues come with the reason, and a summary line shows the executor, pass rate and time.",
+				"Adding Anti-Stealer to Features > Protect: it blocks requests to Discord webhooks, IP loggers and paste hosts, trade, gift, Robux and account web API calls, any request that carries your Roblox cookie, and Robux purchase windows opened by executor scripts, with a Strict Mode, a counter in the protection overview and a copyable block log."
+
 Version V4.2.1
 
 				"Adding a details menu to Marketplace > Body > Full Bodies: press a card to open a window with a preview of the body and wear each part separately (head, torso, arms, legs), from one body or mixed from different bodies, with Favorite and Folders buttons.",
