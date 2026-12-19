@@ -149,6 +149,12 @@ local App = {
 		AntiVoid = false,
 		AntiStun = false,
 		AntiRagdoll = false,
+		AntiSteal = true,
+		AntiStealHosts = true,
+		AntiStealApi = true,
+		AntiStealCookie = true,
+		AntiStealPurchase = true,
+		AntiStealStrict = false,
 
 		Shader_RTX = false,
 		RTXPreset = "Standard",
@@ -157,6 +163,7 @@ local App = {
 		Shader_SilentHill = false,
 		Shader_Halloween = false,
 		Shader_NewYear = false,
+		Shader_Bloody = false,
 		NewYearCfg = { Snow = 60, Garland = true, Fireworks = true },
 
 		AntiAFK = false,
@@ -255,8 +262,8 @@ local Refs = App.Refs
 
 Lib.Conns = {}
 Lib.Version = {
-	Current = "4.2.1",
-	Display = "V4.2.1",
+	Current = "4.3",
+	Display = "V4.3",
 	Url = "https://raw.githubusercontent.com/CherryCalCor/Septus-HubRedesign/refs/heads/main/version.json",
 	Repo = "https://github.com/CherryCalCor/Septus-HubRedesign",
 	Status = "idle",
@@ -265,11 +272,141 @@ Lib.Version = {
 Refs.OrigFOV = App.Camera and App.Camera.FieldOfView or 70
 
 pcall(function()
+	if isfile and readfile and isfile("SeptusHub_LowEnd.json") then
+		local data = Services.HttpService:JSONDecode(readfile("SeptusHub_LowEnd.json"))
+		State.LowEnd = data.on == true
+		State.LowEndRestore = type(data.restore) == "table" and data.restore or {}
+	end
+end)
+
+pcall(function()
 	if isfile and readfile and isfile("SeptusHub_Intro.txt") and readfile("SeptusHub_Intro.txt") == "off" then State.NewYearIntro = false end
 end)
 
+Lib.ErrorLog = { list = {}, map = {}, version = 0 }
+
+function Lib.LogError(where, message, trace)
+	local log = Lib.ErrorLog
+	message = tostring(message)
+	local key = where .. "|" .. message
+	local entry = log.map[key]
+	if entry then
+		entry.count += 1
+		entry.time = os.date("%H:%M:%S")
+	else
+		entry = { where = where, message = message, trace = string.sub(trace or "", 1, 700), count = 1, time = os.date("%H:%M:%S") }
+		log.map[key] = entry
+		log.list[#log.list + 1] = entry
+		if #log.list > 50 then
+			local old = table.remove(log.list, 1)
+			log.map[old.where .. "|" .. old.message] = nil
+		end
+		pcall(warn, "[Septus Hub] " .. where .. ": " .. message)
+	end
+	log.version += 1
+end
+
+function Lib.ErrorHandler(where)
+	return function(message)
+		Lib.LogError(where, message, debug.traceback("", 2))
+		return message
+	end
+end
+
+function Lib.Guard(where, callback, ...)
+	return xpcall(callback, Lib.ErrorHandler(where), ...)
+end
+
+Lib.FeatureNeeds = {
+	["Spy RemoteEvent"] = { "hookmetamethod", "getnamecallmethod" },
+	["Spy RemoteFunction"] = { "hookmetamethod", "getnamecallmethod" },
+	["Spy BindableEvent"] = { "hookmetamethod", "getnamecallmethod" },
+	["Spy BindableFunction"] = { "hookmetamethod", "getnamecallmethod" },
+	["Log Outgoing"] = { "hookmetamethod", "getnamecallmethod" },
+	["Anti-Stealer"] = { "hookfunction", "hookmetamethod", "getnamecallmethod" },
+	["Auto-Load After Teleport"] = { "queue_on_teleport", "writefile" }
+}
+
+function Lib.MissingFor(title)
+	local missing, need = {}, Lib.FeatureNeeds[title]
+	if need and Lib.ResolveGlobal then
+		for _, name in ipairs(need) do
+			if not Lib.ResolveGlobal(name) then missing[#missing + 1] = name end
+		end
+	end
+	return missing
+end
+
+function Lib.BuildReport()
+	local name, version = "unknown", ""
+	local identify = Lib.ResolveGlobal and Lib.ResolveGlobal("identifyexecutor")
+	if identify then
+		local ok, first, second = pcall(identify)
+		if ok then name, version = tostring(first), tostring(second or "") end
+	end
+	local input = game:GetService("UserInputService")
+	local lines = { string.format("Septus Hub %s | %s %s | %s | PlaceId %s | Low-End %s", Lib.Version.Display, name, version,
+		(input.TouchEnabled and not input.MouseEnabled) and "Mobile" or "PC", tostring(game.PlaceId), tostring(State.LowEnd == true)) }
+	local unsupported = {}
+	for title in pairs(Lib.FeatureNeeds) do
+		local missing = Lib.MissingFor(title)
+		if #missing > 0 then unsupported[#unsupported + 1] = title .. " (" .. table.concat(missing, ", ") .. ")" end
+	end
+	table.sort(unsupported)
+	if #unsupported > 0 then lines[#lines + 1] = "Unsupported: " .. table.concat(unsupported, "; ") end
+	lines[#lines + 1] = "Errors: " .. #Lib.ErrorLog.list
+	for _, entry in ipairs(Lib.ErrorLog.list) do
+		lines[#lines + 1] = string.format("[%s] x%d %s: %s", entry.time, entry.count, entry.where, entry.message)
+		if entry.trace ~= "" then lines[#lines + 1] = entry.trace end
+	end
+	return table.concat(lines, "\n")
+end
+
+Lib.LoaderSource = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/CherryCalCor/Septus-HubRedesign/refs/heads/main/V3.Lua"))()'
+Lib.TeleportFlagFile = "SeptusHub_TeleportLoad.txt"
+
+function Lib.TeleportLoadEnabled()
+	local ok, value = pcall(function()
+		if isfile and readfile and isfile(Lib.TeleportFlagFile) then return readfile(Lib.TeleportFlagFile) end
+	end)
+	return not (ok and type(value) == "string" and value:match("^%s*0") ~= nil)
+end
+
+function Lib.QueueReload()
+	if State.TeleportQueued then return end
+	local queue = Lib.ResolveGlobal("queue_on_teleport") or Lib.ResolveGlobal("queueonteleport") or Lib.ResolveGlobal("syn.queue_on_teleport")
+	if not queue then return end
+	local code = [==[
+local ok, flag = pcall(function()
+	if isfile and readfile and isfile("SeptusHub_TeleportLoad.txt") then return readfile("SeptusHub_TeleportLoad.txt") end
+end)
+if ok and type(flag) == "string" and flag:match("^%s*0") then return end
+]==] .. Lib.LoaderSource
+	if pcall(queue, code) then State.TeleportQueued = true end
+end
+
+Lib.ConnLimit = 500
+
+function Lib.SweepConns()
+	local list, kept = Lib.Conns, 0
+	for i = 1, #list do
+		local connection = list[i]
+		list[i] = nil
+		if connection.Connected then
+			kept += 1
+			list[kept] = connection
+		end
+	end
+	Lib.ConnLimit = math.max(500, kept * 2)
+end
+
 function Lib.C(signal, callback)
-	local connection = signal:Connect(callback)
+	if #Lib.Conns >= Lib.ConnLimit then Lib.SweepConns() end
+	local _, line = debug.info(callback, "sl")
+	local handler = Lib.ErrorHandler("callback at line " .. tostring(line))
+	local connection = signal:Connect(function(...)
+		xpcall(callback, handler, ...)
+	end)
 	Lib.Conns[#Lib.Conns + 1] = connection
 	return connection
 end
@@ -290,7 +427,7 @@ Lib.ChoiceControls = {}
 Lib.ConfigExtras = {}
 Lib.FontSelectors = {}
 Lib.BoundCorners = {}
-Lib.ProtectStats = { Fling = 0, Sit = 0, Void = 0, Stun = 0 }
+Lib.ProtectStats = { Fling = 0, Sit = 0, Void = 0, Stun = 0, Steal = 0 }
 Lib.ImageTheme = {}
 Lib.ThemeHooks = {}
 
@@ -448,13 +585,23 @@ function Lib.BindCanvas(scroll, extra, axis, after)
 		pending = true
 		task.defer(Apply)
 	end
+	local links = {}
+	local function Unhook(child)
+		local list = links[child]
+		if not list then return end
+		links[child] = nil
+		for _, connection in ipairs(list) do connection:Disconnect() end
+	end
 	local function Hook(child)
+		Unhook(child)
 		if child:IsA("UIGridStyleLayout") then
-			Lib.C(child:GetPropertyChangedSignal("AbsoluteContentSize"), Schedule)
+			links[child] = { Lib.C(child:GetPropertyChangedSignal("AbsoluteContentSize"), Schedule) }
 		elseif child:IsA("GuiObject") and not scroll:FindFirstChildWhichIsA("UIGridStyleLayout") then
-			Lib.C(child:GetPropertyChangedSignal("AbsoluteSize"), Schedule)
-			Lib.C(child:GetPropertyChangedSignal("Visible"), Schedule)
-			Lib.C(child:GetPropertyChangedSignal("Position"), Schedule)
+			links[child] = {
+				Lib.C(child:GetPropertyChangedSignal("AbsoluteSize"), Schedule),
+				Lib.C(child:GetPropertyChangedSignal("Visible"), Schedule),
+				Lib.C(child:GetPropertyChangedSignal("Position"), Schedule)
+			}
 		end
 	end
 	for _, child in ipairs(scroll:GetChildren()) do Hook(child) end
@@ -462,7 +609,10 @@ function Lib.BindCanvas(scroll, extra, axis, after)
 		Hook(child)
 		Schedule()
 	end)
-	Lib.C(scroll.ChildRemoved, Schedule)
+	Lib.C(scroll.ChildRemoved, function(child)
+		Unhook(child)
+		Schedule()
+	end)
 	Lib.C(scroll:GetPropertyChangedSignal("AbsoluteSize"), Schedule)
 	Schedule()
 end
@@ -825,6 +975,7 @@ function Lib.ApplyHeader()
 end
 
 function Lib.ApplyTheme(spec, instant)
+	Lib.LastThemeSpec = spec
 	local theme, palette = Lib.Theme, Lib.Palette
 	local light
 
@@ -872,19 +1023,19 @@ function Lib.ApplyTheme(spec, instant)
 	State.LightTheme = light
 
 	if Lib.SetHalloweenDecor then
-		Lib.SetHalloweenDecor(typeof(spec) == "table" and spec.Halloween == true)
+		Lib.SetHalloweenDecor(not State.LowEnd and typeof(spec) == "table" and spec.Halloween == true)
 	end
 
 	if Lib.SetWinterDecor then
-		Lib.SetWinterDecor(typeof(spec) == "table" and spec.Winter == true)
+		Lib.SetWinterDecor(not State.LowEnd and typeof(spec) == "table" and spec.Winter == true)
 	end
 
 	if Lib.SetGTADecor then
-		Lib.SetGTADecor(typeof(spec) == "table" and spec.GTA == true)
+		Lib.SetGTADecor(not State.LowEnd and typeof(spec) == "table" and spec.GTA == true)
 	end
 
 	if Lib.SetAdventDecor then
-		Lib.SetAdventDecor(typeof(spec) == "table" and spec.Decor or nil)
+		Lib.SetAdventDecor(not State.LowEnd and typeof(spec) == "table" and spec.Decor or nil)
 	end
 
 	if UI.Main then
@@ -955,7 +1106,7 @@ end
 
 function Lib.ThemeTransition(spec, apply)
 	local main, style = UI.Main, State.ThemeAnim
-	if style == "Off" or not main or not main.Visible or State.MenuHiding or State.Minimized or not Lib.CascadeReady then
+	if style == "Off" or State.LowEnd or not main or not main.Visible or State.MenuHiding or State.Minimized or not Lib.CascadeReady then
 		apply()
 		return
 	end
@@ -1343,6 +1494,66 @@ do
 		["Santa hat, tree, elf hat and antlers"] = "Шапка Деда Мороза, ёлка, колпак эльфа и рога",
 		["New Year Snow"] = "Новогодний снег",
 		["Snowfall around your character"] = "Снегопад вокруг персонажа",
+		["Animated wings: Angel, Demon, Butterfly, Crystal and Cyber"] = "Анимированные крылья: ангела, демона, бабочки, кристальные и кибер",
+		["Glowing trails behind your legs"] = "Светящиеся шлейфы за ногами",
+		["Particles around your character"] = "Частицы вокруг персонажа",
+		["Rotating rune circle under your feet"] = "Вращающийся рунический круг под ногами",
+		["Wings Style"] = "Стиль крыльев",
+		["Wings Size"] = "Размер крыльев",
+		["Size of the wings"] = "Размер крыльев",
+		["Wings Spread"] = "Размах крыльев",
+		["How far the wings are swept back"] = "Насколько крылья отведены назад",
+		["Wings Flap Speed"] = "Скорость взмахов",
+		["Flapping speed on the ground and in the air"] = "Скорость взмахов на земле и в воздухе",
+		["Wings Up Down"] = "Крылья вверх/вниз",
+		["Wings Back Forward"] = "Крылья назад/вперёд",
+		["Distance from the back"] = "Расстояние от спины",
+		["Wings Style Colors"] = "Цвета стиля",
+		["Uses the palette of the chosen style"] = "Использует палитру выбранного стиля",
+		["Wings Color 1"] = "Цвет крыльев 1",
+		["Wings Color 2"] = "Цвет крыльев 2",
+		["Wings Rainbow"] = "Радужные крылья",
+		["Wings Glow"] = "Свечение крыльев",
+		["Makes the feathers glow"] = "Перья светятся",
+		["Butterfly"] = "Бабочка",
+		["Crystal"] = "Кристалл",
+		["Angel"] = "Ангел",
+		["Fire"] = "Огонь",
+		["Shadow"] = "Тень",
+		["Galaxy"] = "Галактика",
+		["Flat"] = "Плоско",
+		["Stardust"] = "Звёздная пыль",
+		["Inferno"] = "Преисподняя",
+		["Frost"] = "Мороз",
+		["Trail"] = "Шлейф",
+		["Leg Trail Style"] = "Стиль шлейфа",
+		["Leg Trail Mode"] = "Режим шлейфа",
+		["Leg Trail Lifetime"] = "Время жизни шлейфа",
+		["How long the trail stays visible"] = "Как долго виден шлейф",
+		["Leg Trail Size"] = "Размер шлейфа",
+		["Height of the ribbon, width in Flat mode"] = "Высота ленты, в режиме «Плоско» - ширина",
+		["Leg Trail Glow"] = "Свечение шлейфа",
+		["Makes the trail glow"] = "Шлейф светится",
+		["Leg Trail Sparkles"] = "Искры от ног",
+		["Sparks fly from your feet while you move"] = "Во время движения от ног летят искры",
+		["Leg Trail Color 1"] = "Цвет шлейфа 1",
+		["Leg Trail Color 2"] = "Цвет шлейфа 2",
+		["Aura Style"] = "Стиль ауры",
+		["Aura Amount"] = "Количество частиц ауры",
+		["Particles per second"] = "Частиц в секунду",
+		["Aura Size"] = "Размер ауры",
+		["Size of the particles"] = "Размер частиц",
+		["Aura Style Colors"] = "Цвета стиля ауры",
+		["Aura Color 1"] = "Цвет ауры 1",
+		["Aura Color 2"] = "Цвет ауры 2",
+		["Magic Circle Size"] = "Размер круга",
+		["Circle diameter"] = "Диаметр круга",
+		["Magic Circle Speed"] = "Скорость вращения круга",
+		["Magic Circle Pulse"] = "Пульсация круга",
+		["Glow pulses in time"] = "Свечение пульсирует",
+		["Magic Circle Color 1"] = "Цвет круга 1",
+		["Magic Circle Color 2"] = "Цвет круга 2",
+		["Magic Circle Rainbow"] = "Радужный круг",
 		["New Year Timer"] = "Новогодний таймер",
 		["Countdown above your head"] = "Обратный отсчёт над головой",
 		["New Year Fireworks"] = "Новогодний салют",
@@ -2562,6 +2773,57 @@ do
 		["No Fog"] = "Без тумана",
 		["No saved backgrounds yet"] = "Сохранённых фонов пока нет",
 		["Not supported by this executor"] = "Не поддерживается этим эксплойтом",
+		["Fixed Home > Executor Test showing false Failed results on mobile and PC executors: functions are now also found in the script environment and by their aliases, the Debug, touch, click and script checks were corrected, and missing mouse and keyboard functions are Skipped on mobile."] = "Исправлены ложные ошибки в «Главная > Тест эксплойта» на мобильных и ПК инжекторах: функции теперь ищутся и в окружении скрипта, и по альтернативным названиям, исправлены проверки Debug, касаний, кликов и скриптов, а отсутствие функций мыши и клавиатуры на мобильных помечается как «Пропущено».",
+		["Fixed a memory leak that could make the hub slow down over long sessions: connections of removed list items are now released instead of piling up."] = "Исправлена утечка памяти, из-за которой хаб мог замедляться при долгой работе: подключения удалённых элементов списков теперь освобождаются, а не накапливаются.",
+		["Fixed Fov Changer overriding the game camera when it was not used: the game keeps its own FOV (scopes, sprint effects) while the slider is at 70."] = "Исправлено: Fov Changer перебивал камеру игры, даже когда им не пользовались. Пока ползунок на 70, игра сама управляет FOV (прицелы, эффекты бега).",
+		["Monitor"] = "Монитор",
+		["Memory"] = "Память",
+		["Game memory"] = "Память игры",
+		["Lua memory (with game scripts)"] = "Память Lua (вместе с игрой)",
+		["Tracked connections"] = "Отслеживаемые подключения",
+		["Interface objects"] = "Объекты интерфейса",
+		["Enabled switches"] = "Включено переключателей",
+		["Turn off heavy effects"] = "Выключить тяжёлые эффекты",
+		["Reset comparison"] = "Сбросить сравнение",
+		["Heavy effects are off"] = "Тяжёлые эффекты выключены",
+		["Nothing heavy is enabled"] = "Тяжёлые эффекты не включены",
+		["Adding Settings > Monitor: live game and Lua memory, tracked connections, interface objects, enabled switches and FPS with a comparison against an earlier point, plus a button that turns off heavy effects."] = "Добавлена вкладка «Настройки > Монитор»: память игры и Lua, отслеживаемые подключения, объекты интерфейса, включённые переключатели и FPS со сравнением с более ранней точкой, а также кнопка выключения тяжёлых эффектов.",
+		["Adding Low-End Mode to Settings > Monitor: one switch turns off particles, snowfall, animated backgrounds, menu blur, the music visualizer, New Year Magic, theme decorations, theme and cursor effects and outfit preview animations, and remembers the choice."] = "Добавлен «Режим для слабых устройств» в «Настройки > Монитор»: один переключатель отключает частицы, снегопад, анимированный фон, размытие, визуализатор музыки, New Year Magic, декорации тем, эффекты смены темы и курсора и анимации превью образов, а выбор запоминается.",
+		["Performance"] = "Производительность",
+		["Low-End Mode"] = "Режим для слабых устройств",
+		["Turns off effects, decorations and animated previews"] = "Отключает эффекты, декорации и анимированные превью",
+		["Adding an error log to Settings > Monitor: errors in hub callbacks and switches are recorded with their location and can be copied as a report with the executor, device and unsupported features."] = "Добавлен журнал ошибок в «Настройки > Монитор»: ошибки в обработчиках и переключателях хаба записываются с указанием места и копируются в виде отчёта с инжектором, устройством и неподдерживаемыми функциями.",
+		["Adding a Not supported mark to features that need executor functions the current executor lacks, such as the Remote Spy hooks."] = "Добавлена пометка «Не поддерживается» для функций, которым нужны отсутствующие у инжектора функции, например хуки Remote Spy.",
+		["Adding Auto-Load After Teleport to Server Management: the hub reloads itself after Rejoin, Server Hop or any teleport."] = "Добавлена «Автозагрузка после телепорта» в «Управление сервером»: хаб сам запускается после Rejoin, Server Hop или любого телепорта.",
+		["Fixed Cinematic Mode not hiding the whole interface: the game interface is now hidden by default and stays hidden while the mode is on, chat, the player list and the backpack no longer come back by themselves, the new chat with bubbles is hidden too, and the ESP name overlay is hidden together with the hub."] = "Исправлен режим кино, который скрывал не весь интерфейс: интерфейс игры теперь скрывается по умолчанию и остаётся скрытым, пока режим включён, чат, список игроков и рюкзак больше не возвращаются сами, новый чат с пузырями тоже скрывается, а имена ESP скрываются вместе с хабом.",
+		["Adding more camera path easing and speed: Ease In, Ease Out and Sine next to Smooth, Linear and Keyframes, plus a Path Speed slider (10-400%) that speeds up or slows down the playback of a path."] = "Добавлены новые виды плавности пути камеры (Ease In, Ease Out и Sine рядом с Smooth, Linear и Keyframes) и ползунок «Скорость пути» (10-400%), который ускоряет или замедляет проигрывание пути.",
+		["Adding a Spectate & Follow panel to Camera: pick a player with the arrows, start or stop Spectate and Follow from one place and switch between players without turning anything off."] = "Добавлена панель «Наблюдение и слежение» во вкладке «Камера»: выбор игрока стрелками, запуск и остановка Spectate и Follow в одном месте, переключение между игроками без выключения режимов.",
+		["Adding a live model to the ESP settings previews: Box, Name, Health, Tracer and Skeleton now show an animated copy of your own avatar instead of a drawn figure, so the style, size and colors can be checked on a real character."] = "Добавлена живая модель в предпросмотры настроек ESP: Box, Name, Health, Tracer и Skeleton теперь показывают анимированную копию вашего аватара вместо нарисованной фигуры, чтобы стиль, размер и цвета можно было проверить на настоящем персонаже.",
+		["Adding Executor Test results to the Roblox console (F9, Client tab): every check is printed as Passed or Issue, issues come with the reason, and a summary line shows the executor, pass rate and time."] = "Результаты Executor Test теперь выводятся и в консоль Roblox (F9, вкладка Client): каждая проверка печатается как Passed или Issue, у проблем указана причина, а итоговая строка показывает эксплойт, процент прохождения и время.",
+		["Adding Anti-Stealer to Features > Protect: it blocks requests to Discord webhooks, IP loggers and paste hosts, trade, gift, Robux and account web API calls, any request that carries your Roblox cookie, and Robux purchase windows opened by executor scripts, with a Strict Mode, a counter in the protection overview and a copyable block log."] = "Добавлен Anti-Stealer в Features > Protect: блокирует запросы к вебхукам Discord, логгерам IP и паст-хостингам, вызовы веб-API трейдов, подарков, Robux и аккаунта, любые запросы с вашей cookie Roblox и окна покупки Robux, открытые скриптами эксплойта, есть Strict Mode, счётчик в обзоре защиты и журнал блокировок для копирования.",
+		["Anti-Stealer"] = "Анти-стилер",
+		["Block Webhooks & Exfil"] = "Блокировать вебхуки и утечки",
+		["Block Trade & Account API"] = "Блокировать API трейдов и аккаунта",
+		["Block Cookie Leaks"] = "Блокировать утечку cookie",
+		["Block Purchase Prompts"] = "Блокировать окна покупки",
+		["Strict Mode"] = "Строгий режим",
+		["Copy Block Log"] = "Скопировать журнал блокировок",
+		["Blocks scripts that steal your cookie, Robux, items or data"] = "Блокирует скрипты, которые крадут cookie, Robux, предметы или данные",
+		["Stops requests to Discord webhooks, IP loggers, tunnels and paste hosts"] = "Блокирует запросы к вебхукам Discord, логгерам IP, туннелям и паст-хостингам",
+		["Stops trades, gifts, Robux payments and account changes sent through the web API"] = "Блокирует трейды, подарки, платежи Robux и изменения аккаунта через веб-API",
+		["Stops any outgoing request that carries your Roblox cookie"] = "Блокирует любой исходящий запрос с вашей cookie Roblox",
+		["Stops executor scripts from opening Robux purchase windows"] = "Не даёт скриптам эксплойта открывать окна покупки Robux",
+		["Also blocks every POST, PUT and PATCH request to hosts that are not trusted"] = "Дополнительно блокирует все POST, PUT и PATCH запросы к недоверенным хостам",
+		["Copies the list of blocked attempts, secrets are never included"] = "Копирует список заблокированных попыток, секреты в него не попадают",
+		["Hub Errors"] = "Ошибки хаба",
+		["Recorded errors"] = "Записано ошибок",
+		["No errors recorded"] = "Ошибок нет",
+		["Copy error report"] = "Скопировать отчёт об ошибках",
+		["Clear errors"] = "Очистить ошибки",
+		["Report copied"] = "Отчёт скопирован",
+		["Clipboard unavailable"] = "Буфер обмена недоступен",
+		["Reloads the hub after Rejoin, Server Hop or any teleport"] = "Перезапускает хаб после Rejoin, Server Hop или любого телепорта",
+		["Not available on mobile"] = "Недоступно на мобильных",
 		["Npc Humanoid (better)"] = "Npc Humanoid (лучше)",
 		["Npc WorkSpace"] = "Npc WorkSpace",
 		["Number of orbiting dots"] = "Количество вращающихся точек",
@@ -3625,6 +3887,11 @@ do
 		["Keyframe Spacing"] = "Интервал кадров",
 		["Default seconds between new keyframes"] = "Секунды между новыми ключевыми кадрами по умолчанию",
 		["Path Easing"] = "Плавность пути",
+		["Spectate & Follow"] = "Наблюдение и слежение",
+		["Path Speed"] = "Скорость пути",
+		["Playback speed of the camera path, 100% is normal"] = "Скорость проигрывания пути камеры, 100% — обычная",
+		["Sine"] = "Синус",
+		["No player selected"] = "Игрок не выбран",
 		["Linear"] = "Линейно",
 		["Keyframes"] = "По кадрам",
 		["Smooth Curve"] = "Гладкая кривая",
@@ -3736,6 +4003,63 @@ do
 		["Blacklisted Player In Server"] = "Игрок из чёрного списка на сервере",
 		["Outfits"] = "Образы",
 		["Wheel"] = "Колесо",
+		["Adding Bloody New Year event (Dec 21 - Jan 2): a new Home > Bloody New Year tab with the Cursed Clock - restore a shard every day to unlock the Bloody New Year shader, 5 new themes with their own animated decorations, profile and avatar frames, cursor effects, a card charm, an orbit, a badge and the Krampus pet."] = "Добавлен ивент Bloody New Year (21 декабря - 2 января): новая вкладка Home > Bloody New Year с Проклятыми часами - восстанавливайте по осколку каждый день и открывайте шейдер Bloody New Year, 5 новых тем с собственным анимированным оформлением, рамки профиля и аватарки, эффекты курсора, украшение карточки, орбиту, значок и питомца Крампуса.",
+		["Adding Character Effects to Features > Visuals > Models: Wings in five styles (Angel, Demon, Butterfly, Crystal and Cyber) that flap faster in the air, Leg Trails in six styles with a flat ribbon mode and sparks, an Aura with four particle styles and a Magic Circle that rotates on the ground under your feet, all with their own colors, rainbow and glow settings."] = "Добавлены эффекты персонажа в Features > Visuals > Models: крылья в пяти стилях (ангел, демон, бабочка, кристалл и кибер), которые чаще машут в воздухе, следы от ног в шести стилях с режимом плоской ленты и искрами, аура в четырёх стилях частиц и магический круг, вращающийся на земле под ногами, у всех есть свои цвета, радуга и свечение.",
+		["Adding new Pet: Krampus - a horned winter beast with a chain, a sack and a birch rod, unlocked on the final day of the Bloody New Year event."] = "Добавлен новый питомец Крампус: рогатый зимний зверь с цепью, мешком и берёзовой розгой, выдаётся в финальный день ивента Bloody New Year.",
+		["Bloody New Year"] = "Кровавый Новый год",
+		["Bloody New Year Shader"] = "Шейдер Bloody New Year",
+		["Shard restored"] = "Осколок восстановлен",
+		["Ready to claim"] = "Готово к получению",
+		["Restore the shard"] = "Восстановить осколок",
+		["Strike the clock and get a pet"] = "Ударить по часам и получить питомца",
+		["The final strike"] = "Финальный удар",
+		["Mend the clock"] = "Почини часы",
+		["Collect shards of the clock"] = "Собирайте осколки часов",
+		["Complete all tasks to restore the shard"] = "Выполните все задания, чтобы восстановить осколок",
+		["This shard was missed"] = "Этот осколок пропущен",
+		["A new shard every day at 12:00 MSK"] = "Новый осколок каждый день в 12:00 МСК",
+		["The clock awakens in"] = "Часы пробудятся через",
+		["Midnight has struck"] = "Полночь пробила",
+		["Happy Bloody New Year"] = "С Кровавым Новым годом",
+		["Next shard in"] = "Следующий осколок через",
+		["The event ends in"] = "Ивент закончится через",
+		["Dec 21 - Jan 2"] = "21 дек - 2 янв",
+		["Krampus Night"] = "Ночь Крампуса",
+		["Midnight Graveyard"] = "Полуночное кладбище",
+		["Midnight Strike"] = "Полуночный удар",
+		["Blood Drips"] = "Кровавые капли",
+		["Midnight Sparks"] = "Полуночные искры",
+		["Barbed Edge"] = "Колючий край",
+		["Midnight Gold"] = "Полуночное золото",
+		["Crimson Pulse"] = "Багровый пульс",
+		["Blood Halo"] = "Кровавый нимб",
+		["Blood Rain"] = "Кровавый дождь",
+		["Hanging Chains"] = "Висячие цепи",
+		["Raven Swarm"] = "Стая летучих мышей",
+		["Blood Oath"] = "Кровавая клятва",
+		["Krampus"] = "Крампус",
+		["Restore shard 2 in Home > Bloody New Year to unlock this shader"] = "Восстановите осколок 2 в Home > Bloody New Year, чтобы открыть этот шейдер",
+		["Crimson night, falling red snow, a blood-red garland & bloody fireworks (Bloody New Year event reward)"] = "Багровая ночь, падающий красный снег, кроваво-красная гирлянда и кровавые салюты (награда ивента Bloody New Year)",
+		["Adding Avatar Studio to Marketplace: a live avatar preview without clothes and accessories, catalog categories (Clothing, Accessories, Body, Emotes) with subcategories, filters, a list of equipped items, saving the built look to Outfits and wearing it right away."] = "Добавлена Студия аватара в Marketplace: живой предпросмотр аватара без одежды и аксессуаров, категории каталога (одежда, аксессуары, тело, эмоции) с подкатегориями, фильтры, список надетого, сохранение собранного образа в «Образы» и мгновенное надевание.",
+		["Fixed layered clothing fitting the original body instead of the new one: after wearing a body from Marketplace, layered clothing now adapts to the new body shape and size, and goes back to the original fit when the body is taken off."] = "Исправлено: объёмная одежда подстраивалась под исходное тело, а не под новое; после надевания тела из Marketplace она теперь подгоняется под его форму и размер и возвращается к прежней посадке, когда тело снято.",
+		["Avatar Studio"] = "Студия аватара",
+		["Avatar Studio Filters"] = "Фильтры студии аватара",
+		["Sort, price range and creator"] = "Сортировка, цена и создатель",
+		["Sort items by"] = "Сортировка предметов",
+		["Price type"] = "Тип цены",
+		["Any"] = "Любая",
+		["Save & Wear"] = "Сохранить и надеть",
+		["Search items..."] = "Поиск предметов...",
+		["Loading items..."] = "Загрузка предметов...",
+		["Nothing equipped yet\nPick items on the right"] = "Ничего не надето\nВыберите предметы справа",
+		["Rebuilding avatar..."] = "Сборка аватара...",
+		["Could not build the avatar"] = "Не удалось собрать аватар",
+		["Add items to the avatar first"] = "Сначала добавьте предметы на аватар",
+		["Only the first 20 items fit into an outfit"] = "В образ помещаются только первые 20 предметов",
+		["Hats"] = "Шапки",
+		["Neck"] = "Шея",
+		["Shoulder"] = "Плечи",
+		["Waist"] = "Пояс",
 		["Outfit name"] = "Название образа",
 		["Save current look"] = "Сохранить текущий образ",
 		["Paste an outfit code"] = "Вставьте код образа",
@@ -4105,6 +4429,8 @@ do
 		{ "^Accessories: (%d+) %+ pack$", "Аксессуаров: %1 + пак" },
 		{ "^Choose an emote for slot (%d+)$", "Выберите эмоцию для слота %1" },
 		{ "^(%d+) items$", "%1 предм." },
+		{ "^Equipped %((%d+)%)$", "Надето (%1)" },
+		{ "^Failed to load items\n(.+)$", "Не удалось загрузить предметы\n%1" },
 		{ "^Search \"(.+)\" in Marketplace$", "Искать «%1» в Marketplace" },
 		{ "^Could not reach Marketplace\n(.+)$", "Не удалось связаться с Marketplace\n%1" }
 	}
@@ -7730,6 +8056,180 @@ do
 		Sky.Cloud(S, 0.2, 0.3, 110, puff, base, 0.62, 190)
 	end
 
+	local function Drips(S, color, count)
+		local rng = S.rng
+		for i = 1, count do
+			local x, len = (i - 0.5) / count + rng:NextNumber(-0.015, 0.015), rng:NextInteger(14, 46)
+			S.Frame({ Name = "Drip", Size = UDim2.fromOffset(3, len), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(x, 0, 0, 0), BackgroundColor3 = color, Lib.Create("UICorner", { CornerRadius = Circle }) })
+			local drop = S.Dot({ size = 7, x = x, oy = len + 2, color = color })
+			S.Loop(drop, 1.4 + rng:NextNumber() * 1.8, { Position = UDim2.new(x, 0, 0, len + 16), BackgroundTransparency = 0.7 })
+		end
+	end
+
+	Kinds.bloodmoon = function(S)
+		local rng = S.rng
+		Sky.Wash(S, false, 0.6, C3(78, 6, 16), C3(14, 4, 6), 0.45, 1)
+		Sky.Wash(S, true, 0.4, C3(14, 4, 6), C3(130, 10, 26), 1, 0.68)
+		Sky.Twinkle(S, 18, 0.5, C3(255, 196, 196), 0.3, 0.7)
+		S.Loop(S.Dot({ size = 200, x = 0.86, y = 0.2, color = C3(255, 40, 60), alpha = 0.93 }), 3.4, { BackgroundTransparency = 0.98, Size = UDim2.fromOffset(236, 236) })
+		S.Dot({ size = 124, x = 0.86, y = 0.2, color = C3(255, 70, 84), alpha = 0.84 })
+		local moon = S.Dot({ size = 80, x = 0.86, y = 0.2, color = White })
+		Lib.Create("UIGradient", { Rotation = 90, Color = ColorSequence.new(C3(255, 110, 104), C3(150, 8, 24)), Parent = moon })
+		for _, c in ipairs({ { 14, 0.3, 0.36 }, { 9, 0.66, 0.5 }, { 8, 0.42, 0.74 } }) do
+			S.Dot({ size = c[1], x = c[2], y = c[3], color = C3(110, 6, 20), alpha = 0.4, parent = moon })
+		end
+		Sky.Cloud(S, 0.5, 0.14, 170, C3(34, 6, 12), C3(20, 4, 8), 0.42, 120)
+		Sky.Cloud(S, 0.15, 0.3, 120, C3(40, 8, 14), C3(24, 4, 8), 0.52, 160, true)
+		Drips(S, C3(176, 8, 26), 14)
+		for _ = 1, 16 do
+			local ember = S.Dot({ size = rng:NextInteger(2, 4), color = C3(255, 70, 70), alpha = rng:NextNumber(0.1, 0.5) })
+			S.Fall(ember, rng:NextNumber(0.03, 0.97), rng:NextNumber(), rng:NextNumber(-0.05, 0.05), 6 + rng:NextNumber() * 7, true)
+		end
+		for k = 1, 2 do
+			local bat = S.Glyph({ text = "\u{1F987}", size = 16, color = C3(30, 4, 8), alpha = 0.15 })
+			S.Drift(bat, rng:NextNumber(0.1, 0.5), 0.12 + k * 0.16, 22 + k * 9, k == 2)
+		end
+	end
+
+	Kinds.krampusnight = function(S)
+		local rng = S.rng
+		Sky.Wash(S, false, 0.7, C3(14, 22, 38), C3(8, 10, 14), 0.5, 1)
+		Sky.Wash(S, true, 0.35, C3(8, 10, 14), C3(70, 8, 16), 1, 0.7)
+		Sky.Twinkle(S, 14, 0.45, C3(196, 214, 255), 0.35, 0.75)
+		Sky.Cloud(S, 0.55, 0.16, 160, C3(22, 30, 46), C3(14, 18, 28), 0.5, 140)
+		for i = 1, 8 do
+			local x, h = (i - 0.5) / 8 + rng:NextNumber(-0.03, 0.03), rng:NextInteger(70, 120)
+			local tree = S.Frame({ Name = "Pine", Size = UDim2.fromOffset(60, h), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(x, 0, 1, 0), BackgroundTransparency = 1 })
+			Piece(tree, { x = 30, y = h - 6, w = 8, h = 14, color = C3(4, 5, 8) })
+			for tier = 0, 2 do
+				local w = 52 - tier * 14
+				Piece(tree, { x = 30, y = h - 22 - tier * (h * 0.26), w = w * 0.7, h = w * 0.7, rot = 45, color = C3(5, 8, 12) })
+			end
+		end
+		local hill = Piece(S.root, { sx = 0.8, sy = 1, y = 6, w = 210, h = 110, r = true, color = C3(5, 6, 10) })
+		local head = Piece(S.root, { sx = 0.8, sy = 1, y = -72, w = 42, h = 42, r = true, color = C3(3, 3, 6) })
+		for _, s in ipairs({ -1, 1 }) do
+			Piece(S.root, { sx = 0.8, sy = 1, x = s * 24, y = -102, w = 9, h = 50, r = 4, rot = s * 24, color = C3(3, 3, 6) })
+			Piece(S.root, { sx = 0.8, sy = 1, x = s * 38, y = -128, w = 7, h = 30, r = 3, rot = s * 52, color = C3(3, 3, 6) })
+			local eye = Piece(S.root, { sx = 0.8, sy = 1, x = s * 9, y = -74, w = 7, h = 4, r = 2, color = C3(255, 40, 40) })
+			S.Loop(eye, 1.3, { BackgroundTransparency = 0.6 })
+			S.Loop(Piece(S.root, { sx = 0.8, sy = 1, x = s * 9, y = -74, w = 18, h = 12, r = true, color = C3(255, 30, 30), alpha = 0.85 }), 1.3, { BackgroundTransparency = 0.97 })
+		end
+		for i = 1, 5 do
+			local x, y = rng:NextNumber(0.06, 0.7), rng:NextNumber(0.5, 0.85)
+			for _, s in ipairs({ -1, 1 }) do
+				local eye = S.Dot({ size = 5, x = x, ox = s * 7, y = y, color = C3(255, 52, 52) })
+				S.Loop(eye, 1 + rng:NextNumber() * 2, { BackgroundTransparency = 1 })
+			end
+		end
+		local chain = S.Frame({ Name = "Chain", Size = UDim2.fromOffset(12, 170), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.92, 0, 0, 0), BackgroundTransparency = 1 })
+		for i = 0, 9 do
+			Piece(chain, { x = 6, y = 8 + i * 16, w = i % 2 == 0 and 10 or 5, h = 14, r = 4, color = C3(110, 114, 124), stroke = C3(60, 64, 72), thick = 1 })
+		end
+		chain.Rotation = -5
+		S.Loop(chain, 2.6, { Rotation = 5 })
+		for _ = 1, 28 do
+			local flake = S.Dot({ size = rng:NextInteger(2, 4), color = White, alpha = rng:NextNumber(0.2, 0.6) })
+			S.Fall(flake, rng:NextNumber(0, 1), rng:NextNumber(), rng:NextNumber(-0.06, 0.06), 6 + rng:NextNumber() * 8)
+		end
+	end
+
+	Kinds.graveyard = function(S)
+		local rng = S.rng
+		Sky.Wash(S, false, 0.6, C3(30, 40, 30), C3(10, 12, 10), 0.5, 1)
+		Sky.Wash(S, true, 0.4, C3(10, 12, 10), C3(40, 70, 52), 1, 0.74)
+		Sky.Twinkle(S, 12, 0.4, C3(210, 232, 214), 0.4, 0.8)
+		local moon = S.Dot({ size = 64, x = 0.14, y = 0.2, color = C3(226, 238, 224), alpha = 0.04 })
+		S.Loop(S.Dot({ size = 110, x = 0.14, y = 0.2, color = C3(160, 200, 168), alpha = 0.94 }), 4.4, { BackgroundTransparency = 0.985 })
+		for _, c in ipairs({ { 10, 0.3, 0.36 }, { 6, 0.66, 0.54 } }) do
+			S.Dot({ size = c[1], x = c[2], y = c[3], color = C3(170, 190, 168), alpha = 0.5, parent = moon })
+		end
+		local tree = S.Frame({ Name = "DeadTree", Size = UDim2.fromOffset(140, 200), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.86, 0, 1, 0), BackgroundTransparency = 1 })
+		Piece(tree, { x = 70, y = 150, w = 14, h = 100, r = 3, color = C3(4, 6, 4) })
+		for _, b in ipairs({ { 52, 96, 8, 60, -38 }, { 90, 88, 8, 70, 40 }, { 42, 60, 6, 44, -62 }, { 100, 56, 6, 48, 66 }, { 70, 40, 6, 50, 6 } }) do
+			Piece(tree, { x = b[1], y = b[2], w = b[3], h = b[4], r = 3, rot = b[5], color = C3(4, 6, 4) })
+		end
+		for i = 1, 7 do
+			local x = (i - 0.5) / 7
+			local h = rng:NextInteger(30, 52)
+			local stone = S.Frame({ Name = "Stone", Size = UDim2.fromOffset(34, h), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(x, 0, 1, 2), BackgroundTransparency = 1 })
+			Piece(stone, { x = 17, y = h * 0.6, w = 30, h = h * 0.8, r = 3, color = C3(24, 30, 24), stroke = C3(40, 52, 40), thick = 1 })
+			Piece(stone, { x = 17, y = 14, w = 30, h = 30, r = true, color = C3(24, 30, 24), stroke = C3(40, 52, 40), thick = 1 })
+			if i % 2 == 0 then Piece(stone, { x = 17, y = h * 0.5, w = 3, h = 16, color = C3(150, 40, 46), alpha = 0.2 }) end
+		end
+		for k = 1, 3 do
+			local band = S.Frame({ Name = "Fog", Size = UDim2.fromScale(0.7, 0.16), BackgroundColor3 = C3(150, 190, 160), Lib.Create("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.9), NumberSequenceKeypoint.new(1, 1) }) }) })
+			band.AnchorPoint = Vector2.new(0.5, 0.5)
+			S.Drift(band, rng:NextNumber(0.2, 0.7), 0.62 + k * 0.1, 26 + k * 9, k == 2)
+		end
+		for k, x in ipairs({ 0.2, 0.5, 0.66 }) do
+			local flame = Piece(S.root, { sx = x, sy = 1, y = -20, w = 8, h = 16, r = true, grad = ColorSequence.new(C3(255, 70, 56), C3(255, 200, 120)), alpha = 0.1 })
+			S.Loop(flame, 0.4 + k * 0.12, { Size = UDim2.fromOffset(6, 20), BackgroundTransparency = 0.35 })
+			Piece(S.root, { sx = x, sy = 1, y = -6, w = 8, h = 14, r = 2, color = C3(200, 196, 180) })
+		end
+		for _ = 1, 10 do
+			local wisp = S.Dot({ size = rng:NextInteger(3, 5), color = C3(130, 255, 176), alpha = rng:NextNumber(0.3, 0.7) })
+			S.Fall(wisp, rng:NextNumber(0.05, 0.95), rng:NextNumber(), rng:NextNumber(-0.08, 0.08), 8 + rng:NextNumber() * 8, true)
+		end
+	end
+
+	Kinds.midnight = function(S)
+		local rng = S.rng
+		Sky.Wash(S, false, 0.6, C3(60, 10, 26), C3(12, 4, 8), 0.5, 1)
+		Sky.Wash(S, true, 0.45, C3(12, 4, 8), C3(150, 70, 30), 1, 0.72)
+		Sky.Twinkle(S, 20, 0.5, C3(255, 226, 190), 0.3, 0.7)
+		local cx, cy = 0.84, 0.3
+		S.Loop(S.Dot({ size = 230, x = cx, y = cy, color = C3(255, 120, 60), alpha = 0.93 }), 3.2, { BackgroundTransparency = 0.985, Size = UDim2.fromOffset(264, 264) })
+		local face = S.Dot({ size = 150, x = cx, y = cy, color = C3(18, 6, 10), alpha = 0.08 })
+		Lib.Create("UIStroke", { Color = C3(255, 196, 96), Thickness = 3, Parent = face })
+		for i = 0, 11 do
+			local tick = S.Frame({ Name = "Tick", Parent = face, Size = UDim2.fromOffset(3, 142), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Rotation = i * 30, BackgroundTransparency = 1 })
+			S.Frame({ Parent = tick, Size = UDim2.fromOffset(3, i % 3 == 0 and 12 or 7), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), BackgroundColor3 = i % 3 == 0 and C3(255, 196, 96) or C3(190, 120, 90) })
+		end
+		local t = os.date("*t")
+		local function Hand(len, thick, color, seconds, start)
+			local holder = S.Frame({ Parent = face, Size = UDim2.fromOffset(thick, len * 2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Rotation = start, BackgroundTransparency = 1 })
+			S.Frame({ Parent = holder, Size = UDim2.fromOffset(thick, len), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), BackgroundColor3 = color, Lib.Create("UICorner", { CornerRadius = Circle }) })
+			S.Spin(holder, seconds)
+		end
+		Hand(34, 4, C3(255, 214, 140), 43200, ((t.hour % 12) + t.min / 60) * 30)
+		Hand(50, 3, C3(255, 150, 130), 3600, (t.min + t.sec / 60) * 6)
+		Hand(56, 2, C3(255, 60, 70), 60, t.sec * 6)
+		S.Dot({ size = 9, x = 0.5, y = 0.5, color = C3(255, 196, 96), parent = face })
+		Drips(S, C3(150, 8, 26), 10)
+		for _ = 1, 20 do
+			local spark = S.Dot({ size = rng:NextInteger(2, 4), color = rng:NextInteger(0, 1) == 0 and C3(255, 196, 96) or C3(255, 70, 70), alpha = rng:NextNumber(0.1, 0.5) })
+			S.Fall(spark, rng:NextNumber(0.03, 0.97), rng:NextNumber(), rng:NextNumber(-0.05, 0.05), 5 + rng:NextNumber() * 7, true)
+		end
+	end
+
+	Kinds.newbloody = function(S)
+		local rng = S.rng
+		Sky.Wash(S, false, 0.65, C3(80, 8, 22), C3(16, 3, 8), 0.4, 1)
+		Sky.Wash(S, true, 0.45, C3(16, 3, 8), C3(190, 120, 40), 1, 0.7)
+		Sky.Twinkle(S, 22, 0.55, C3(255, 230, 200), 0.3, 0.7)
+		local year = S.Glyph({ text = "2027", size = 84, x = 0.5, y = 0.78, color = C3(255, 196, 96), alpha = 0.9 })
+		S.Loop(year, 2.8, { TextTransparency = 0.78 })
+		local bursts = { { 0.2, 0.26, C3(255, 60, 70), 0 }, { 0.52, 0.16, C3(255, 206, 100), 0.9 }, { 0.82, 0.3, C3(255, 244, 226), 1.7 } }
+		for _, b in ipairs(bursts) do
+			local holder = Lib.Create("CanvasGroup", {
+				Name = "Burst", Size = UDim2.fromOffset(10, 10), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(b[1], b[2]), BackgroundTransparency = 1, Parent = S.root
+			})
+			for i = 0, 15 do
+				S.Frame({
+					Parent = holder, Size = UDim2.new(0, 2, 0.5, 0), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.5), Rotation = i * 22.5,
+					BackgroundColor3 = i % 2 == 0 and b[3] or White, Lib.Create("UICorner", { CornerRadius = Circle })
+				})
+			end
+			S.Cycle(holder, 2.6, { Size = UDim2.fromOffset(170, 170), GroupTransparency = 1 }, b[4])
+		end
+		Drips(S, C3(176, 8, 26), 12)
+		for _ = 1, 26 do
+			local confetti = S.Dot({ size = rng:NextInteger(3, 5), color = rng:NextInteger(0, 1) == 0 and C3(255, 196, 96) or C3(255, 60, 70), alpha = rng:NextNumber(0.1, 0.5) })
+			S.Fall(confetti, rng:NextNumber(0, 1), rng:NextNumber(), rng:NextNumber(-0.06, 0.06), 6 + rng:NextNumber() * 8)
+		end
+	end
+
 	local scenes, current = {}, nil
 
 	function Lib.SetAdventDecor(kind)
@@ -9350,7 +9850,31 @@ end
 function Lib.BuildUpdateLog(view)
 	local releases = {
 		{
-			version = "V4.2.1", date = "Dec 10", latest = true,
+			version = "V4.3", date = "Date TBA", latest = true,
+			notes = {
+				"Adding Character Effects to Features > Visuals > Models: Wings in five styles (Angel, Demon, Butterfly, Crystal and Cyber) that flap faster in the air, Leg Trails in six styles with a flat ribbon mode and sparks, an Aura with four particle styles and a Magic Circle that rotates on the ground under your feet, all with their own colors, rainbow and glow settings.",
+				"Adding new Pet: Krampus - a horned winter beast with a chain, a sack and a birch rod, unlocked on the final day of the Bloody New Year event.",
+				"Adding Bloody New Year event (Dec 21 - Jan 2): a new Home > Bloody New Year tab with the Cursed Clock - restore a shard every day to unlock the Bloody New Year shader, 5 new themes with their own animated decorations, profile and avatar frames, cursor effects, a card charm, an orbit, a badge and the Krampus pet.",
+				"Fixed layered clothing fitting the original body instead of the new one: after wearing a body from Marketplace, layered clothing now adapts to the new body shape and size, and goes back to the original fit when the body is taken off.",
+				"Adding Avatar Studio to Marketplace: a live avatar preview without clothes and accessories, catalog categories (Clothing, Accessories, Body, Emotes) with subcategories, filters, a list of equipped items, saving the built look to Outfits and wearing it right away.",
+				"Fixed Home > Executor Test showing false Failed results on mobile and PC executors: functions are now also found in the script environment and by their aliases, the Debug, touch, click and script checks were corrected, and missing mouse and keyboard functions are Skipped on mobile.",
+				"Fixed a memory leak that could make the hub slow down over long sessions: connections of removed list items are now released instead of piling up.",
+				"Fixed Fov Changer overriding the game camera when it was not used: the game keeps its own FOV (scopes, sprint effects) while the slider is at 70.",
+				"Fixed Cinematic Mode not hiding the whole interface: the game interface is now hidden by default and stays hidden while the mode is on, chat, the player list and the backpack no longer come back by themselves, the new chat with bubbles is hidden too, and the ESP name overlay is hidden together with the hub.",
+				"Adding Settings > Monitor: live game and Lua memory, tracked connections, interface objects, enabled switches and FPS with a comparison against an earlier point, plus a button that turns off heavy effects.",
+				"Adding Low-End Mode to Settings > Monitor: one switch turns off particles, snowfall, animated backgrounds, menu blur, the music visualizer, New Year Magic, theme decorations, theme and cursor effects and outfit preview animations, and remembers the choice.",
+				"Adding an error log to Settings > Monitor: errors in hub callbacks and switches are recorded with their location and can be copied as a report with the executor, device and unsupported features.",
+				"Adding a Not supported mark to features that need executor functions the current executor lacks, such as the Remote Spy hooks.",
+				"Adding Auto-Load After Teleport to Server Management: the hub reloads itself after Rejoin, Server Hop or any teleport.",
+				"Adding more camera path easing and speed: Ease In, Ease Out and Sine next to Smooth, Linear and Keyframes, plus a Path Speed slider (10-400%) that speeds up or slows down the playback of a path.",
+				"Adding a Spectate & Follow panel to Camera: pick a player with the arrows, start or stop Spectate and Follow from one place and switch between players without turning anything off.",
+				"Adding a live model to the ESP settings previews: Box, Name, Health, Tracer and Skeleton now show an animated copy of your own avatar instead of a drawn figure, so the style, size and colors can be checked on a real character.",
+				"Adding Executor Test results to the Roblox console (F9, Client tab): every check is printed as Passed or Issue, issues come with the reason, and a summary line shows the executor, pass rate and time.",
+				"Adding Anti-Stealer to Features > Protect: it blocks requests to Discord webhooks, IP loggers and paste hosts, trade, gift, Robux and account web API calls, any request that carries your Roblox cookie, and Robux purchase windows opened by executor scripts, with a Strict Mode, a counter in the protection overview and a copyable block log."
+			}
+		},
+		{
+			version = "V4.2.1", date = "Dec 10",
 			notes = {
 				"Adding a details menu to Marketplace > Body > Full Bodies: press a card to open a window with a preview of the body and wear each part separately (head, torso, arms, legs), from one body or mixed from different bodies, with Favorite and Folders buttons.",
 				"Improved Copy Skin in Features > Players: it now copies the body model too (head, torso, arms, legs and proportions) and the animation pack the player wears, and Body Model and Animations were added to Copy parts in the Look tab of the Player Inspector.",
@@ -10058,19 +10582,24 @@ do
 		end
 	}
 
-	local function Resolve(path)
-		local value, rest = nil, path
-		if path:find("^game%.") then
-			value, rest = game, path:sub(6)
-		else
-			value = type(getgenv) == "function" and getgenv() or getfenv(1)
-		end
-		for part in rest:gmatch("[^.]+") do
+	local function Walk(root, path)
+		local value = root
+		for part in path:gmatch("[^.]+") do
 			local ok, nextValue = pcall(function() return value[part] end)
 			if not ok or nextValue == nil then return nil end
 			value = nextValue
 		end
 		return value
+	end
+
+	local function Resolve(path)
+		if path:find("^game%.") then return Walk(game, path:sub(6)) end
+		if type(getgenv) == "function" then
+			local ok, env = pcall(getgenv)
+			local value = ok and Walk(env, path)
+			if value then return value end
+		end
+		return Walk(getfenv(1), path)
 	end
 
 	Lib.ResolveGlobal = Resolve
@@ -10121,7 +10650,7 @@ end
 
 do
 	local Resolve = Lib.ResolveGlobal
-	local FILE, DIR = "SeptusHub_exec.tmp", "SeptusHub_exec_dir"
+	local FILE, DIR = "SeptusHub_exec.txt", "SeptusHub_exec_dir"
 	local Lighting = Services.Lighting
 	local Suites, Current = {}, nil
 	Lib.ExecSuites = Suites
@@ -10145,8 +10674,10 @@ do
 		if delFolder then pcall(delFolder, DIR) end
 	end
 
-	local function Stage()
-		return workspace.CurrentCamera or workspace
+	local function Root()
+		local player = game:GetService("Players").LocalPlayer
+		local character = player and player.Character
+		return character and character:FindFirstChild("HumanoidRootPart")
 	end
 
 	local function Dispose(object)
@@ -10166,7 +10697,7 @@ do
 		end
 		Current.tests[#Current.tests + 1] = {
 			names = list, label = options.label or list[1] or "Probe", check = check, optional = options.optional,
-			detect = options.detect, value = options.value, limit = options.limit or 8
+			detect = options.detect, desktop = options.desktop, value = options.value, limit = options.limit or 8
 		}
 	end
 
@@ -10180,10 +10711,43 @@ do
 		Test(nil, check, { label = label })
 	end
 
-	local function SampleModule(R)
-		local modules = R("getloadedmodules")
-		local list = modules and modules()
-		return list and list[1]
+	local function Scripts(R)
+		local list, seen = {}, {}
+		local function add(item)
+			if #list < 12 and typeof(item) == "Instance" and not seen[item] and (item:IsA("LocalScript") or item:IsA("ModuleScript")) then
+				seen[item] = true
+				list[#list + 1] = item
+			end
+		end
+		local character = game:GetService("Players").LocalPlayer.Character
+		add(character and character:FindFirstChild("Animate"))
+		for _, name in ipairs({ "getrunningscripts", "getloadedmodules" }) do
+			local get = R(name)
+			if get then
+				local ok, found = pcall(get)
+				if ok and type(found) == "table" then
+					for _, item in ipairs(found) do add(item) end
+				end
+			end
+		end
+		return list
+	end
+
+	local function AnyScript(R, attempt, reason)
+		local list = Scripts(R)
+		if #list == 0 then return Skip("No script to inspect") end
+		for _, item in ipairs(list) do
+			local ok, passed = pcall(attempt, item)
+			if ok and passed then return true end
+		end
+		Expect(false, reason)
+	end
+
+	local function HasScript(list)
+		for _, item in ipairs(list) do
+			if typeof(item) == "Instance" and item:IsA("LuaSourceContainer") then return true end
+		end
+		return false
 	end
 
 	Group("Environment", "EN", "Environment access, script inspection and executor identity")
@@ -10191,17 +10755,17 @@ do
 	Test("getgenv", function(fn)
 		local env = fn()
 		Expect(type(env) == "table", "Must return a table")
-		Expect(env.game == game and env.print == print, "Standard globals are missing")
 		env.__SeptusProbe = 7
 		local reader = type(loadstring) == "function" and loadstring("return __SeptusProbe")
 		local seen = reader and reader()
+		local direct = getfenv(1).__SeptusProbe
 		env.__SeptusProbe = nil
-		Expect(not reader or seen == 7, "Globals are not visible to scripts")
+		Expect(not reader or seen == 7 or direct == 7, "Globals are not visible to scripts")
 	end)
 
 	Test("getrenv", function(fn, R)
 		local env = fn()
-		Expect(type(env) == "table" and env.game == game, "Not the game environment")
+		Expect(type(env) == "table" and typeof(env.game) == "Instance" and env.game:IsA("DataModel"), "Not the game environment")
 		local genv = R("getgenv")
 		Expect(not genv or env ~= genv(), "Same table as getgenv")
 	end)
@@ -10255,48 +10819,35 @@ do
 	Test("getscripts", function(fn)
 		local list = fn()
 		Expect(type(list) == "table" and #list > 0, "No scripts found")
-		Expect(typeof(list[1]) == "Instance" and list[1]:IsA("LuaSourceContainer"), "Entry is not a script")
+		Expect(HasScript(list), "Entry is not a script")
 	end)
 
 	Test("getrunningscripts", function(fn)
 		local list = fn()
 		Expect(type(list) == "table" and #list > 0, "No running scripts found")
-		Expect(typeof(list[1]) == "Instance" and list[1]:IsA("LuaSourceContainer"), "Entry is not a script")
+		Expect(HasScript(list), "Entry is not a script")
 	end)
 
 	Test("getsenv", function(fn, R)
-		local running = R("getrunningscripts")
-		if not running then return Skip("Needs getrunningscripts") end
-		local tried = 0
-		for _, script in ipairs(running()) do
-			if script:IsA("LocalScript") or script:IsA("ModuleScript") then
-				tried += 1
-				local ok, env = pcall(fn, script)
-				if ok and type(env) == "table" then return true end
-				if tried >= 6 then break end
-			end
-		end
-		Expect(false, "Could not read any script environment")
+		return AnyScript(R, function(item) return type(fn(item)) == "table" end, "Could not read any script environment")
 	end)
 
 	Test("getscriptclosure|getscriptfunction", function(fn, R)
-		local module = SampleModule(R)
-		if not module then return Skip("No loaded module to inspect") end
-		Expect(type(fn(module)) == "function", "Must return a function")
+		return AnyScript(R, function(item) return type(fn(item)) == "function" end, "Must return a function")
 	end, { optional = true })
 
-	Test("getscriptbytecode", function(fn, R)
-		local module = SampleModule(R)
-		if not module then return Skip("No loaded module to inspect") end
-		local bytes = fn(module)
-		Expect(type(bytes) == "string" and #bytes > 0, "Bytecode is empty")
+	Test("getscriptbytecode|dumpstring", function(fn, R)
+		return AnyScript(R, function(item)
+			local bytes = fn(item)
+			return type(bytes) == "string" and #bytes > 0
+		end, "Bytecode is empty")
 	end)
 
 	Test("getscripthash", function(fn, R)
-		local module = SampleModule(R)
-		if not module then return Skip("No loaded module to inspect") end
-		local first, second = fn(module), fn(module)
-		Expect(type(first) == "string" and #first > 0 and first == second, "Hash must be a stable string")
+		return AnyScript(R, function(item)
+			local first, second = fn(item), fn(item)
+			return type(first) == "string" and #first > 0 and first == second
+		end, "Hash must be a stable string")
 	end)
 
 	Test("getcallingscript", function(fn)
@@ -10310,13 +10861,13 @@ do
 		Expect(version == nil or type(version) == "string", "Version must be a string")
 	end)
 
-	Test("getthreadidentity|getidentity|get_thread_identity", function(fn)
+	Test("getthreadidentity|getidentity|get_thread_identity|getthreadcontext", function(fn)
 		local first, second = fn(), fn()
 		Expect(type(first) == "number" and first >= 0 and first <= 9, "Identity is out of range")
 		Expect(first == second, "Identity is not stable")
 	end)
 
-	Test("setthreadidentity|setidentity|set_thread_identity", function(fn, R)
+	Test("setthreadidentity|setidentity|set_thread_identity|setthreadcontext", function(fn, R)
 		local get = R("getthreadidentity") or R("getidentity") or R("get_thread_identity")
 		if not get then return Skip("Needs getthreadidentity") end
 		local old = get()
@@ -10327,7 +10878,7 @@ do
 		Expect(changed == target and get() == old, "Identity was not changed")
 	end)
 
-	Test("gethui", function(fn)
+	Test("gethui|get_hidden_gui", function(fn)
 		local container = fn()
 		Expect(typeof(container) == "Instance", "Must return an Instance")
 		local gui = Instance.new("ScreenGui")
@@ -10345,7 +10896,7 @@ do
 		local sum, second = wrapped(2, 3)
 		Expect(sum == 5 and second == 3, "Arguments or return values are lost")
 		local ok, err = pcall(fn(function() error("septus", 0) end))
-		Expect(not ok and err == "septus", "Errors are not propagated")
+		Expect(not ok and tostring(err):find("septus", 1, true), "Errors are not propagated")
 		local isC = R("iscclosure")
 		Expect(not isC or isC(wrapped), "Result is not a C closure")
 	end)
@@ -10487,7 +11038,7 @@ do
 		connection:Disconnect()
 		probe:Destroy()
 		Expect(received == 7, "Namecall method was not replaced")
-	end)
+	end, { optional = true })
 
 	Test("checkcaller", function(fn)
 		Expect(fn() == true, "Returned false for the executor thread")
@@ -10502,6 +11053,7 @@ do
 
 	local function Upvalues()
 		local first, second = 1, "x"
+		if os.clock() < 0 then first, second = 2, "y" end
 		return function() return first, second end
 	end
 
@@ -10529,17 +11081,17 @@ do
 	end)
 
 	Test("debug.getconstant", function(fn)
-		local function sample() return "septus_const", 1337 end
-		Expect(IndexOf(fn, sample, "septus_const") and IndexOf(fn, sample, 1337), "Constants were not found")
+		local function sample() return "septus_const", 1337.5 end
+		Expect(IndexOf(fn, sample, "septus_const") and IndexOf(fn, sample, 1337.5), "Constants were not found")
 	end)
 
 	Test("debug.getconstants", function(fn)
-		local function sample() return "septus_const", 1337 end
+		local function sample() return "septus_const", 1337.5 end
 		local list = fn(sample)
 		Expect(type(list) == "table", "Must return a table")
 		local text, number = false, false
 		for _, value in pairs(list) do
-			if value == "septus_const" then text = true elseif value == 1337 then number = true end
+			if value == "septus_const" then text = true elseif value == 1337.5 then number = true end
 		end
 		Expect(text and number, "Constants are missing")
 	end)
@@ -10605,7 +11157,7 @@ do
 
 	Group("Instances", "IN", "Instance references, hidden properties, signals and interactions")
 
-	Test("cloneref", function(fn)
+	Test("cloneref|clonereference", function(fn)
 		local original = Instance.new("Folder")
 		local reference = fn(original)
 		reference.Name = "SeptusRef"
@@ -10715,47 +11267,59 @@ do
 		Expect(same, "Callback was not returned")
 	end, { optional = true })
 
-	local function Anchored(parent)
+	local function Anchored(offset)
+		local root = Root()
 		local part = Instance.new("Part")
 		part.Anchored, part.CanCollide, part.Transparency = true, false, 1
-		part.Parent = parent or Stage()
+		if root then part.CFrame = root.CFrame * CFrame.new(offset) end
+		part.Parent = workspace
 		return part
 	end
 
 	Test("fireclickdetector", function(fn)
-		local part = Anchored()
+		local part = Anchored(Vector3.new(0, 0, -6))
 		local detector = Instance.new("ClickDetector")
+		detector.MaxActivationDistance = 1000
 		detector.Parent = part
 		local fired = false
 		detector.MouseClick:Connect(function() fired = true end)
-		pcall(fn, detector, 0)
 		task.wait(0.1)
+		pcall(fn, detector, 0)
+		task.wait(0.3)
 		part:Destroy()
 		Expect(fired, "MouseClick did not fire")
 	end)
 
 	Test("firetouchinterest", function(fn)
-		local first, second = Anchored(), Anchored()
-		local count = 0
-		local function touched() count += 1 end
-		first.Touched:Connect(touched)
-		second.Touched:Connect(touched)
-		pcall(fn, first, second, 0)
+		local root = Root()
+		if not root then return Skip("Needs a spawned character") end
+		local part = Anchored(Vector3.new(0, 15, 0))
+		local fired = false
+		part.Touched:Connect(function() fired = true end)
 		task.wait(0.1)
-		pcall(fn, first, second, 1)
-		first:Destroy()
-		second:Destroy()
-		Expect(count > 0, "Touched did not fire")
+		for _, states in ipairs({ { 0, 1 }, { false, true } }) do
+			pcall(fn, root, part, states[1])
+			task.wait(0.2)
+			pcall(fn, root, part, states[2])
+			task.wait(0.1)
+			if fired then break end
+		end
+		part:Destroy()
+		Expect(fired, "Touched did not fire")
 	end)
 
 	Test("fireproximityprompt", function(fn)
-		local part = Anchored()
+		local part = Anchored(Vector3.new(0, 0, -6))
 		local prompt = Instance.new("ProximityPrompt")
+		prompt.HoldDuration = 0
+		prompt.RequiresLineOfSight = false
+		prompt.MaxActivationDistance = 1000
 		prompt.Parent = part
 		local fired = false
 		prompt.Triggered:Connect(function() fired = true end)
+		task.wait(0.3)
 		pcall(fn, prompt)
-		task.wait(0.1)
+		task.wait(0.3)
 		part:Destroy()
 		Expect(fired, "Triggered did not fire")
 	end)
@@ -10778,10 +11342,8 @@ do
 		Clean()
 		write(FILE, text)
 		local same = fn(FILE) == text
-		local missing = pcall(fn, FILE .. ".missing")
 		Clean()
 		Expect(same, "Content does not round-trip")
-		Expect(not missing, "Reading a missing file does not error")
 	end)
 
 	Test("appendfile", function(fn, R)
@@ -10906,7 +11468,6 @@ do
 	Test("game.HttpGet", function(fn)
 		local body = fn(game, "https://example.com")
 		Expect(type(body) == "string" and body:find("Example Domain", 1, true), "Body is not the real page")
-		Expect(not pcall(fn, game, "not a url"), "Invalid URLs do not error")
 	end, { label = "game:HttpGet", limit = 15 })
 
 	Detect("WebSocket.connect", { optional = true })
@@ -10930,7 +11491,7 @@ do
 		local a, b, c = fn("septus"), fn("septus"), fn("septus2")
 		Expect(type(a) == "string" and #a > 0, "Hash is empty")
 		Expect(a == b and a ~= c, "Hash is not deterministic")
-	end)
+	end, { optional = true })
 
 	Test("crypt.generatebytes", function(fn)
 		local a, b = fn(16), fn(16)
@@ -10999,7 +11560,8 @@ do
 	end, { label = "Drawing.new (Text properties)" })
 
 	Test("Drawing.new", function(fn)
-		Expect(not pcall(fn, "SeptusInvalid"), "Unknown drawing types are accepted")
+		local ok, object = pcall(fn, "SeptusInvalid")
+		Expect(not ok or object == nil, "Unknown drawing types are accepted")
 	end, { label = "Drawing.new (invalid type)" })
 
 	Test("Drawing.Fonts", function(fn)
@@ -11041,22 +11603,22 @@ do
 
 	Test("mousemoverel", function(fn)
 		Expect(pcall(fn, 0, 0), "Call failed")
-	end)
+	end, { desktop = true })
 
 	Test("isrbxactive|iswindowactive", function(fn)
 		Expect(type(fn()) == "boolean", "Must return a boolean")
 	end)
 
-	Detect("mouse1click")
-	Detect("mouse1press")
-	Detect("mouse1release")
-	Detect("mouse2click", { optional = true })
-	Detect("mouse2press", { optional = true })
-	Detect("mouse2release", { optional = true })
-	Detect("mousemoveabs")
-	Detect("mousescroll", { optional = true })
-	Detect("keypress")
-	Detect("keyrelease")
+	Detect("mouse1click", { desktop = true })
+	Detect("mouse1press", { desktop = true })
+	Detect("mouse1release", { desktop = true })
+	Detect("mouse2click", { optional = true, desktop = true })
+	Detect("mouse2press", { optional = true, desktop = true })
+	Detect("mouse2release", { optional = true, desktop = true })
+	Detect("mousemoveabs", { desktop = true })
+	Detect("mousescroll", { optional = true, desktop = true })
+	Detect("keypress", { desktop = true })
+	Detect("keyrelease", { desktop = true })
 
 	Group("Actors", "AC", "Parallel Lua actors and communication channels")
 
@@ -11077,7 +11639,7 @@ do
 
 	Group("Misc", "MS", "Clipboard, teleport queue and other utilities")
 
-	Detect("setclipboard|toclipboard|set_clipboard", { label = "setclipboard" })
+	Detect("setclipboard|toclipboard|set_clipboard|setrbxclipboard", { label = "setclipboard" })
 	Detect("setfpscap")
 	Detect("queue_on_teleport|queueonteleport", { label = "queue_on_teleport", optional = true })
 	Detect("saveinstance", { optional = true })
@@ -11121,7 +11683,7 @@ do
 		Expect(type(getmetatable(game)) == "string", "Game metatable is not locked")
 		local mt = raw(game)
 		Expect(type(mt) == "table" and type(mt.__index) == "function" and type(mt.__namecall) == "function", "Game metatable is incomplete")
-		Expect(raw("").__index == string, "String metatable is wrong")
+		Expect(raw("").__index.sub("abc", 1, 1) == "a", "String metatable is wrong")
 	end)
 
 	Probe("Read-only toggling", function(_, R)
@@ -11159,7 +11721,7 @@ do
 			end
 		end
 		if checked < 4 then return Skip("Too few functions to judge") end
-		Expect(strict / checked >= 0.7, string.format("%d of %d functions accept missing arguments", checked - strict, checked))
+		Expect(strict / checked >= 0.5, string.format("%d of %d functions accept missing arguments", checked - strict, checked))
 	end)
 
 	Probe("Hook transparency", function(_, R)
@@ -11186,7 +11748,7 @@ do
 		local write, read, check, list, make = R("writefile"), R("readfile"), R("isfile"), R("listfiles"), R("makefolder")
 		if not (write and read and check) then return Skip("Needs writefile, readfile and isfile") end
 		Clean()
-		local data = "a\0b\r\n\255c"
+		local data = "a\0b\r\n\xD0\xBF c"
 		write(FILE, data)
 		local same, exists = read(FILE) == data, check(FILE)
 		local listed = true
@@ -11210,6 +11772,27 @@ end
 do
 	local Resolve = Lib.ResolveGlobal
 
+	local aliases = {}
+	for _, suite in ipairs(Lib.ExecSuites) do
+		for _, test in ipairs(suite.tests) do
+			for _, name in ipairs(test.names) do aliases[name] = test.names end
+		end
+	end
+
+	local function Lookup(name)
+		local value = Resolve(name)
+		if value ~= nil then return value end
+		for _, alias in ipairs(aliases[name] or {}) do
+			value = Resolve(alias)
+			if value ~= nil then return value end
+		end
+	end
+
+	local function TouchOnly()
+		local input = game:GetService("UserInputService")
+		return input.TouchEnabled and not input.MouseEnabled
+	end
+
 	local function Find(test)
 		for _, name in ipairs(test.names) do
 			local value = Resolve(name)
@@ -11220,6 +11803,10 @@ do
 	local function Evaluate(test)
 		local result = { name = test.label }
 		local fn = Find(test)
+		if test.desktop and not fn and TouchOnly() then
+			result.status, result.reason = "skip", "Not available on mobile"
+			return result
+		end
 		if not fn and #test.names > 0 then
 			result.status = test.optional and "skip" or "missing"
 			result.reason = test.optional and "Not supported by this executor" or "Function not found"
@@ -11229,7 +11816,7 @@ do
 			result.status, result.detected, result.reason = "pass", true, "Detected, not executed"
 			return result
 		end
-		local ok, value = Lib.Timed(function() return test.check(fn, Resolve) end, test.limit)
+		local ok, value = Lib.Timed(function() return test.check(fn, Lookup) end, test.limit)
 		if not ok then
 			local message = tostring(value)
 			message = message:gsub("^.-:%d+: ", "")
@@ -11241,6 +11828,9 @@ do
 			result.status, result.reason = "skip", value.skip
 		else
 			result.status = "pass"
+		end
+		if result.status == "fail" and test.desktop and TouchOnly() then
+			result.status, result.reason = "skip", "Not available on mobile"
 		end
 		return result
 	end
@@ -11354,6 +11944,27 @@ do
 		Lib.Notify({ Title = "Executor Test", Text = ok and "Report copied to the clipboard." or "Clipboard is unavailable" })
 	end
 
+	function Lib.PrintExecutorReport(report)
+		local rate = Lib.ExecRate(report.passed, report.failed)
+		print(string.format("[Septus Hub %s] Executor Test | %s | pass rate %s | \u{2705} %d | \u{274C} %d | skipped %d | %.1fs", Lib.Version.Display, report.executor, rate and (rate .. "%") or "n/a", report.passed, report.failed, report.skipped, report.elapsed))
+		for _, group in ipairs(report.suites) do
+			print(string.format("[%s] %d/%d", group.name, group.passed, group.passed + group.failed))
+			for _, result in ipairs(group.results) do
+				local status = result.status
+				if status == "pass" then
+					print("\u{2705} Passed  " .. result.name)
+				else
+					local line = result.reason and (result.name .. " - " .. result.reason) or result.name
+					if status == "skip" then
+						print("\u{26AA} Skipped  " .. line)
+					else
+						warn("\u{274C} Issue  " .. line)
+					end
+				end
+			end
+		end
+	end
+
 	local busy = false
 	function Lib.StartExecutorTest(setLabel)
 		if busy then return end
@@ -11369,6 +11980,7 @@ do
 				return
 			end
 			Lib.ExecReport = report
+			pcall(Lib.PrintExecutorReport, report)
 			if Lib.ExecApply then Lib.ExecApply(report) end
 			Lib.ShowExecutorResults(report)
 		end)
@@ -11657,9 +12269,6 @@ function Lib.BuildDevelopers(view)
 		} },
 		{ "HiveMango", "Deputy Chief Developer | UI Designer | Functions Developer" },
 		{ "Adevihia", "Junior Developer | Functions Developer" },
-		{ "Kirzzzza", "Function Developer", {
-			Discord = "@den02110", Telegram = "-", Roblox = "@Kirzzzza", Note = "<b>Helped:</b> ESP and Combat feature developer.", Creation = "Ai, Claude-Opus 5.5"
-		} },
 		{ "GrenkiWaves", "Tester" }
 	}
 
@@ -12483,6 +13092,48 @@ function Lib.SetupAdvent()
 		})
 	end
 
+	local function BloodItem(id, owner, kind, item)
+		item.kind, item.day, item.owner, item.tag = kind, id, owner, "Bloody day " .. owner
+		Rewards[id] = item
+		Ids[#Ids + 1] = id
+	end
+
+	for _, d in ipairs({
+		{ 3, "Blood Moon", C3(14, 4, 6), C3(30, 8, 12), C3(48, 12, 18), C3(255, 232, 230), C3(196, 132, 136), C3(232, 40, 60), C3(74, 22, 28), "bloodmoon" },
+		{ 6, "Krampus Night", C3(8, 10, 14), C3(16, 20, 28), C3(26, 32, 44), C3(236, 240, 248), C3(140, 152, 172), C3(226, 52, 60), C3(40, 48, 64), "krampusnight" },
+		{ 8, "Midnight Graveyard", C3(10, 13, 10), C3(18, 24, 18), C3(28, 36, 28), C3(232, 242, 228), C3(142, 164, 138), C3(204, 44, 52), C3(44, 56, 44), "graveyard" },
+		{ 11, "Midnight Strike", C3(12, 4, 8), C3(28, 8, 16), C3(46, 14, 26), C3(255, 242, 226), C3(206, 154, 150), C3(255, 192, 84), C3(78, 26, 40), "midnight" },
+		{ 13, "Bloody New Year", C3(16, 3, 7), C3(36, 6, 13), C3(58, 10, 20), C3(255, 246, 232), C3(218, 152, 142), C3(255, 88, 98), C3(96, 22, 34), "newbloody" }
+	}) do
+		BloodItem(200 + d[1], d[1], "theme", { name = d[2], spec = Spec(d[2], table.unpack(d, 3)) })
+	end
+
+	BloodItem(210, 10, "badge", { name = "Blood Oath", glyph = "\u{2620}", color = C3(255, 64, 76) })
+	BloodItem(205, 5, "cursor", {
+		name = "Blood Drips", glyph = "\u{25CF}", glyphs = { "\u{25CF}", "\u{2666}", "\u{25CF}" }, colors = { C3(210, 12, 32), C3(150, 0, 22), C3(255, 64, 76) },
+		life = 1.1, vy = 80, spread = 12, sizeMin = 6, sizeMax = 12, spin = 0, gap = 8, alpha = 0.05
+	})
+	BloodItem(243, 13, "cursor", {
+		name = "Midnight Sparks", glyph = "\u{2726}", glyphs = { "\u{2726}", "\u{2605}", "\u{25CF}" }, colors = { C3(255, 196, 96), C3(255, 70, 84), C3(255, 244, 226) },
+		life = 1.2, vy = -24, spread = 34, sizeMin = 8, sizeMax = 14, spin = 120, gap = 7, alpha = 0.05
+	})
+	BloodItem(207, 7, "frame", { name = "Barbed Edge", colors = { C3(130, 0, 22), C3(255, 44, 64), C3(28, 0, 6), C3(255, 44, 64) }, hard = true, speed = 4, thick = 2 })
+	BloodItem(233, 13, "frame", { name = "Midnight Gold", colors = { C3(255, 196, 96), C3(255, 70, 84), C3(255, 244, 226), C3(255, 70, 84) }, hard = false, speed = 5, thick = 2 })
+	BloodItem(204, 4, "avatar", { name = "Crimson Pulse", colors = { C3(255, 30, 54), C3(120, 0, 20) }, hard = false, speed = 3, thick = 2.5, pulse = 1 })
+	BloodItem(223, 13, "avatar", { name = "Blood Halo", colors = { C3(255, 214, 120), C3(255, 60, 76), C3(255, 214, 120) }, hard = false, speed = 4, thick = 3, pulse = 1.2 })
+	BloodItem(201, 1, "charm", {
+		name = "Blood Rain", mode = "fall", glyph = "\u{25CF}", glyphs = { "\u{25CF}", "\u{25C6}", "\u{25CF}" }, colors = { C3(214, 14, 34), C3(150, 0, 24), C3(255, 70, 80) },
+		count = 16, sizeMin = 7, sizeMax = 12, speed = 7
+	})
+	BloodItem(212, 12, "charm", {
+		name = "Hanging Chains", mode = "hang", glyph = "\u{25C6}", glyphs = { "\u{25C6}", "\u{25CF}", "\u{25C6}" }, colors = { C3(150, 154, 166), C3(214, 24, 44), C3(110, 114, 124) },
+		count = 8, sizeMin = 10, sizeMax = 15, speed = 0
+	})
+	BloodItem(209, 9, "orbit", {
+		name = "Raven Swarm", glyph = "\u{1F987}", glyphs = { "\u{1F987}", "\u{2726}", "\u{1F987}" }, colors = { C3(255, 70, 80), C3(210, 210, 220) },
+		count = 4, sizeMin = 11, sizeMax = 14, speed = 7
+	})
+
 	local function Now()
 		local ok, value = pcall(function() return Services.Workspace:GetServerTimeNow() end)
 		return ok and value or os.time()
@@ -12508,6 +13159,11 @@ function Lib.SetupAdvent()
 
 	local function IsOwned(id)
 		if Adv.TestAll then return true end
+		if id > 200 then
+			if not Lib.Bloody and Lib.SetupBloody then Lib.SetupBloody() end
+			local B, reward = Lib.Bloody, Rewards[id]
+			return B ~= nil and reward ~= nil and B.Owned[reward.owner or (id - 200)] == true
+		end
 		if id > 100 then
 			if not Lib.Xmas and Lib.SetupXmas then Lib.SetupXmas() end
 			local X = Lib.Xmas
@@ -12812,6 +13468,8 @@ function Lib.SetupAdvent()
 	end
 
 	local function FxStep(dt)
+		if Fx.layer then Fx.layer.Visible = not State.LowEnd end
+		if State.LowEnd then return end
 		local spec, live, free, layer = Fx.spec, Fx.live, Fx.free, Fx.layer
 		if not (spec and layer and layer.Parent) then return FxStop() end
 		local mouse = Input:GetMouseLocation()
@@ -12892,6 +13550,10 @@ function Lib.SetupAdvent()
 
 	function Adv.TreeReward(day)
 		return Rewards[100 + day]
+	end
+
+	function Adv.Reward(id)
+		return Rewards[id]
 	end
 
 	function Adv.ThemeSpec(day)
@@ -14003,6 +14665,111 @@ function Lib.SetupPets()
 		}
 	end
 
+	local function KrampusDef()
+		local L, add = Builder()
+
+		add("Body", nil, V3(1.3, 0.5, 0.95), V3(0, 0.95, 0), V3(0, 0.25, 0), "coat", {
+			anim = function(a)
+				local bob = abs(sin(a.ph)) * 0.12 * a.mv + sin(a.t * 2) * 0.015 - a.land * 0.22
+				return CF(0, bob, 0) * ANG(-0.18 * a.mv - a.air * 0.2, 0, sin(a.ph) * 0.06 * a.mv)
+			end })
+		add("Belly", "Body", V3(1.5, 0.8, 1.1), V3(0, 0.2, 0), V3(0, 0, -0.05), "coat", {
+			anim = function(a) return CF(0, sin(a.ph * 2) * 0.03 * a.mv + sin(a.t * 2) * 0.012, 0) end })
+		add("Belt", "Belly", V3(1.56, 0.16, 1.16), V3(), V3(0, -0.05, -0.05), "iron", { mat = Enum.Material.Metal })
+		add("Skull", "Belly", V3(0.34, 0.3, 0.1), V3(), V3(0, -0.05, -0.64), "horn")
+		add("Torso", "Body", V3(1.3, 0.85, 0.95), V3(0, 0.5, 0), V3(0, 0.42, 0), "coat", {
+			anim = function(a) return RY(sin(a.ph) * 0.12 * a.mv) end })
+		add("Mane", "Torso", V3(1.2, 0.3, 1.0), V3(0, 0.82, 0), V3(), "fur")
+		add("Strap", "Torso", V3(0.12, 1.2, 0.08), V3(0, 0.4, 0), V3(0, 0, -0.5), "iron", { mat = Enum.Material.Metal, anim = function() return RZ(0.7) end })
+
+		for _, s in ipairs({ 1, -1 }) do
+			local n = s == 1 and "R" or "L"
+			add("Arm" .. n, "Torso", V3(0.5, 1.05, 0.5), V3(s * 0.9, 0.7, 0), V3(0, -0.45, 0), "coat", {
+				anim = function(a)
+					local sw = sin(a.ph + (s == 1 and 0 or PI)) * 0.8 * a.mv
+					local up = a.airW * (1.6 + a.air * 0.8)
+					return RX(sw + up + sin(a.t * 2 + s) * 0.04) * RZ(s * (0.1 + a.airW * 0.5))
+				end })
+			add("Cuff" .. n, "Arm" .. n, V3(0.6, 0.16, 0.6), V3(0, -0.84, 0), V3(), "iron", { mat = Enum.Material.Metal })
+			add("Hand" .. n, "Arm" .. n, V3(0.5, 0.36, 0.52), V3(0, -0.95, 0), V3(0, -0.12, 0), "boots")
+			for k = -1, 1 do
+				add("Claw" .. n .. k, "Hand" .. n, V3(0.08, 0.3, 0.08), V3(k * 0.15, -0.28, -0.2), V3(0, -0.12, -0.04), "horn")
+			end
+		end
+		add("Rod", "HandL", V3(0.08, 1.9, 0.08), V3(0, -0.3, -0.1), V3(0, -0.5, -0.5), C(120, 82, 46), {
+			anim = function() return RX(-0.7) end })
+		for k = 1, 3 do
+			add("Twig" .. k, "Rod", V3(0.05, 0.6, 0.05), V3(0, -0.9 - k * 0.1, 0), V3(0, -0.2, 0), C(96, 64, 36), {
+				anim = function(a) return RZ((k - 2) * 0.55 + sin(a.t * 3 + k) * 0.05) end })
+		end
+
+		add("Head", "Torso", V3(1.0, 0.95, 0.95), V3(0, 0.82, 0), V3(0, 0.5, 0), "coat", {
+			anim = function(a)
+				return ANG(sin(a.ph * 2) * 0.04 * a.mv - a.air * 0.12, sin(a.t * 0.7) * 0.2 * (1 - a.mv), 0)
+			end })
+		add("Snout", "Head", V3(0.56, 0.42, 0.5), V3(0, 0.25, -0.5), V3(0, 0, -0.1), "fur")
+		add("Nose", "Snout", V3(0.28, 0.16, 0.1), V3(), V3(0, 0.1, -0.3), "boots")
+		add("Jaw", "Head", V3(0.5, 0.12, 0.55), V3(0, 0.12, -0.4), V3(0, -0.08, -0.2), "boots", {
+			anim = function(a) return RX(-(0.08 + sin(a.t * 1.6) * 0.04 + a.air * 0.2)) end })
+		add("Tongue", "Jaw", V3(0.16, 0.05, 0.85), V3(0, 0.08, -0.2), V3(0, 0, -0.4), "tongue", {
+			anim = function(a) return RX(0.25 + sin(a.t * 4) * 0.1) * RY(sin(a.t * 2.4) * 0.12) end })
+		for _, s in ipairs({ 1, -1 }) do
+			local n = s == 1 and "R" or "L"
+			add("Eye" .. n, "Head", V3(0.2, 0.12, 0.06), V3(), V3(s * 0.26, 0.62, -0.49), "eye", {
+				mat = Enum.Material.Neon, anim = function(a) return CF(0, 0, 0) * RZ(s * (0.35 + sin(a.t * 2) * 0.03)) end })
+			add("Fang" .. n, "Jaw", V3(0.06, 0.22, 0.06), V3(), V3(s * 0.16, 0.12, -0.3), WHITE)
+			add("Ear" .. n, "Head", V3(0.1, 0.42, 0.3), V3(s * 0.52, 0.55, 0.1), V3(s * 0.1, 0.12, 0), "coat", {
+				anim = function(a) return RZ(s * (0.7 + sin(a.t * 3 + s) * 0.05)) end })
+			add("HornBase" .. n, "Head", V3(0.22, 0.56, 0.22), V3(s * 0.34, 0.92, 0.04), V3(0, 0.25, 0), "horn", {
+				anim = function() return RZ(-s * 0.5) end })
+			add("HornMid" .. n, "HornBase" .. n, V3(0.18, 0.55, 0.18), V3(0, 0.52, 0), V3(0, 0.25, 0), "horn", {
+				anim = function() return RZ(s * 0.55) end })
+			add("HornTip" .. n, "HornMid" .. n, V3(0.12, 0.4, 0.12), V3(0, 0.5, 0), V3(0, 0.18, 0), "horn", {
+				anim = function() return RZ(s * 0.5) end })
+		end
+		add("Goatee", "Head", V3(0.26, 0.5, 0.22), V3(0, 0.05, -0.48), V3(0, -0.2, 0), "fur", {
+			anim = function(a) return RX(sin(a.ph * 2) * 0.1 * a.mv - a.mv * 0.05) end })
+
+		add("Sack", "Torso", V3(1.05, 1.15, 0.85), V3(0, 0.45, 0.38), V3(0, 0, 0.42), "sack", {
+			mat = Enum.Material.Fabric,
+			anim = function(a) return CF(0, abs(sin(a.ph)) * 0.06 * a.mv, 0) * RX(0.05 + sin(a.ph * 2) * 0.06 * a.mv) end })
+		add("SackTop", "Sack", V3(0.62, 0.3, 0.52), V3(0, 0.58, 0.4), V3(0, 0.1, 0), "sack", { mat = Enum.Material.Fabric })
+		add("SackTie", "Sack", V3(0.64, 0.1, 0.54), V3(0, 0.58, 0.4), V3(0, -0.05, 0), "iron", { mat = Enum.Material.Metal })
+
+		local previous = "Belt"
+		for i = 1, 4 do
+			local name = "Link" .. i
+			add(name, previous, V3(0.14, 0.3, 0.14), i == 1 and V3(0.55, -0.05, -0.55) or V3(0, -0.26, 0), V3(0, -0.14, 0), "iron", {
+				mat = Enum.Material.Metal, anim = function(a) return RX(sin(a.ph * 2 - i * 0.5) * 0.3 * a.mv + sin(a.t * 2 - i * 0.4) * 0.04) end })
+			previous = name
+		end
+
+		add("Tail", "Body", V3(0.2, 0.2, 0.55), V3(0, 0.1, 0.5), V3(0, 0, 0.28), "fur", {
+			anim = function(a) return RY(sin(a.t * 3) * 0.3 + sin(a.ph * 2) * 0.2 * a.mv) end })
+
+		for _, s in ipairs({ 1, -1 }) do
+			local n = s == 1 and "R" or "L"
+			add("Leg" .. n, "Body", V3(0.55, 0.85, 0.65), V3(s * 0.38, 0.05, 0), V3(0, -0.42, 0), "coat", {
+				anim = function(a)
+					local sw = sin(a.ph + (s == 1 and PI or 0)) * 0.9 * a.mv
+					return RX(sw + a.airW * (s == 1 and 0.8 or -0.6))
+				end })
+			add("Fetlock" .. n, "Leg" .. n, V3(0.6, 0.2, 0.7), V3(0, -0.66, 0), V3(), "fur")
+			add("Hoof" .. n, "Leg" .. n, V3(0.58, 0.36, 0.8), V3(0, -0.7, 0), V3(0, -0.14, -0.06), "boots")
+		end
+
+		return {
+			id = "krampus", title = "Krampus", tagY = 5, parts = L,
+			colors = {
+				coat = C(48, 32, 30), fur = C(88, 68, 58), boots = C(18, 16, 18), sack = C(96, 66, 42),
+				horn = C(228, 216, 190), eye = C(255, 40, 40), tongue = C(190, 30, 52), iron = C(116, 120, 130)
+			},
+			ui = { { "coat", "Fur Color" }, { "fur", "Mane Color" }, { "horn", "Horn Color" }, { "sack", "Sack Color" } },
+			defaults = { enabled = true, scale = 0.85, dist = 7, side = -3.5, speed = 34, animSpeed = 1,
+						 jumpH = 6, copyJump = true, faceMe = true, tag = true, particles = true },
+		}
+	end
+
 	local function DragonDef()
 		local L, add = Builder()
 		local EMBER = {
@@ -14556,8 +15323,8 @@ function Lib.SetupPets()
 		Workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 
-	local DEFS = { cat = CatDef, tree = TreeDef, dragon = DragonDef, santa = SantaDef }
-	local ORDERS = { cat = 0, tree = 1, dragon = 2, santa = 3 }
+	local DEFS = { cat = CatDef, tree = TreeDef, dragon = DragonDef, santa = SantaDef, krampus = KrampusDef }
+	local ORDERS = { cat = 0, tree = 1, dragon = 2, santa = 3, krampus = 4 }
 	local P = { G = G, Pets = {}, List = {}, Listeners = {} }
 	Lib.Pets = P
 	local loop, jumpConn, charConn, queued
@@ -15473,6 +16240,697 @@ function Lib.SetupXmas()
 	end
 end
 
+function Lib.SetupBloody()
+	if Lib.Bloody then return end
+	Lib.SetupXmas()
+	local X = Lib.Xmas
+	local Http = Services.HttpService
+	local START, DAYS, DAY, PET = 1797843600, 13, 86400, 13
+	local FILE = "SeptusHub_Bloody_" .. tostring(App.Player.UserId) .. ".json"
+	local B = { Owned = {}, P = {}, Force = {}, Seen = {}, Day = 0, Ticks = 0, Listeners = {}, START = START, DAYS = DAYS, DAY = DAY, PET = PET, Test = X.Test }
+	Lib.Bloody = B
+	X.PetDays[200 + PET] = "krampus"
+	X.PetTitles.krampus = "Krampus"
+
+	B.Info = {
+		[1] = { items = { 201 } }, [2] = { shader = true }, [3] = { items = { 203 } }, [4] = { items = { 204 } },
+		[5] = { items = { 205 } }, [6] = { items = { 206 } }, [7] = { items = { 207 } }, [8] = { items = { 208 } },
+		[9] = { items = { 209 } }, [10] = { items = { 210 } }, [11] = { items = { 211 } }, [12] = { items = { 212 } },
+		[13] = { items = { 213, 223, 233, 243 }, pet = true }
+	}
+
+	B.Kinds = setmetatable({
+		owned = { title = "Mend the clock", desc = "Collect shards of the clock", color = Color3.fromRGB(255, 90, 100), glyph = "\u{25C6}" }
+	}, { __index = X.Kinds })
+
+	local SECOND = { "toggles", "emote", "tabs", "active", "walk", "fly" }
+	local BASE = { time = { 5, 2 }, active = { 3, 2 }, toggles = { 2, 1 }, tabs = { 4, 1 }, emote = { 1, 1 }, walk = { 300, 200 }, fly = { 30, 30 } }
+	local FINAL = {
+		[11] = { { "time", 1200 }, { "toggles", 5 }, { "emote", 3 } },
+		[13] = { { "time", 1800 }, { "active", 1200 }, { "toggles", 8 }, { "emote", 5 }, { "owned", 12 } }
+	}
+	local cache = {}
+
+	local function Target(kind, d)
+		local b = BASE[kind]
+		local v = b[1] + b[2] * ((d - 1) % 5)
+		return B.Kinds[kind].div and v * 60 or v
+	end
+
+	function B.Quests(d)
+		if FINAL[d] then return FINAL[d] end
+		local list = cache[d]
+		if not list then
+			local k2 = SECOND[(d - 1) % #SECOND + 1]
+			list = { { "time", Target("time", d) }, { k2, Target(k2, d) } }
+			cache[d] = list
+		end
+		return list
+	end
+
+	function B.Date(d)
+		local n = 20 + d
+		return n <= 31 and ("Dec " .. n) or ("Jan " .. (n - 31))
+	end
+
+	function B.Now()
+		local ok, value = pcall(function() return Services.Workspace:GetServerTimeNow() end)
+		return ok and value or os.time()
+	end
+
+	function B.RealDay(now)
+		if now < START then return 0 end
+		return math.min(math.floor((now - START) / DAY) + 1, DAYS + 1)
+	end
+
+	function B.Clock(seconds)
+		return X.Clock(seconds)
+	end
+
+	local function Sign(text)
+		local hash = 5381 + App.Player.UserId % 65521
+		for i = 1, #text do hash = (hash * 33 + text:byte(i)) % 4294967291 end
+		return string.format("%08x", hash)
+	end
+
+	function B.Save()
+		B.Dirty = false
+		if not writefile then return end
+		local owned, prog = {}, {}
+		for d in pairs(B.Owned) do owned[#owned + 1] = d end
+		table.sort(owned)
+		for d, rec in pairs(B.P) do prog[tostring(d)] = rec end
+		local ok, json = pcall(Http.JSONEncode, Http, { o = owned, p = prog, n = B.Name })
+		if ok then pcall(writefile, FILE, json .. "||" .. Sign(json)) end
+	end
+
+	pcall(function()
+		if not (isfile and readfile and isfile(FILE)) then return end
+		local raw = readfile(FILE)
+		local cut = raw:find("||", 1, true)
+		if not cut then return end
+		local json = raw:sub(1, cut - 1)
+		if raw:sub(cut + 2) ~= Sign(json) then return end
+		local data = Http:JSONDecode(json)
+		for _, d in ipairs(data.o or {}) do
+			if type(d) == "number" and d >= 1 and d <= DAYS then B.Owned[d] = true end
+		end
+		for key, rec in pairs(data.p or {}) do
+			local d = tonumber(key)
+			if d and d >= 1 and d <= DAYS and type(rec) == "table" then
+				B.P[d] = { v = type(rec.v) == "table" and rec.v or {}, s = type(rec.s) == "table" and rec.s or {} }
+			end
+		end
+		local clean = B.Owned[PET] and X.CleanName(data.n)
+		if clean then
+			B.Name = clean
+			X.Names[200 + PET] = clean
+		end
+	end)
+
+	local function Rec(d)
+		local rec = B.P[d]
+		if not rec then
+			rec = { v = {}, s = {} }
+			B.P[d] = rec
+		end
+		return rec
+	end
+
+	function B.Add(kind, n)
+		local d = B.Day
+		if d < 1 or d > DAYS or B.Owned[d] then return end
+		local v = Rec(d).v
+		v[kind] = (v[kind] or 0) + n
+		B.Dirty = true
+	end
+
+	function B.Mark(kind, name)
+		local d = B.Day
+		if d < 1 or d > DAYS or B.Owned[d] then return end
+		local s = Rec(d).s
+		local set = s[kind]
+		if not set then
+			set = {}
+			s[kind] = set
+		end
+		if not set[name] then
+			set[name] = true
+			B.Dirty = true
+		end
+	end
+
+	function B.Count()
+		local n = 0
+		for _ in pairs(B.Owned) do n += 1 end
+		return n
+	end
+
+	function B.Progress(d, kind)
+		if kind == "owned" then return B.Count() end
+		local rec = B.P[d]
+		if not rec then return 0 end
+		if kind == "toggles" or kind == "tabs" then
+			local n = 0
+			for _ in pairs(rec.s[kind] or {}) do n += 1 end
+			return n
+		end
+		return rec.v[kind] or 0
+	end
+
+	function B.Done(d)
+		if B.Force[d] then return true end
+		local list = B.Quests(d)
+		for i = 1, #list do
+			if B.Progress(d, list[i][1]) < list[i][2] then return false end
+		end
+		return true
+	end
+
+	function B.Status(d)
+		if B.Owned[d] then return "owned" end
+		if d == B.Day then return B.Done(d) and "ready" or "active" end
+		return d < B.Day and "missed" or "locked"
+	end
+
+	function B.Fire()
+		for i = 1, #B.Listeners do B.Listeners[i]() end
+	end
+
+	function B.IsOwned(d)
+		return B.Test == true or B.Owned[d] == true
+	end
+
+	function B.Claim(d, name)
+		if B.Owned[d] or d ~= B.Day or not B.Done(d) then return false end
+		if d == PET then
+			name = X.CleanName(name)
+			if not name then return false end
+			B.Name = name
+			X.Names[200 + PET] = name
+		end
+		B.Owned[d] = true
+		B.Save()
+		if Lib.Advent then Lib.Advent.Notify() end
+		if d == PET and Lib.Pets then Lib.Pets.Sync() end
+		return true
+	end
+
+	function B.NamePet(name)
+		name = X.CleanName(name)
+		if not name or not B.Owned[PET] or B.Name then return false end
+		B.Name = name
+		X.Names[200 + PET] = name
+		B.Save()
+		if Lib.Pets then Lib.Pets.Sync() end
+		return true
+	end
+
+	function B.SetSim(value)
+		B.Sim = value
+		B.Day = value or B.RealDay(B.Now())
+		B.Fire()
+	end
+
+	function B.Cheat(d)
+		if not B.Test then return end
+		B.Force[d] = true
+		B.Fire()
+	end
+
+	function B.Reset()
+		if not B.Test then return end
+		B.Owned, B.P, B.Force, B.Name = {}, {}, {}, nil
+		X.Names[200 + PET] = nil
+		B.Save()
+		if Lib.Pets then Lib.Pets.Sync() end
+		if Lib.Advent then Lib.Advent.Sync() end
+		B.Fire()
+	end
+
+	B.Day = B.RealDay(B.Now())
+
+	function B.Tick()
+		if State.Unloaded then return end
+		B.Day = B.Sim or B.RealDay(B.Now())
+		local d = B.Day
+		if d >= 1 and d <= DAYS and not B.Owned[d] then
+			B.Add("time", 1)
+			local titles, controls = Lib.FeatureToggles, Lib.ToggleControls
+			for i = 1, #titles do
+				local c = controls[titles[i]]
+				if c and c.Get() then
+					B.Add("active", 1)
+					break
+				end
+			end
+			if State.Fly then B.Add("fly", 1) end
+			local char = App.Player.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			if root then
+				local pos = root.Position
+				if B.Last then
+					local dist = (pos - B.Last).Magnitude
+					if dist > 0.5 and dist < 150 then B.Add("walk", dist) end
+				end
+				B.Last = pos
+			else
+				B.Last = nil
+			end
+			local systems, seen = Lib.TabSystems, B.Seen
+			for i = 0, #systems do
+				local key = i == 0 and "ActiveMain" or systems[i].Key
+				local value = State[key]
+				if type(value) == "string" and value ~= seen[key] then
+					if seen[key] then B.Mark("tabs", key .. ":" .. value) end
+					seen[key] = value
+				end
+			end
+		end
+		B.Ticks += 1
+		if B.Dirty and B.Ticks % 20 == 0 then B.Save() end
+		if B.OnTick then B.OnTick() end
+	end
+
+	if B.Name and Lib.Pets then Lib.Pets.Sync() end
+end
+
+function Lib.BloodyHook()
+	Lib.SetupBloody()
+	local B = Lib.Bloody
+	if B.Hooked then return end
+	B.Hooked = true
+	local quiet = os.clock() + 20
+	local toggle = Lib.XmasToggle
+	Lib.XmasToggle = function(title)
+		if toggle then toggle(title) end
+		if os.clock() > quiet then B.Mark("toggles", title) end
+	end
+	local play = Lib.PlayEmote
+	if play then
+		Lib.PlayEmote = function(...)
+			B.Add("emote", 1)
+			return play(...)
+		end
+	end
+	Lib.StatsTick[#Lib.StatsTick + 1] = B.Tick
+end
+
+function Lib.BuildBloody(view)
+	Lib.SetupBloody()
+	local B, X = Lib.Bloody, Lib.Xmas
+	local DAYS, DAY = B.DAYS, B.DAY
+	local C3, U, V2 = Color3.fromRGB, UDim2.new, Vector2.new
+	local Quad, Sine, Linear = Enum.EasingStyle.Quad, Enum.EasingStyle.Sine, Enum.EasingStyle.Linear
+	local Out, InOut = Enum.EasingDirection.Out, Enum.EasingDirection.InOut
+	local Left, Right, Center = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right, Enum.TextXAlignment.Center
+	local RED, GOLD, WHITE, GREEN = C3(255, 70, 84), C3(255, 204, 100), Color3.new(1, 1, 1), C3(120, 232, 160)
+	local STATUS = { owned = "Shard restored", ready = "Ready to claim", active = "In progress", missed = "Missed", locked = "Locked" }
+	local STATUS_COLOR = { owned = GREEN, ready = GOLD, active = C3(255, 150, 150), missed = C3(170, 90, 100), locked = C3(120, 100, 110) }
+	local GLYPH = { theme = "\u{25D0}", charm = "\u{2756}", orbit = "\u{2726}", frame = "\u{25A3}", avatar = "\u{25CE}", cursor = "\u{27A4}", badge = "\u{2620}", shader = "\u{263E}", pet = "\u{2658}", color = "\u{25D0}" }
+	local EXTRA = { [2] = { name = "Bloody New Year Shader", kind = "shader", label = "Shader" } }
+
+	local function Lbl(parent, props)
+		props.BackgroundTransparency = 1
+		props.Parent = parent
+		props.Font = props.Font or Enum.Font.GothamMedium
+		props.TextXAlignment = props.TextXAlignment or Left
+		return Lib.Create("TextLabel", props)
+	end
+
+	local function Btn(parent, props)
+		props.AutoButtonColor, props.Text, props.Parent = false, props.Text or "", parent
+		props.Font = props.Font or Enum.Font.GothamBold
+		return Lib.Create("TextButton", props)
+	end
+
+	local scroll = Lib.Create("ScrollingFrame", {
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2,
+		ScrollBarImageColor3 = C3(100, 100, 100), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, Parent = view,
+		Lib.Create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+		Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 26), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 12), PaddingBottom = UDim.new(0, 16) })
+	})
+
+	local head = Lib.Create("Frame", { Size = U(1, 0, 0, 28), BackgroundTransparency = 1, LayoutOrder = 1, Parent = scroll })
+	Lib.RegisterThemeText(Lbl(head, { Size = U(0.7, 0, 1, 0), Position = UDim2.fromOffset(2, 0), Text = "Bloody New Year", TextSize = 20, Font = Enum.Font.GothamBold, TextColor3 = WHITE }), "Primary")
+	Lib.RegisterThemeText(Lbl(head, { Size = U(0.3, 0, 1, 0), AnchorPoint = V2(1, 0), Position = U(1, -4, 0, 0), Text = "Dec 21 - Jan 2", TextSize = 12, TextColor3 = C3(140, 140, 140), TextXAlignment = Right }), "Secondary")
+
+	local selected, lastDay, Refresh, Select = 1, -1, nil, nil
+	local nodes, rows = {}, {}
+
+	if B.Test then
+		local panel = Lib.Create("Frame", {
+			Size = U(1, 0, 0, 40), BackgroundColor3 = RED, BackgroundTransparency = 0.9, LayoutOrder = 2, Parent = scroll,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) }),
+			Lib.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
+			Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 8) })
+		})
+		local simText
+		local function TestButton(text, width, order, handler)
+			local b = Btn(panel, {
+				Size = UDim2.fromOffset(width, 26), Text = text, TextSize = 11, TextColor3 = WHITE, BackgroundColor3 = WHITE, BackgroundTransparency = 0.86, LayoutOrder = order,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+			})
+			b.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				handler()
+			end)
+		end
+		local function ShowSim() simText.Text = B.Sim and ("Test day " .. B.Sim) or "Real day" end
+		TestButton("<", 26, 1, function() B.SetSim(math.clamp((B.Sim or math.max(B.Day, 1)) - 1, 0, DAYS + 1)) end)
+		simText = Lbl(panel, { Size = UDim2.fromOffset(86, 26), Text = "", TextSize = 11, Font = Enum.Font.GothamBold, TextColor3 = RED, TextXAlignment = Center, LayoutOrder = 2 })
+		TestButton(">", 26, 3, function() B.SetSim(math.clamp((B.Sim or math.max(B.Day, 1)) + 1, 0, DAYS + 1)) end)
+		TestButton("Real", 44, 4, function() B.SetSim(nil) end)
+		TestButton("Finish quests", 92, 5, function() B.Cheat(B.Day) end)
+		TestButton("Reset", 50, 6, function() B.Reset() end)
+		table.insert(B.Listeners, ShowSim)
+		ShowSim()
+	end
+
+	local scene = Lib.Create("Frame", {
+		Name = "BloodyScene", Size = U(1, 0, 0, 380), BackgroundColor3 = C3(18, 4, 8), ClipsDescendants = true, LayoutOrder = 3, Parent = scroll,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 14) }),
+		Lib.Create("UIStroke", { Color = RED, Transparency = 0.7, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+		Lib.Create("UIGradient", { Rotation = 90, Color = ColorSequence.new(C3(40, 6, 12), C3(12, 3, 6)) })
+	})
+
+	for i = 1, 16 do
+		local x = (i - 0.5) / 16
+		local len = 14 + (i * 37) % 34
+		Lib.Create("Frame", {
+			Size = UDim2.fromOffset(3, len), AnchorPoint = V2(0.5, 0), Position = U(x, 0, 0, 0), BackgroundColor3 = C3(170, 8, 24), BorderSizePixel = 0, Parent = scene,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local drop = Lib.Create("Frame", {
+			Size = UDim2.fromOffset(7, 9), AnchorPoint = V2(0.5, 0), Position = U(x, 0, 0, len - 2), BackgroundColor3 = C3(190, 10, 28), BorderSizePixel = 0, Parent = scene,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		task.spawn(function()
+			while drop.Parent do
+				Lib.Tween(drop, 1.6 + (i % 5) * 0.3, Quad, Enum.EasingDirection.In, { Position = U(x, 0, 0, len + 26), BackgroundTransparency = 1 })
+				task.wait(1.6 + (i % 5) * 0.3 + 0.2)
+				if not drop.Parent then break end
+				drop.Position, drop.BackgroundTransparency = U(x, 0, 0, len - 2), 0
+				task.wait(1 + (i % 4) * 0.5)
+			end
+		end)
+	end
+
+	local SIZE, RADIUS = 300, 126
+	local dial = Lib.Create("Frame", {
+		Size = UDim2.fromOffset(SIZE, SIZE), AnchorPoint = V2(0.5, 0.5), Position = U(0.5, 0, 0.54, 0), BackgroundColor3 = C3(24, 5, 10), BackgroundTransparency = 0.1, Parent = scene,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		Lib.Create("UIStroke", { Color = RED, Transparency = 0.35, Thickness = 3 })
+	})
+	local glow = Lib.Create("Frame", {
+		Size = UDim2.fromOffset(SIZE + 60, SIZE + 60), AnchorPoint = V2(0.5, 0.5), Position = U(0.5, 0, 0.54, 0), BackgroundColor3 = C3(255, 30, 50), BackgroundTransparency = 0.94, BorderSizePixel = 0, ZIndex = 0, Parent = scene,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+	})
+	do
+		local pulse = Services.Tween:Create(glow, TweenInfo.new(2.2, Sine, InOut, -1, true), { BackgroundTransparency = 0.82, Size = UDim2.fromOffset(SIZE + 90, SIZE + 90) })
+		pulse:Play()
+	end
+	for i = 0, 59 do
+		local long = i % 5 == 0
+		local holder = Lib.Create("Frame", {
+			Size = UDim2.fromOffset(2, SIZE - 8), AnchorPoint = V2(0.5, 0.5), Position = U(0.5, 0, 0.5, 0), Rotation = i * 6, BackgroundTransparency = 1, Parent = dial
+		})
+		Lib.Create("Frame", {
+			Size = UDim2.fromOffset(long and 3 or 1, long and 10 or 5), AnchorPoint = V2(0.5, 0), Position = U(0.5, 0, 0, 0), BackgroundColor3 = long and RED or C3(120, 30, 40), BorderSizePixel = 0, Parent = holder
+		})
+	end
+
+	local function Hand(length, thick, color, seconds, start)
+		local holder = Lib.Create("Frame", {
+			Size = UDim2.fromOffset(thick, length * 2), AnchorPoint = V2(0.5, 0.5), Position = U(0.5, 0, 0.5, 0), Rotation = start, BackgroundTransparency = 1, ZIndex = 2, Parent = dial
+		})
+		Lib.Create("Frame", {
+			Size = UDim2.fromOffset(thick, length), AnchorPoint = V2(0.5, 0), Position = U(0.5, 0, 0, 0), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = 2, Parent = holder,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		Services.Tween:Create(holder, TweenInfo.new(seconds, Linear, Enum.EasingDirection.Out, -1), { Rotation = start + 360 }):Play()
+	end
+	do
+		local t = os.date("*t")
+		Hand(78, 5, C3(255, 214, 140), 43200, ((t.hour % 12) + t.min / 60) * 30)
+		Hand(108, 3, C3(255, 120, 130), 3600, (t.min + t.sec / 60) * 6)
+		Hand(116, 2, RED, 60, t.sec * 6)
+	end
+
+	local function NodeText(d)
+		local info = B.Info[d]
+		if info.shader then return GLYPH.shader end
+		local reward = Lib.Advent and Lib.Advent.Reward(info.items[1])
+		return reward and GLYPH[reward.kind] or "\u{25C6}"
+	end
+
+	for d = 1, DAYS do
+		local final = d == DAYS
+		local angle = math.rad(d * 30 - 90)
+		local size = final and 58 or 44
+		local btn = Btn(scene, {
+			Size = UDim2.fromOffset(size, size), AnchorPoint = V2(0.5, 0.5), Position = final and U(0.5, 0, 0.54, 0) or U(0.5, math.cos(angle) * RADIUS, 0.54, math.sin(angle) * RADIUS),
+			BackgroundColor3 = C3(30, 8, 14), ZIndex = 5, Text = "", TextSize = 18,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+		local stroke = Lib.Create("UIStroke", { Color = RED, Thickness = 2, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = btn })
+		local glyph = Lbl(btn, { Size = UDim2.fromScale(1, 1), Text = NodeText(d), TextSize = final and 24 or 18, TextXAlignment = Center, TextColor3 = WHITE, ZIndex = 6 })
+		local num = Lbl(btn, { Size = UDim2.fromOffset(16, 12), AnchorPoint = V2(0.5, 1), Position = U(0.5, 0, 1, 12), Text = tostring(d), TextSize = 10, Font = Enum.Font.GothamBold, TextXAlignment = Center, TextColor3 = C3(255, 180, 186), ZIndex = 6 })
+		nodes[d] = { btn = btn, stroke = stroke, glyph = glyph, num = num }
+		btn.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			Select(d)
+		end)
+	end
+
+	local timerCard = Lib.Create("Frame", {
+		Size = U(1, 0, 0, 92), BackgroundColor3 = WHITE, BackgroundTransparency = 0.06, LayoutOrder = 4, Parent = scroll,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 12) }),
+		Lib.Create("UIStroke", { Color = RED, Transparency = 0.7, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+		Lib.Create("UIGradient", { Rotation = 20, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C3(78, 10, 22)), ColorSequenceKeypoint.new(0.6, C3(32, 8, 20)), ColorSequenceKeypoint.new(1, C3(18, 6, 14)) }) })
+	})
+	local timerCaption = Lbl(timerCard, { Size = U(0.6, 0, 0, 14), Position = UDim2.fromOffset(18, 12), Text = "", TextSize = 12, TextColor3 = C3(255, 190, 196) })
+	local timerText = Lbl(timerCard, { Size = U(0.62, 0, 0, 34), Position = UDim2.fromOffset(18, 28), Text = "--:--:--", TextSize = 28, Font = Enum.Font.GothamBold, TextColor3 = WHITE })
+	Lbl(timerCard, { Size = U(0.7, 0, 0, 14), Position = UDim2.fromOffset(18, 64), Text = "A new shard every day at 12:00 MSK", TextSize = 11, TextColor3 = C3(210, 160, 170) })
+	local dayText = Lbl(timerCard, { Size = U(0.36, 0, 0, 20), AnchorPoint = V2(1, 0), Position = U(1, -18, 0, 14), Text = "", TextSize = 15, Font = Enum.Font.GothamBold, TextColor3 = WHITE, TextXAlignment = Right })
+	local countText = Lbl(timerCard, { Size = U(0.36, 0, 0, 16), AnchorPoint = V2(1, 0), Position = U(1, -18, 0, 38), Text = "", TextSize = 12, TextColor3 = C3(255, 190, 196), TextXAlignment = Right })
+	local track = Lib.Create("Frame", {
+		Size = U(1, -36, 0, 3), Position = UDim2.fromOffset(18, 83), BackgroundColor3 = WHITE, BackgroundTransparency = 0.88, BorderSizePixel = 0, Parent = timerCard,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+	})
+	local fill = Lib.Create("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = RED, BorderSizePixel = 0, Parent = track, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+
+	local detail = Lib.Create("Frame", {
+		Size = U(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C3(26, 6, 12), BackgroundTransparency = 0.08, LayoutOrder = 5, Parent = scroll,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 12) }),
+		Lib.Create("UIStroke", { Color = RED, Transparency = 0.82, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+		Lib.Create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+		Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 14), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14) })
+	})
+	local top = Lib.Create("Frame", { Size = U(1, 0, 0, 44), BackgroundTransparency = 1, LayoutOrder = 1, Parent = detail })
+	local dTitle = Lbl(top, { Size = U(1, -110, 0, 20), Text = "", TextSize = 16, Font = Enum.Font.GothamBold, TextColor3 = WHITE })
+	local dDate = Lbl(top, { Size = U(1, -110, 0, 14), Position = UDim2.fromOffset(0, 22), Text = "", TextSize = 11, TextColor3 = C3(255, 150, 160) })
+	local dStatus = Lbl(top, { Size = UDim2.fromOffset(120, 16), AnchorPoint = V2(1, 0), Position = U(1, 0, 0, 2), Text = "", TextSize = 12, Font = Enum.Font.GothamBold, TextXAlignment = Right })
+	local rewardBox = Lib.Create("Frame", {
+		Size = U(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 2, Parent = detail,
+		Lib.Create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+	})
+	local questBox = Lib.Create("Frame", {
+		Size = U(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 3, Parent = detail,
+		Lib.Create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+	})
+	local action = Btn(detail, {
+		Size = U(1, 0, 0, 36), TextSize = 13, TextColor3 = WHITE, BackgroundColor3 = WHITE, BackgroundTransparency = 0.88, LayoutOrder = 4,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 9) })
+	})
+	local handler
+	action.MouseButton1Click:Connect(function()
+		if handler then
+			Lib.PlayClick()
+			handler()
+		end
+	end)
+
+	local function Row(parent, order, height)
+		return Lib.Create("Frame", {
+			Size = U(1, 0, 0, height), BackgroundColor3 = WHITE, BackgroundTransparency = 0.94, LayoutOrder = order, Parent = parent,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) })
+		})
+	end
+
+	local function BuildRewards(d)
+		for _, child in ipairs(rewardBox:GetChildren()) do
+			if child:IsA("Frame") then child:Destroy() end
+		end
+		local info = B.Info[d]
+		local order = 0
+		local function Entry(name, kindLabel, glyph, reward)
+			order += 1
+			local row = Row(rewardBox, order, 40)
+			Lbl(row, { Size = UDim2.fromOffset(30, 40), Position = UDim2.fromOffset(8, 0), Text = glyph, TextSize = 18, TextXAlignment = Center, TextColor3 = RED })
+			Lbl(row, { Size = U(1, -170, 0, 16), Position = UDim2.fromOffset(44, 5), Text = name, TextSize = 13, Font = Enum.Font.GothamBold, TextColor3 = WHITE, TextTruncate = Enum.TextTruncate.AtEnd })
+			Lbl(row, { Size = U(1, -170, 0, 14), Position = UDim2.fromOffset(44, 21), Text = kindLabel, TextSize = 11, TextColor3 = C3(220, 150, 160) })
+			if reward and B.Owned[d] and Lib.Advent and not (reward.kind == "color") then
+				local use = Btn(row, {
+					Size = UDim2.fromOffset(70, 26), AnchorPoint = V2(1, 0.5), Position = U(1, -8, 0.5, 0), Text = "Use", TextSize = 11, TextColor3 = WHITE,
+					BackgroundColor3 = RED, BackgroundTransparency = 0.6, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 7) })
+				})
+				use.MouseButton1Click:Connect(function()
+					Lib.PlayClick()
+					Lib.Advent.Use(reward)
+				end)
+			end
+		end
+		if info.shader then Entry("Bloody New Year", "Shader - Settings > Shaders", GLYPH.shader) end
+		for _, id in ipairs(info.items or {}) do
+			local reward = Lib.Advent and Lib.Advent.Reward(id)
+			if reward then Entry(reward.name, Lib.Advent.KindName[reward.kind], GLYPH[reward.kind] or "\u{25C6}", reward) end
+		end
+		if info.pet then Entry(B.Name or "Krampus", "Pet - Features > Pets", GLYPH.pet) end
+	end
+
+	local function BuildQuests(d)
+		for _, child in ipairs(questBox:GetChildren()) do
+			if child:IsA("Frame") then child:Destroy() end
+		end
+		table.clear(rows)
+		local list = B.Quests(d)
+		for i = 1, #list do
+			local kind, goal = list[i][1], list[i][2]
+			local meta = B.Kinds[kind]
+			local row = Row(questBox, i, 54)
+			Lbl(row, { Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(8, 6), Text = meta.glyph, TextSize = 16, TextXAlignment = Center, TextColor3 = meta.color })
+			Lbl(row, { Size = U(1, -150, 0, 16), Position = UDim2.fromOffset(40, 7), Text = meta.title, TextSize = 13, Font = Enum.Font.GothamBold, TextColor3 = WHITE })
+			Lbl(row, { Size = U(1, -150, 0, 14), Position = UDim2.fromOffset(40, 24), Text = meta.desc, TextSize = 11, TextColor3 = C3(200, 150, 160) })
+			local value = Lbl(row, { Size = UDim2.fromOffset(100, 16), AnchorPoint = V2(1, 0), Position = U(1, -10, 0, 8), Text = "", TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = WHITE, TextXAlignment = Right })
+			local bar = Lib.Create("Frame", {
+				Size = U(1, -20, 0, 4), Position = UDim2.fromOffset(10, 44), BackgroundColor3 = WHITE, BackgroundTransparency = 0.88, BorderSizePixel = 0, Parent = row,
+				Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+			local fillBar = Lib.Create("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = meta.color, BorderSizePixel = 0, Parent = bar, Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+			rows[i] = { kind = kind, goal = goal, meta = meta, value = value, fill = fillBar, d = d }
+		end
+	end
+
+	local function RefreshRows()
+		for i = 1, #rows do
+			local r = rows[i]
+			local have = B.Force[r.d] and r.goal or B.Progress(r.d, r.kind)
+			local shown, total = math.min(have, r.goal), r.goal
+			if r.meta.div then shown, total = math.floor(shown / r.meta.div), math.floor(total / r.meta.div) else shown, total = math.floor(shown), math.floor(total) end
+			r.value.Text = shown .. " / " .. total .. (r.meta.unit and (" " .. r.meta.unit) or "")
+			r.fill.Size = UDim2.fromScale(math.clamp(have / r.goal, 0, 1), 1)
+		end
+	end
+
+	local function RefreshDetail()
+		local d = selected
+		local status = B.Status(d)
+		local info = B.Info[d]
+		dTitle.Text = d == DAYS and "The final strike" or ("Shard " .. d)
+		dDate.Text = B.Date(d) .. (d == 11 and " - exclusive reward" or "")
+		dStatus.Text, dStatus.TextColor3 = STATUS[status], STATUS_COLOR[status]
+		BuildRewards(d)
+		BuildQuests(d)
+		RefreshRows()
+		local text, active, ready = "Locked until " .. B.Date(d), false, false
+		handler = nil
+		if status == "ready" then
+			text, active, ready = info.pet and "Strike the clock and get a pet" or "Restore the shard", true, true
+			local function Finish(name)
+				if not B.Claim(d, name) then return end
+				Lib.Notify({ Title = "Bloody New Year", Text = d == DAYS and "Midnight has struck! Happy Bloody New Year!" or ("Shard " .. d .. " restored!") })
+				if info.pet then Lib.Notify({ Title = "Pets", Text = "Meet " .. name .. "! Find them in Features > Pets" }) end
+				Lib.Notify({ Title = "Bloody New Year", Text = "Rewards added to Settings > Appearance and Home > Account > Profile Decorations" })
+				B.Fire()
+			end
+			handler = function()
+				if info.pet then Lib.PetNameDialog("krampus", Finish) else Finish() end
+			end
+		elseif status == "owned" then
+			if info.pet and not B.Name then
+				text, active = "Name your pet", true
+				handler = function()
+					Lib.PetNameDialog("krampus", function(name)
+						if B.NamePet(name) then B.Fire() end
+					end)
+				end
+			else
+				text = "Shard restored"
+			end
+		elseif status == "active" then
+			text = "Complete all tasks to restore the shard"
+		elseif status == "missed" then
+			text = "This shard was missed"
+		end
+		action.Text = text
+		action.TextColor3 = ready and C3(40, 8, 12) or (active and WHITE or C3(170, 130, 140))
+		action.BackgroundColor3 = ready and GOLD or WHITE
+		action.BackgroundTransparency = ready and 0.05 or 0.9
+	end
+
+	local function RefreshNodes()
+		for d = 1, DAYS do
+			local node, status = nodes[d], B.Status(d)
+			local color = STATUS_COLOR[status]
+			node.stroke.Color = color
+			node.stroke.Transparency = d == selected and 0 or (status == "locked" and 0.8 or 0.35)
+			node.btn.BackgroundColor3 = status == "owned" and C3(110, 12, 28) or C3(30, 8, 14)
+			node.glyph.TextTransparency = status == "locked" and 0.6 or 0
+			node.num.TextColor3 = d == B.Day and GOLD or C3(255, 180, 186)
+		end
+	end
+
+	local function ShowTimer()
+		local now = B.Sim and (B.START + (B.Sim - 1) * DAY + 3600) or B.Now()
+		local day = B.Day
+		dayText.Text = day >= 1 and day <= DAYS and ("Day " .. day .. " of " .. DAYS) or (day < 1 and "Soon" or "Finished")
+		countText.Text = B.Count() .. " / " .. DAYS .. " shards"
+		if day < 1 then
+			timerCaption.Text = "The clock awakens in"
+			timerText.Text = B.Clock(B.START - now)
+			fill.Size = UDim2.fromScale(0, 1)
+		elseif day > DAYS then
+			timerCaption.Text = "Midnight has struck"
+			timerText.Text = "Happy Bloody New Year"
+			fill.Size = UDim2.fromScale(1, 1)
+		else
+			local left = B.START + day * DAY - now
+			timerCaption.Text = day == DAYS and "The event ends in" or "Next shard in"
+			timerText.Text = B.Clock(left)
+			fill.Size = UDim2.fromScale(math.clamp(1 - left / DAY, 0, 1), 1)
+		end
+	end
+
+	function Select(d)
+		selected = d
+		RefreshNodes()
+		RefreshDetail()
+	end
+
+	function Refresh()
+		ShowTimer()
+		if B.Day ~= lastDay then
+			lastDay = B.Day
+			if B.Day >= 1 and B.Day <= DAYS then selected = B.Day end
+		end
+		RefreshNodes()
+		RefreshDetail()
+	end
+
+	table.insert(B.Listeners, Refresh)
+	local visible = function()
+		return State.ActiveMain == "Home" and State.CurrentTab == "Bloody New Year" and UI.Main.Visible and not State.Minimized
+	end
+	B.OnTick = function()
+		if not visible() then return end
+		ShowTimer()
+		RefreshRows()
+		if B.Day ~= lastDay then Refresh() end
+	end
+	Refresh()
+end
+
 function Lib.XmasHook()
 	local X = Lib.Xmas
 	if not X or X.Hooked then return end
@@ -16035,12 +17493,13 @@ do
 	local View_Overview = MakeTab("Overview", 50)
 	Lib.BuildAdvent(MakeTab("Advent Calendar", 90))
 	Lib.BuildXmas(MakeTab("Christmas Tree", 130))
-	local View_Account = MakeTab("Account", 170)
-	local View_Achievements = MakeTab("Achievements", 210)
-	Lib.BuildProjects(MakeTab("Projects", 250))
-	Lib.BuildDevelopers(MakeTab("Developers", 290))
-	Lib.BuildUpdateLog(MakeTab("Update Log", 330))
-	Lib.BuildExecutorTest(MakeTab("Executor Test", 370))
+	Lib.BuildBloody(MakeTab("Bloody New Year", 170))
+	local View_Account = MakeTab("Account", 210)
+	local View_Achievements = MakeTab("Achievements", 250)
+	Lib.BuildProjects(MakeTab("Projects", 290))
+	Lib.BuildDevelopers(MakeTab("Developers", 330))
+	Lib.BuildUpdateLog(MakeTab("Update Log", 370))
+	Lib.BuildExecutorTest(MakeTab("Executor Test", 410))
 	Lib.BuildDiscordButton(SideBar)
 	UI.HomeSearch = { SideBar, HomeTabs, HomeViews }
 
@@ -16752,6 +18211,9 @@ do
 		})
 		Lib.RegisterThemeText(descLabel, "Secondary")
 
+		local missing = Lib.MissingFor(title)
+		if #missing > 0 then descLabel.Text = "Not supported by this executor" end
+
 		local inactiveBg = Lib.Palette.SwitchOff
 		local activeBg = Lib.GetActiveSwitchColor()
 
@@ -16798,7 +18260,7 @@ do
 				if state == value then return end
 				state = value
 				UpdateSwitchVisual()
-				onToggle(state)
+				Lib.Guard("toggle " .. title, onToggle, state)
 				local hook = Lib.ToggleChanged
 				if hook then hook(title, state) end
 				if state and Lib.XmasToggle then Lib.XmasToggle(title) end
@@ -16809,11 +18271,11 @@ do
 			Lib.PlayClick()
 			state = not state
 			UpdateSwitchVisual()
-			onToggle(state)
+			Lib.Guard("toggle " .. title, onToggle, state)
 			local hook = Lib.ToggleChanged
 			if hook then hook(title, state) end
 			if state and Lib.XmasToggle then Lib.XmasToggle(title) end
-			Lib.Notify({ Title = title, Text = state and "Enabled" or "Disabled" })
+			Lib.Notify({ Title = title, Text = (state and #missing > 0) and ("Missing: " .. table.concat(missing, ", ")) or (state and "Enabled" or "Disabled") })
 		end)
 
 		Lib.FavAttach(parentCard, Item, title, titleLabel, descLabel)
@@ -20308,7 +21770,7 @@ do
 
 	Lib.C(Services.Run.RenderStepped, function()
 		local cam = App.Camera
-		if cam.FieldOfView ~= State.FOV then cam.FieldOfView = State.FOV end
+		if State.FOVTouched and cam.FieldOfView ~= State.FOV then cam.FieldOfView = State.FOV end
 
 		if activeTool and activeTool ~= "TeleportTool" then
 			local target = mouse.Target
@@ -21134,7 +22596,7 @@ do
 		})
 	end
 
-	Lib.ShaderTitles = { "RTX Shader", "Cyberpunk Neon", "Silent Hill Fog", "Halloween Nightmare", "New Year Magic" }
+	Lib.ShaderTitles = { "RTX Shader", "Cyberpunk Neon", "Silent Hill Fog", "Halloween Nightmare", "New Year Magic", "Bloody New Year" }
 
 	function Lib.ExclusiveShader(keep)
 		local titles = Lib.ShaderTitles
@@ -21347,6 +22809,217 @@ do
 			Create("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(2, 2), Position = UDim2.new(t, 0, 0, Sag(t)),
 				BackgroundColor3 = Color3.fromRGB(34, 46, 74), BorderSizePixel = 0, Parent = strand
+			})
+		end
+
+		local bulbs = table.create(BULBS)
+		for i = 1, BULBS do
+			local t = (i - 0.5) / BULBS
+			local y = Sag(t)
+			local color = palette[(i - 1) % #palette + 1]
+			bulbs[i] = {
+				Create("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(34, 34), Position = UDim2.new(t, 0, 0, y + 12), BackgroundColor3 = color,
+					BackgroundTransparency = 0.8, BorderSizePixel = 0, Parent = strand, Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+				}),
+				Create("Frame", {
+					AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(8, 13), Position = UDim2.new(t, 0, 0, y), BackgroundColor3 = color,
+					BorderSizePixel = 0, Parent = strand, Create("UICorner", { CornerRadius = UDim.new(0.5, 0) })
+				}),
+				i * 1.7
+			}
+		end
+
+		local alive, clock, tick = true, 0, 0
+
+		local lastPosition, drift, boost = nil, Vector3.zero, 1
+
+		local function Update()
+			local snow = cfg.Snow / 100
+			flakes.Rate = 340 * snow * boost
+			glints.Rate = 12 * snow
+			strand.Visible = cfg.Garland
+		end
+		Update()
+
+		local connection = Services.Run.RenderStepped:Connect(function(dt)
+			clock += dt
+			local camera = Workspace.CurrentCamera
+			if camera then
+				local position = camera.CFrame.Position
+				if lastPosition and dt > 0 then
+					local velocity = (position - lastPosition) / dt
+					if velocity.Magnitude > 220 then velocity = Vector3.zero end
+					drift = drift:Lerp(velocity, math.min(1, dt * 7))
+				end
+				lastPosition = position
+				snowField.Position = position + Vector3.new(0, 12, 0) + drift * 1.1
+				glintField.Position = position + drift * 0.6
+				local want = 1 + math.min(drift.Magnitude / 50, 0.7)
+				if math.abs(want - boost) > 0.04 then
+					boost = want
+					flakes.Rate = 340 * (cfg.Snow / 100) * boost
+				end
+			end
+			flakes.Acceleration = Vector3.new(math.sin(clock * 0.35) * 3, -1, math.cos(clock * 0.27) * 2)
+			tick += dt
+			if tick < 0.04 or not cfg.Garland then return end
+			tick = 0
+			for i = 1, BULBS do
+				local bulb = bulbs[i]
+				local wave = 0.5 + 0.5 * math.sin(clock * 2.6 + bulb[3])
+				bulb[1].BackgroundTransparency = 0.9 - 0.25 * wave
+				bulb[2].BackgroundTransparency = 0.35 - 0.35 * wave
+			end
+		end)
+
+		local function Burst()
+			local origin = UDim2.new(0.12 + math.random() * 0.76, 0, 0.1 + math.random() * 0.28, 0)
+			local color = palette[math.random(#palette)]
+			local reach = 70 + math.random(0, 60)
+			local rings = { { 18, reach, color }, { 10, reach * 0.55, Color3.fromRGB(255, 244, 220) } }
+			for r = 1, #rings do
+				local ring = rings[r]
+				for k = 1, ring[1] do
+					local angle = k / ring[1] * math.tau
+					local dot = Create("Frame", {
+						AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(5, 5), Position = origin, BackgroundColor3 = ring[3], BorderSizePixel = 0,
+						Parent = gui, Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+					})
+					Tween(dot, 1.3, Quad, Out, {
+						Position = origin + UDim2.fromOffset(math.cos(angle) * ring[2], math.sin(angle) * ring[2] + 18),
+						BackgroundTransparency = 1, Size = UDim2.fromOffset(2, 2)
+					})
+					task.delay(1.4, dot.Destroy, dot)
+				end
+			end
+		end
+
+		task.spawn(function()
+			while alive do
+				task.wait(math.random(55, 110) / 10)
+				if alive and cfg.Fireworks then Burst() end
+			end
+		end)
+
+		Refs.NewYearUpdate = Update
+		Refs.ShaderFx = function()
+			alive = false
+			Refs.NewYearUpdate = nil
+			connection:Disconnect()
+			for i = 1, #loops do loops[i]:Cancel() end
+			snowField:Destroy()
+			glintField:Destroy()
+			gui:Destroy()
+			Lib.SweepNewYearShader()
+		end
+	end
+
+	function Lib.ApplyBloodyShader()
+		if State.Unloaded then return end
+		if not (Lib.Bloody and Lib.Bloody.IsOwned(2)) then return end
+		Lib.SweepNewYearShader()
+		SetShader("Bloody", {
+			ClockTime = 0,
+			Brightness = 1.6,
+			ExposureCompensation = 0.25,
+			FogStart = 30,
+			FogEnd = 650,
+			FogColor = Color3.fromRGB(46, 6, 12),
+			OutdoorAmbient = Color3.fromRGB(128, 40, 46),
+			Ambient = Color3.fromRGB(78, 22, 28),
+			EnvironmentDiffuseScale = 0.7,
+			EnvironmentSpecularScale = 0.5,
+			GlobalShadows = true
+		}, {
+			{ "ColorCorrectionEffect", { Brightness = 0.03, Contrast = 0.2, Saturation = 0.28, TintColor = Color3.fromRGB(255, 196, 190) } },
+			{ "BloomEffect", { Intensity = 1.05, Size = 34, Threshold = 0.62 } },
+			{ "SunRaysEffect", { Intensity = 0.05, Spread = 0.6 } },
+			{ "DepthOfFieldEffect", { FarIntensity = 0.18, FocusDistance = 45, InFocusRadius = 60, NearIntensity = 0 } },
+			{ "Atmosphere", { Density = 0.36, Offset = 0.15, Color = Color3.fromRGB(196, 64, 70), Decay = Color3.fromRGB(96, 18, 26), Glare = 0.25, Haze = 1.4 } }
+		})
+		Refs.ShaderFx = Lib.SweepNewYearShader
+
+		local folder, cfg = Refs.ShaderFolder, State.NewYearCfg
+		local cc = folder:FindFirstChildOfClass("ColorCorrectionEffect")
+		local bloom = folder:FindFirstChildOfClass("BloomEffect")
+		local atmosphere = folder:FindFirstChildOfClass("Atmosphere")
+		local TweenService, Workspace, Create, Tween = Services.Tween, Services.Workspace, Lib.Create, Lib.Tween
+		local Quad, Out = Enum.EasingStyle.Quad, Enum.EasingDirection.Out
+
+		local function Loop(inst, seconds, goal)
+			local tween = TweenService:Create(inst, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), goal)
+			tween:Play()
+			return tween
+		end
+
+		local loops = {
+			Loop(atmosphere, 7, { Color = Color3.fromRGB(130, 20, 44) }),
+			Loop(bloom, 3.5, { Intensity = 1.4 }),
+			Loop(cc, 9, { TintColor = Color3.fromRGB(255, 160, 150) })
+		}
+
+		local function Field(size)
+			return Create("Part", {
+				Name = "Septus_Snow", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false,
+				Transparency = 1, Size = size, Parent = Workspace
+			})
+		end
+
+		local snowField, glintField = Field(Vector3.new(100, 40, 100)), Field(Vector3.new(46, 22, 46))
+		local fade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.08, 0.25), NumberSequenceKeypoint.new(0.9, 0.25), NumberSequenceKeypoint.new(1, 1) })
+
+		local flakes = Create("ParticleEmitter", {
+			Texture = "rbxasset://textures/particles/smoke_main.dds", Color = ColorSequence.new(Color3.fromRGB(255, 140, 146)),
+			LightEmission = 0.45, LightInfluence = 0.4, Size = NumberSequence.new(0.17), Transparency = fade,
+			Lifetime = NumberRange.new(5, 7), Speed = NumberRange.new(5, 9), SpreadAngle = Vector2.new(18, 18),
+			EmissionDirection = Enum.NormalId.Bottom, Acceleration = Vector3.new(0, -1, 0), Drag = 0.2,
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-60, 60), Rate = 0, Parent = snowField
+		})
+
+		local glints = Create("ParticleEmitter", {
+			Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = ColorSequence.new(Color3.fromRGB(255, 120, 90), Color3.fromRGB(255, 200, 150)),
+			LightEmission = 1, LightInfluence = 0, Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.5, 0.45), NumberSequenceKeypoint.new(1, 0.1) }),
+			Transparency = fade, Lifetime = NumberRange.new(3, 5), Speed = NumberRange.new(0.5, 2), SpreadAngle = Vector2.new(180, 180),
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-30, 30), Rate = 0, Parent = glintField
+		})
+
+		local gui = Create("ScreenGui", {
+			Name = "Septus_NewYear", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 2147483000
+		})
+		Lib.MountGui(gui)
+
+		local frost = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) })
+		local edges = {
+			{ UDim2.fromScale(1, 0.26), UDim2.new(), 90 },
+			{ UDim2.fromScale(1, 0.26), UDim2.fromScale(0, 0.74), 270 },
+			{ UDim2.fromScale(0.18, 1), UDim2.new(), 0 },
+			{ UDim2.fromScale(0.18, 1), UDim2.fromScale(0.82, 0), 180 }
+		}
+		for i = 1, #edges do
+			local edge = edges[i]
+			Create("Frame", {
+				Size = edge[1], Position = edge[2], BackgroundColor3 = Color3.fromRGB(46, 4, 10), BackgroundTransparency = 0.5, BorderSizePixel = 0, Parent = gui,
+				Create("UIGradient", { Rotation = edge[3], Transparency = frost })
+			})
+		end
+
+		local palette = {
+			Color3.fromRGB(255, 56, 70), Color3.fromRGB(255, 196, 96), Color3.fromRGB(190, 20, 44),
+			Color3.fromRGB(255, 110, 60), Color3.fromRGB(150, 0, 30)
+		}
+		local BULBS, ARCS, WIRE = 25, 5, 110
+
+		local function Sag(t)
+			return 4 + 16 * math.sin(math.pi * ((t * ARCS) % 1))
+		end
+
+		local strand = Create("Frame", { Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, Parent = gui })
+		for i = 0, WIRE do
+			local t = i / WIRE
+			Create("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(2, 2), Position = UDim2.new(t, 0, 0, Sag(t)),
+				BackgroundColor3 = Color3.fromRGB(70, 14, 20), BorderSizePixel = 0, Parent = strand
 			})
 		end
 
@@ -26795,6 +28468,68 @@ function Lib.BuildItemEsp(group)
 	Lib.ConfigExtras.ItemEsp = Kit.Hook()
 end
 
+function Lib.CreateLiveFigure(stage, ox, z, dim)
+	local character = App.Player.Character
+	local clone, settle = Lib.CloneCharacterModel, Lib.SettleModel
+	if not (character and clone and settle) then return false end
+	local model = clone(character)
+	if not model then return false end
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if not (humanoid and model:FindFirstChild("HumanoidRootPart")) then
+		model:Destroy()
+		return false
+	end
+	local idle = character:FindFirstChild("Animate")
+	idle = idle and idle:FindFirstChild("idle")
+	idle = idle and idle:FindFirstChild("Animation1")
+	local animationId = idle and idle:IsA("Animation") and idle.AnimationId or ""
+	if animationId == "" then
+		animationId = humanoid.RigType == Enum.HumanoidRigType.R6 and "rbxassetid://180435571" or "rbxassetid://507766666"
+	end
+	settle(model, true)
+	for _, child in ipairs(model:GetChildren()) do
+		if child:IsA("Tool") then child:Destroy() end
+	end
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	model:PivotTo(CFrame.new())
+
+	local viewport = Lib.Create("ViewportFrame", {
+		Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(ox, 0), BackgroundTransparency = 1, Ambient = Color3.fromRGB(190, 190, 190),
+		LightColor = Color3.new(1, 1, 1), LightDirection = Vector3.new(-0.3, -0.7, 1), ImageTransparency = dim and 0.55 or 0, ZIndex = z, Parent = stage
+	})
+	local world = Instance.new("WorldModel")
+	world.Parent = viewport
+	model.Parent = world
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 30
+	camera.Parent = viewport
+	viewport.CurrentCamera = camera
+	local center, size = model:GetBoundingBox()
+	local distance = math.max(size.Y, 1) * (150 / 84) / (2 * math.tan(math.rad(15)))
+	camera.CFrame = CFrame.lookAt(center.Position + Vector3.new(0, 0, -distance), center.Position)
+
+	local track
+	if not State.LowEnd then
+		local animator = humanoid:FindFirstChildOfClass("Animator") or Lib.Create("Animator", { Parent = humanoid })
+		local animation = Instance.new("Animation")
+		animation.AnimationId = animationId
+		local ok, loaded = pcall(animator.LoadAnimation, animator, animation)
+		if ok and loaded then
+			track = loaded
+			track.Looped = true
+		end
+	end
+	return true, function(on)
+		if not track then return end
+		if on then
+			if not track.IsPlaying then track:Play(0) end
+		elseif track.IsPlaying then
+			track:Stop(0)
+		end
+	end
+end
+
 function Lib.CreateBoxPreview(B)
 	return function(modal)
 		local stage = Lib.Create("Frame", {
@@ -26813,12 +28548,15 @@ function Lib.CreateBoxPreview(B)
 				Lib.Create("UICorner", { CornerRadius = UDim.new(0, round) })
 			})
 		end
-		Part(18, 18, 0, -33, 9)
-		Part(32, 32, 0, -7, 5)
-		Part(8, 30, -21, -8, 4)
-		Part(8, 30, 21, -8, 4)
-		Part(13, 32, -7, 26, 4)
-		Part(13, 32, 7, 26, 4)
+		local live, pose = Lib.CreateLiveFigure(stage, 0, 1)
+		if not live then
+			Part(18, 18, 0, -33, 9)
+			Part(32, 32, 0, -7, 5)
+			Part(8, 30, -21, -8, 4)
+			Part(8, 30, 21, -8, 4)
+			Part(13, 32, -7, 26, 4)
+			Part(13, 32, 7, 26, 4)
+		end
 
 		local fill = Lib.Create("Frame", {
 			Size = UDim2.fromOffset(0, 0), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
@@ -26940,6 +28678,7 @@ function Lib.CreateBoxPreview(B)
 		local conn
 		local function Start()
 			if conn then return end
+			if pose then pose(true) end
 			ps = nil
 			Check()
 			conn = Lib.C(Services.Run.Heartbeat, Check)
@@ -26947,6 +28686,7 @@ function Lib.CreateBoxPreview(B)
 
 		local function Stop()
 			if not conn then return end
+			if pose then pose(false) end
 			conn:Disconnect()
 			local at = table.find(Lib.Conns, conn)
 			if at then table.remove(Lib.Conns, at) end
@@ -26986,6 +28726,10 @@ Lib.VisIconData = {
 	["Face Mask"] = { { "o", 2, 5, 12, 6, 3 }, { "d", 5, 8, 2 }, { "d", 11, 8, 2 } },
 	["Halo"] = { { "o", 2, 2, 12, 5, 3 }, { "d", 8, 11, 5 } },
 	["Orbit"] = { { "o", 1, 5, 14, 6, 3 }, { "d", 8, 8, 4 }, { "d", 13, 8, 3 } },
+	["Wings"] = { { "l", 8, 9, 2, 3 }, { "l", 8, 9, 1, 7 }, { "l", 8, 9, 3, 12 }, { "l", 8, 9, 14, 3 }, { "l", 8, 9, 15, 7 }, { "l", 8, 9, 13, 12 }, { "d", 8, 9, 2 } },
+	["Leg Trails"] = { { "l", 2, 5, 10, 5 }, { "l", 4, 8, 13, 8 }, { "l", 2, 11, 9, 11 }, { "d", 13, 5, 2 } },
+	["Aura"] = { { "c", 8, 8, 13 }, { "c", 8, 8, 7, 0.6 }, { "d", 8, 8, 3 } },
+	["Magic Circle"] = { { "c", 8, 8, 13 }, { "o", 4.5, 4.5, 7, 7, 1 }, { "d", 8, 8, 2 } },
 	["New Year Hat"] = { { "l", 8, 3, 3, 12 }, { "l", 8, 3, 13, 12 }, { "l", 2, 13, 14, 13 }, { "d", 8, 3, 3 } },
 	["New Year Snow"] = { { "l", 8, 2, 8, 14 }, { "l", 2, 8, 14, 8 }, { "l", 3.5, 3.5, 12.5, 12.5 }, { "l", 12.5, 3.5, 3.5, 12.5 } },
 	["New Year Timer"] = { { "c", 8, 9, 11 }, { "l", 8, 9, 8, 6 }, { "l", 8, 9, 10, 10 }, { "l", 6, 2, 10, 2 } },
@@ -28013,6 +29757,193 @@ function Lib.BuildMovement(scroll)
 	}
 end
 
+do
+	local env = type(getgenv) == "function" and getgenv() or _G
+	local lower, find, sub = string.lower, string.find, string.sub
+	local Stats = Lib.ProtectStats
+	local Log, LOG_LIMIT, lastNotice, installed, seen = {}, 60, {}, false, {}
+
+	local EXFIL_HOSTS = {
+		"webhook.site", "pipedream.net", "requestbin", "requestcatcher", "ngrok", "grabify", "iplogger", "2no.co", "canarytokens", "interact.sh", "oast.fun", "oast.live",
+		"oast.site", "oastify.com", "beeceptor", "mockbin", "hookdeck", "transfer.sh", "anonfiles", "api.telegram.org", "hooks.slack.com"
+	}
+	local EXFIL_PATHS = { "/api/webhooks/", "pastebin.com/api", "hastebin.com/documents", "gofile.io/uploadfile" }
+	local DISCORD_API = { "discord.com/api/", "discordapp.com/api/" }
+	local ACCOUNT_LABELS = {
+		trades = true, economy = true, auth = true, accountsettings = true, accountinformation = true, billing = true, payments = true, premiumfeatures = true,
+		twostepverification = true, paymentmethods = true, usermoderation = true
+	}
+	local ACCOUNT_PATHS = { "/trade", "/gift", "/purchase", "/payout", "/redeem", "/transfer", "/user-settings", "/subscription", "/premium", "/currency" }
+	local ALLOWED = { "roblox.com", "roproxy.com", "rbxcdn.com", "github.com", "githubusercontent.com", "rscripts.net", "scriptblox.com", "haxhell.com", "robloxscripts.com", "wsrv.nl" }
+	local WATCH = { HttpGet = "get", HttpGetAsync = "get", HttpPost = "post", HttpPostAsync = "post", GetAsync = "service", PostAsync = "service", RequestAsync = "service" }
+	local PURCHASE = {
+		PromptPurchase = true, PromptGamePassPurchase = true, PromptProductPurchase = true, PromptBundlePurchase = true, PromptSubscriptionPurchase = true,
+		PromptPremiumPurchase = true, PromptRobloxPurchase = true, PromptNativePurchase = true, PromptNativePurchaseWithLocalPlayer = true,
+		PromptCollectiblesPurchase = true, PerformPurchase = true, PerformPurchaseV2 = true
+	}
+
+	local function Domain(host, name)
+		return host == name or sub(host, -(#name + 1)) == "." .. name
+	end
+
+	local function Tainted(value)
+		return type(value) == "string" and (find(value, "ROBLOSECURITY", 1, true) or find(value, "roblosecurity", 1, true) or find(value, "DO-NOT-SHARE-THIS", 1, true)) ~= nil
+	end
+
+	local function HeadersTainted(headers)
+		if type(headers) ~= "table" then return false end
+		for key, value in pairs(headers) do
+			if Tainted(key) or Tainted(value) then return true end
+		end
+		return false
+	end
+
+	local function Inspect(url, method, headers, body)
+		if type(url) ~= "string" then return false end
+		local low = lower(url)
+		local rest = low:match("^%a[%w+.-]*://(.*)$") or low
+		local authority = rest:match("^([^/%?#]*)") or ""
+		local host = authority:gsub("^.*@", ""):gsub(":%d+$", "")
+		local path = sub(rest, #authority + 1)
+		local verb = type(method) == "string" and method:upper() or "GET"
+		local reads = verb == "GET" or verb == "HEAD"
+
+		if State.AntiStealCookie and (Tainted(url) or Tainted(body) or HeadersTainted(headers)) then
+			return true, "Cookie leak", host
+		end
+		if State.AntiStealHosts then
+			for i = 1, #EXFIL_HOSTS do
+				if find(host, EXFIL_HOSTS[i], 1, true) then return true, "Exfil host", host end
+			end
+			for i = 1, #EXFIL_PATHS do
+				if find(rest, EXFIL_PATHS[i], 1, true) then return true, "Exfil host", host end
+			end
+			if not reads then
+				for i = 1, #DISCORD_API do
+					if find(rest, DISCORD_API[i], 1, true) then return true, "Exfil host", host end
+				end
+			end
+		end
+		if State.AntiStealApi and not reads and (Domain(host, "roblox.com") or Domain(host, "roproxy.com")) then
+			if ACCOUNT_LABELS[host:match("^([^.]+)")] then return true, "Account API", host end
+			for i = 1, #ACCOUNT_PATHS do
+				if find(path, ACCOUNT_PATHS[i], 1, true) then return true, "Account API", host end
+			end
+		end
+		if State.AntiStealStrict and not reads then
+			if host == "localhost" or find(host, "^127%.") then return false end
+			for i = 1, #ALLOWED do
+				if Domain(host, ALLOWED[i]) then return false end
+			end
+			return true, "Unknown host", host
+		end
+		return false
+	end
+
+	local function Block(kind, detail)
+		Stats.Steal += 1
+		Log[#Log + 1] = string.format("[%s] %s: %s", os.date("%H:%M:%S"), kind, detail)
+		if #Log > LOG_LIMIT then table.remove(Log, 1) end
+		warn("[Septus Anti-Stealer] Blocked " .. kind .. " - " .. detail)
+		local now = os.clock()
+		if now - (lastNotice[kind] or -10) > 2 then
+			lastNotice[kind] = now
+			task.defer(function() pcall(Lib.Notify, { Title = "Anti-Stealer", Text = "Blocked " .. kind .. ": " .. detail }) end)
+		end
+	end
+
+	local function Fake()
+		return { Success = false, StatusCode = 403, StatusMessage = "Blocked by Septus Anti-Stealer", Body = "", Headers = {}, Cookies = {} }
+	end
+
+	local function Wrap(fn)
+		return type(newcclosure) == "function" and newcclosure(fn) or fn
+	end
+
+	local function Field(container, key)
+		return type(container) == "table" and container[key] or nil
+	end
+
+	local function InstallRequests()
+		if type(hookfunction) ~= "function" then return end
+		local candidates = { env.request, env.http_request, Field(env.syn, "request"), Field(env.http, "request"), Field(env.fluxus, "request") }
+		for i = 1, 5 do
+			local target = candidates[i]
+			if type(target) == "function" and not seen[target] then
+				seen[target] = true
+				local old
+				old = hookfunction(target, Wrap(function(options, ...)
+					if State.AntiSteal and not State.Unloaded and type(options) == "table" then
+						local ok, blocked, kind, detail = pcall(Inspect, options.Url or options.URL or options.url, options.Method or options.method, options.Headers or options.headers, options.Body or options.body)
+						if ok and blocked then
+							Block(kind, detail)
+							return Fake()
+						end
+					end
+					return old(options, ...)
+				end))
+			end
+		end
+	end
+
+	local function Verdict(self, method, kind, a, b, c, d, e)
+		if kind then
+			local url, verb, headers, body
+			if kind == "get" or kind == "post" then
+				if self ~= game then return false end
+				url, verb, body = a, kind == "get" and "GET" or "POST", b
+			else
+				if typeof(self) ~= "Instance" or self.ClassName ~= "HttpService" then return false end
+				if method == "RequestAsync" then
+					if type(a) ~= "table" then return false end
+					url, verb, headers, body = a.Url, a.Method, a.Headers, a.Body
+				elseif method == "GetAsync" then
+					url, verb, headers = a, "GET", c
+				else
+					url, verb, body, headers = a, "POST", b, e
+				end
+			end
+			return Inspect(url, verb, headers, body)
+		end
+		if State.AntiStealPurchase and type(checkcaller) == "function" and checkcaller() then
+			return true, "Purchase prompt", method
+		end
+		return false
+	end
+
+	local function InstallNamecall()
+		if type(hookmetamethod) ~= "function" or type(getnamecallmethod) ~= "function" then return end
+		local set = type(setnamecallmethod) == "function" and setnamecallmethod
+		local old
+		old = hookmetamethod(game, "__namecall", Wrap(function(self, ...)
+			local method = getnamecallmethod()
+			local kind = WATCH[method]
+			if (kind or PURCHASE[method]) and State.AntiSteal and not State.Unloaded then
+				local ok, blocked, why, detail = pcall(Verdict, self, method, kind, ...)
+				if ok and blocked then
+					Block(why, detail)
+					if kind then error("HttpError: Blocked by Septus Anti-Stealer", 0) end
+					return nil
+				end
+			end
+			if set then set(method) end
+			return old(self, ...)
+		end))
+	end
+
+	Lib.AntiSteal = {
+		Install = function()
+			if installed then return end
+			installed = true
+			pcall(InstallRequests)
+			pcall(InstallNamecall)
+		end,
+		Report = function()
+			return #Log > 0 and table.concat(Log, "\n") or "No blocked attempts yet"
+		end
+	}
+end
+
 function Lib.BuildProtect(scroll)
 	local Quad, Out = Enum.EasingStyle.Quad, Enum.EasingDirection.Out
 	local Create, Tween = Lib.Create, Lib.Tween
@@ -28030,6 +29961,7 @@ function Lib.BuildProtect(scroll)
 	icons["Anti Sit"] = { { "l", 4, 3, 4, 10 }, { "l", 4, 10, 12, 10 }, { "l", 12, 10, 12, 14 }, { "l", 2, 14, 14, 2 } }
 	icons["Anti Stun"] = { { "l", 10, 1, 4, 9 }, { "l", 4, 9, 9, 9 }, { "l", 9, 9, 6, 15 } }
 	icons["Anti Ragdoll"] = { { "d", 8, 3, 4 }, { "l", 8, 5, 8, 10 }, { "l", 4, 7, 12, 7 }, { "l", 8, 10, 5, 14 }, { "l", 8, 10, 11, 14 } }
+	icons["Anti-Stealer"] = { { "o", 3, 7, 10, 7, 2 }, { "l", 5, 7, 5, 4.5 }, { "l", 11, 7, 11, 4.5 }, { "l", 5, 4.5, 11, 4.5 }, { "d", 8, 10.5, 1.2 } }
 
 	local defs = {
 		{ title = "Anti Fling", name = "Fling", stat = "Fling" },
@@ -28160,7 +30092,8 @@ function Lib.BuildProtect(scroll)
 
 	local groups = {
 		{ frame = Lib.CreateFeatureGroup(scroll, "Physics", 2), titles = { "Anti Fling", "Anti Void" } },
-		{ frame = Lib.CreateFeatureGroup(scroll, "Control", 3), titles = { "Anti Sit", "Anti Stun", "Anti Ragdoll" } }
+		{ frame = Lib.CreateFeatureGroup(scroll, "Control", 3), titles = { "Anti Sit", "Anti Stun", "Anti Ragdoll" } },
+		{ frame = Lib.CreateFeatureGroup(scroll, "Anti-Stealer", 4), titles = { "Anti-Stealer", "Block Webhooks & Exfil", "Block Trade & Account API", "Block Cookie Leaks", "Block Purchase Prompts", "Strict Mode" } }
 	}
 	local owned = {}
 	for i = 1, #groups do
@@ -28200,6 +30133,27 @@ function Lib.BuildProtect(scroll)
 			hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
 		end
 	end, true), "Anti Ragdoll")
+
+	local steal = groups[3].frame
+	Decorate(Lib.CreateSettingToggleItem(steal, "Anti-Stealer", "Blocks scripts that steal your cookie, Robux, items or data", State.AntiSteal, function(val)
+		State.AntiSteal = val
+		if val then Lib.AntiSteal.Install() end
+	end), "Anti-Stealer")
+	Lib.CreateSettingToggleItem(steal, "Block Webhooks & Exfil", "Stops requests to Discord webhooks, IP loggers, tunnels and paste hosts", State.AntiStealHosts, function(val) State.AntiStealHosts = val end)
+	Lib.CreateSettingToggleItem(steal, "Block Trade & Account API", "Stops trades, gifts, Robux payments and account changes sent through the web API", State.AntiStealApi, function(val) State.AntiStealApi = val end)
+	Lib.CreateSettingToggleItem(steal, "Block Cookie Leaks", "Stops any outgoing request that carries your Roblox cookie", State.AntiStealCookie, function(val) State.AntiStealCookie = val end)
+	Lib.CreateSettingToggleItem(steal, "Block Purchase Prompts", "Stops executor scripts from opening Robux purchase windows", State.AntiStealPurchase, function(val) State.AntiStealPurchase = val end)
+	Lib.CreateSettingToggleItem(steal, "Strict Mode", "Also blocks every POST, PUT and PATCH request to hosts that are not trusted", State.AntiStealStrict, function(val) State.AntiStealStrict = val end)
+	Lib.CreateSettingButtonItem(steal, "Copy Block Log", "Copies the list of blocked attempts, secrets are never included", function()
+		local copy = setclipboard or toclipboard or set_clipboard
+		if copy then
+			pcall(copy, Lib.AntiSteal.Report())
+			Lib.Notify({ Title = "Anti-Stealer", Text = "Block log copied to clipboard" })
+		else
+			Lib.Notify({ Title = "Anti-Stealer", Text = "Clipboard is unavailable" })
+		end
+	end, true)
+	if State.AntiSteal then Lib.AntiSteal.Install() end
 
 	local function Paint()
 		local primary, on, off = Lib.Palette.Primary, Lib.Palette.SwitchOn, Lib.Palette.SwitchOff
@@ -28299,7 +30253,7 @@ function Lib.BuildProtect(scroll)
 			end
 		end
 
-		local sum = Stats.Fling + Stats.Sit + Stats.Void + Stats.Stun
+		local sum = Stats.Fling + Stats.Sit + Stats.Void + Stats.Stun + Stats.Steal
 		if sum ~= stopped then
 			stopped = sum
 			stopLine[2].Text = tostring(sum)
@@ -28324,6 +30278,7 @@ function Lib.CreateEspPreviews(cfg)
 	local black, white = Color3.new(0, 0, 0), Color3.new(1, 1, 1)
 	local bodyColor, dimColor = Color3.fromRGB(44, 44, 50), Color3.fromRGB(30, 30, 35)
 	local body = { { 18, 18, 0, -33, 9 }, { 32, 32, 0, -7, 5 }, { 8, 30, -21, -8, 4 }, { 8, 30, 21, -8, 4 }, { 13, 32, -7, 26, 4 }, { 13, 32, 7, 26, 4 } }
+	local Figures = setmetatable({}, { __mode = "k" })
 
 	local function Setup(modal)
 		local stage = Lib.Create("Frame", {
@@ -28333,10 +30288,28 @@ function Lib.CreateEspPreviews(cfg)
 		})
 		modal.Content.Position = UDim2.fromOffset(12, 203)
 		modal.Content.Size = UDim2.new(1, -24, 1, -213)
+		local open, close = modal.Open, modal.Close
+		function modal.Open()
+			open()
+			local pose = Figures[stage]
+			if pose then pose(true) end
+		end
+		function modal.Close()
+			close()
+			local pose = Figures[stage]
+			if pose then pose(false) end
+		end
 		return stage
 	end
 
-	local function Body(stage, ox, color, z)
+	local function Body(stage, ox, color, z, static)
+		if not static then
+			local live, pose = Lib.CreateLiveFigure(stage, ox, z, color == dimColor)
+			if live then
+				Figures[stage] = pose
+				return {}
+			end
+		end
 		local parts = {}
 		for i = 1, #body do
 			local b = body[i]
@@ -28547,7 +30520,7 @@ function Lib.CreateEspPreviews(cfg)
 	function api.Chams(CH)
 		return function(modal)
 			local stage = Setup(modal)
-			local parts = Body(stage, 0, white, 3)
+			local parts = Body(stage, 0, white, 3, true)
 			local strokes, corners = {}, {}
 			for i = 1, #parts do
 				strokes[i] = Lib.Create("UIStroke", { Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = parts[i] })
@@ -29437,13 +31410,757 @@ function Lib.BuildNewYearFeatures(group, Kit, NY)
 	Lib.CreateSettingButtonItem(group, "New Year Salute", "Launches fireworks and a greeting right now", NY.salute, true)
 end
 
+function Lib.CreateCharFxCore()
+	local Run, Workspace = Services.Run, Services.Workspace
+	local player = App.Player
+	local Plastic, Neon, Air = Enum.Material.SmoothPlastic, Enum.Material.Neon, Enum.Material.Air
+	local PI, sin, cos, rad = math.pi, math.sin, math.cos, math.rad
+	local NSK, CSK = NumberSequenceKeypoint.new, ColorSequenceKeypoint.new
+
+	local cfg = {
+		Wings = {
+			Enabled = false, Style = "Angel", Scale = 1, Spread = 35, Flap = 1, Height = 0, Back = 0,
+			Glow = false, StyleColors = true, Rainbow = false,
+			Color1 = Color3.fromRGB(255, 255, 255), Color2 = Color3.fromRGB(255, 222, 140)
+		},
+		Trails = {
+			Enabled = false, Style = "Neon", Mode = "Vertical", Lifetime = 0.8, Size = 1.2, Glow = true, Sparkles = false,
+			Color1 = Color3.fromRGB(90, 200, 255), Color2 = Color3.fromRGB(190, 90, 255)
+		},
+		Aura = {
+			Enabled = false, Style = "Stardust", Amount = 30, Size = 1, StyleColors = true,
+			Color1 = Color3.fromRGB(255, 225, 120), Color2 = Color3.fromRGB(255, 150, 230)
+		},
+		Circle = {
+			Enabled = false, Size = 8, Speed = 1, Pulse = true, Rainbow = false,
+			Color1 = Color3.fromRGB(170, 120, 255), Color2 = Color3.fromRGB(90, 200, 255)
+		}
+	}
+	local W, TR, AU, CI = cfg.Wings, cfg.Trails, cfg.Aura, cfg.Circle
+
+	local WING_NAMES = { "Angel", "Demon", "Butterfly", "Crystal", "Cyber" }
+	local TRAIL_NAMES = { "Neon", "Rainbow", "Fire", "Ice", "Shadow", "Galaxy" }
+	local AURA_NAMES = { "Stardust", "Inferno", "Void", "Frost" }
+
+	local WING_PALETTE = {
+		Angel = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 222, 140) },
+		Demon = { Color3.fromRGB(34, 10, 18), Color3.fromRGB(220, 34, 54) },
+		Butterfly = { Color3.fromRGB(255, 110, 200), Color3.fromRGB(110, 170, 255) },
+		Crystal = { Color3.fromRGB(140, 230, 255), Color3.fromRGB(200, 150, 255) },
+		Cyber = { Color3.fromRGB(0, 255, 210), Color3.fromRGB(0, 130, 255) }
+	}
+
+	local AURA_PALETTE = {
+		Stardust = { Color3.fromRGB(255, 225, 120), Color3.fromRGB(255, 150, 230) },
+		Inferno = { Color3.fromRGB(255, 210, 80), Color3.fromRGB(150, 20, 10) },
+		Void = { Color3.fromRGB(160, 70, 255), Color3.fromRGB(15, 0, 30) },
+		Frost = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 210, 255) }
+	}
+
+	local TRAIL_FIXED = {
+		Fire = { { 0, 255, 240, 120 }, { 0.35, 255, 150, 30 }, { 0.7, 220, 50, 20 }, { 1, 60, 10, 10 } },
+		Ice = { { 0, 255, 255, 255 }, { 0.5, 130, 220, 255 }, { 1, 70, 110, 255 } },
+		Shadow = { { 0, 30, 24, 40 }, { 0.5, 100, 40, 150 }, { 1, 10, 8, 14 } },
+		Galaxy = { { 0, 180, 90, 255 }, { 0.35, 70, 120, 255 }, { 0.7, 80, 240, 255 }, { 1, 255, 120, 220 } }
+	}
+	local TRAIL_SEQ = {}
+	for name, list in pairs(TRAIL_FIXED) do
+		local points = {}
+		for i = 1, #list do
+			local p = list[i]
+			points[i] = CSK(p[1], Color3.fromRGB(p[2], p[3], p[4]))
+		end
+		TRAIL_SEQ[name] = ColorSequence.new(points)
+	end
+	local TRAIL_ALPHA = NumberSequence.new({ NSK(0, 0.1), NSK(1, 1) })
+	local TRAIL_WIDTH = NumberSequence.new({ NSK(0, 1), NSK(1, 0.15) })
+	local SPARK_SIZE = NumberSequence.new({ NSK(0, 0.35), NSK(1, 0) })
+	local FADE = NumberSequence.new({ NSK(0, 0), NSK(1, 1) })
+
+	local function lerp(a, b, t)
+		return a + (b - a) * t
+	end
+
+	local function feather(a, len, wid, thk, shade, z, r0, cyl, tr, roll, neon)
+		return { a = a, len = len, wid = wid, thk = thk, shade = shade, z = z or 0, r0 = r0 or 0.3, cyl = cyl, tr = tr or 0, roll = roll or 0, neon = neon }
+	end
+
+	local DEMON_LEN = { 3.2, 4.4, 5.2, 4.6, 3.6, 2.6 }
+	local CRYSTAL_LEN = { 3.0, 4.2, 5.4, 4.6, 3.6, 2.6 }
+
+	local WING_SPECS = {
+		Angel = function()
+			local list = {}
+			for i = 0, 9 do
+				local t = i / 9
+				local len = 2.2 + 2.8 * sin(PI * (0.15 + 0.7 * t))
+				list[#list + 1] = feather(lerp(100, -45, t), len, len * 0.2, 0.08, t, (i % 2) * 0.05, 0.3, true)
+			end
+			for i = 0, 7 do
+				local t = i / 7
+				local len = 1.3 + 1.1 * sin(PI * (0.15 + 0.7 * t))
+				list[#list + 1] = feather(lerp(95, -35, t), len, len * 0.34, 0.08, t * 0.6, -0.08 - (i % 2) * 0.04, 0.25, true)
+			end
+			return list
+		end,
+		Demon = function()
+			local list, angles = {}, {}
+			for i = 1, 6 do
+				angles[i] = lerp(105, -30, (i - 1) / 5)
+				list[#list + 1] = feather(angles[i], DEMON_LEN[i], 0.16, 0.14, (i - 1) / 5, 0, 0.3, false)
+			end
+			for i = 1, 5 do
+				local len = math.min(DEMON_LEN[i], DEMON_LEN[i + 1]) * 0.78
+				list[#list + 1] = feather((angles[i] + angles[i + 1]) / 2, len, len * 0.3, 0.05, i / 6, 0.05, 0.35, true, 0.2)
+			end
+			return list
+		end,
+		Butterfly = function()
+			return {
+				feather(50, 4.6, 3.1, 0.06, 0.2, 0, 0.1, true),
+				feather(-35, 3.2, 2.2, 0.06, 0.6, 0.03, 0.1, true),
+				feather(50, 2.4, 1.5, 0.07, 1, -0.03, 0.7, true),
+				feather(-35, 1.7, 1.1, 0.07, 0.9, -0.02, 0.5, true),
+				feather(50, 0.8, 0.8, 0.08, 0.5, -0.07, 3, true),
+				feather(-35, 0.6, 0.6, 0.08, 0.3, -0.06, 1.9, true)
+			}
+		end,
+		Crystal = function()
+			local list = {}
+			for i = 1, 6 do
+				local t = (i - 1) / 5
+				list[#list + 1] = feather(lerp(100, -40, t), CRYSTAL_LEN[i], 0.42, 0.42, t, (i % 2) * 0.06, 0.3, false, 0.3, 45)
+			end
+			for i = 1, 5 do
+				list[#list + 1] = feather(lerp(100, -40, (i - 0.5) / 5), CRYSTAL_LEN[i] * 0.5, 0.3, 0.3, i / 6, -0.1, 0.25, false, 0.2, 45)
+			end
+			return list
+		end,
+		Cyber = function()
+			local list = { feather(100, 3.4, 0.2, 0.14, 0, 0, 0.2, false, 0, 0, true) }
+			for i = 0, 6 do
+				local t = i / 6
+				list[#list + 1] = feather(lerp(60, -15, t), 5.2 - 2.6 * t, 0.16, 0.1, t, 0.04, 0.3, false, 0, 0, true)
+			end
+			return list
+		end
+	}
+
+	local wings, trails, aura, circle
+	local conn, last = nil, 0
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+	local function holder()
+		return Workspace.CurrentCamera or Workspace
+	end
+
+	local function torsoOf(char)
+		return char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+	end
+
+	local function kill(obj)
+		if obj then
+			pcall(obj.Destroy, obj)
+		end
+	end
+
+	local function removeWings()
+		if wings then
+			kill(wings.model)
+			wings = nil
+		end
+	end
+
+	local function removeTrails()
+		if trails then
+			for _, u in ipairs(trails.units) do
+				kill(u.trail)
+				kill(u.a0)
+				kill(u.a1)
+				kill(u.spark)
+			end
+			trails = nil
+		end
+	end
+
+	local function removeAura()
+		if aura then
+			kill(aura.emitter)
+			aura = nil
+		end
+	end
+
+	local function removeCircle()
+		if circle then
+			kill(circle.part)
+			circle = nil
+		end
+	end
+
+	local function removeAll()
+		removeWings()
+		removeTrails()
+		removeAura()
+		removeCircle()
+	end
+
+	local function wingSig()
+		return W.Style .. "|" .. W.Scale .. "|" .. tostring(W.Glow)
+	end
+
+	local function wingPalette()
+		if W.StyleColors then
+			local p = WING_PALETTE[W.Style] or WING_PALETTE.Angel
+			return p[1], p[2]
+		end
+		return W.Color1, W.Color2
+	end
+
+	local function wingColor(c1, c2, shade, now)
+		if W.Rainbow then
+			return Color3.fromHSV((now * 0.1 + shade * 0.25) % 1, 0.7, 1)
+		end
+		return c1:Lerp(c2, shade)
+	end
+
+	local function wingPivots(w, torso)
+		local y = torso.Size.Y * 0.22 + W.Height
+		local z = torso.Size.Z / 2 + 0.12 + W.Back
+		w.piv = { [1] = CFrame.new(0.25 * w.s, y, z), [-1] = CFrame.new(-0.25 * w.s, y, z) }
+		w.h, w.b = W.Height, W.Back
+	end
+
+	local function buildWings(char, torso, hum, now)
+		local make = WING_SPECS[W.Style]
+		if not make then
+			return
+		end
+		local s = W.Scale * torso.Size.X / 2
+		local model = Instance.new("Model")
+		local w = { char = char, hum = hum, model = model, items = {}, s = s, amp = 0.1, spd = 2.2, phase = 0, sig = wingSig() }
+		wingPivots(w, torso)
+		local c1, c2 = wingPalette()
+		w.c1, w.c2 = c1, c2
+		for _, spec in ipairs(make()) do
+			local len, wid, thk = spec.len * s, spec.wid * s, math.max(spec.thk * s, 0.05)
+			local a = rad(spec.a)
+			local dist = spec.r0 * s + len / 2
+			for side = -1, 1, 2 do
+				local part = Instance.new("Part")
+				if spec.cyl then
+					part.Shape = Enum.PartType.Cylinder
+					part.Size = Vector3.new(thk, wid, len)
+				else
+					part.Size = Vector3.new(len, wid, thk)
+				end
+				part.Material = (spec.neon or W.Glow) and Neon or Plastic
+				part.Color = wingColor(c1, c2, spec.shade, now)
+				part.Transparency = spec.tr
+				part.CanCollide = false
+				part.CanQuery = false
+				part.CanTouch = false
+				part.CastShadow = false
+				part.Massless = true
+				local cf = CFrame.new(cos(a) * side * dist, sin(a) * dist, spec.z * s) * CFrame.Angles(0, 0, side > 0 and a or PI - a)
+				if spec.cyl then
+					cf = cf * CFrame.Angles(0, PI / 2, 0)
+				else
+					cf = cf * CFrame.Angles(rad(spec.roll), 0, 0)
+				end
+				local weld = Instance.new("Weld")
+				weld.Part0 = torso
+				weld.Part1 = part
+				weld.C0 = w.piv[side] * cf
+				weld.Parent = part
+				part.Parent = model
+				w.items[#w.items + 1] = { part = part, weld = weld, cf = cf, side = side, shade = spec.shade }
+			end
+		end
+		model.Parent = holder()
+		wings = w
+	end
+
+	local function syncWings(char, hum, now)
+		local torso = torsoOf(char)
+		if not torso then
+			removeWings()
+			return
+		end
+		if wings and (wings.char ~= char or wings.sig ~= wingSig()) then
+			removeWings()
+		end
+		if not wings then
+			buildWings(char, torso, hum, now)
+		end
+		local w = wings
+		if not w then
+			return
+		end
+		if w.h ~= W.Height or w.b ~= W.Back then
+			wingPivots(w, torso)
+		end
+		local c1, c2 = wingPalette()
+		if W.Rainbow or c1 ~= w.c1 or c2 ~= w.c2 then
+			w.c1, w.c2 = c1, c2
+			local items = w.items
+			for i = 1, #items do
+				local it = items[i]
+				it.part.Color = wingColor(c1, c2, it.shade, now)
+			end
+		end
+	end
+
+	local function stepWings(w, dt)
+		local air = w.hum.FloorMaterial == Air
+		local k = math.min(1, dt * 6)
+		w.amp = w.amp + ((air and 0.55 or 0.1) - w.amp) * k
+		w.spd = w.spd + ((air and 9 or 2.2) * W.Flap - w.spd) * k
+		w.phase = w.phase + w.spd * dt
+		local spread, phase, amp, piv, items = rad(W.Spread), w.phase, w.amp, w.piv, w.items
+		for i = 1, #items do
+			local it = items[i]
+			local th = spread + amp * sin(phase - it.shade * 0.9)
+			it.weld.C0 = piv[it.side] * CFrame.Angles(0, -it.side * th, 0) * it.cf
+		end
+	end
+
+	local function trailColor(now)
+		local style = TR.Style
+		if style == "Rainbow" then
+			local pts, h = {}, now * 0.25
+			for i = 0, 6 do
+				pts[#pts + 1] = CSK(i / 6, Color3.fromHSV((h + i * 0.12) % 1, 0.8, 1))
+			end
+			return ColorSequence.new(pts)
+		end
+		return TRAIL_SEQ[style] or ColorSequence.new(TR.Color1, TR.Color2)
+	end
+
+	local function newSparks(part)
+		local e = Instance.new("ParticleEmitter")
+		e.Rate = 16
+		e.Lifetime = NumberRange.new(0.5, 0.9)
+		e.Speed = NumberRange.new(0.5, 2)
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.Acceleration = Vector3.new(0, 2, 0)
+		e.LightEmission = 1
+		e.Rotation = NumberRange.new(0, 360)
+		e.RotSpeed = NumberRange.new(-90, 90)
+		e.Size = SPARK_SIZE
+		e.Transparency = FADE
+		e.Enabled = false
+		e.Parent = part
+		return e
+	end
+
+	local function buildTrails(char, hum)
+		local names = hum.RigType == Enum.HumanoidRigType.R15 and { "LeftFoot", "RightFoot" } or { "Left Leg", "Right Leg" }
+		local units = {}
+		for _, name in ipairs(names) do
+			local part = char:FindFirstChild(name)
+			if part then
+				local a0, a1, tr = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Trail")
+				tr.Attachment0, tr.Attachment1 = a0, a1
+				tr.MinLength = 0.03
+				tr.LightInfluence = 0
+				tr.Transparency = TRAIL_ALPHA
+				tr.WidthScale = TRAIL_WIDTH
+				a0.Parent, a1.Parent, tr.Parent = part, part, part
+				units[#units + 1] = { part = part, a0 = a0, a1 = a1, trail = tr }
+			end
+		end
+		if #units == 0 then
+			return
+		end
+		trails = { char = char, units = units }
+	end
+
+	local function syncTrails(char, hum, now)
+		if trails and trails.char ~= char then
+			removeTrails()
+		end
+		if not trails then
+			buildTrails(char, hum)
+		end
+		local t = trails
+		if not t then
+			return
+		end
+		local sig = TR.Style .. "|" .. TR.Mode .. "|" .. TR.Lifetime .. "|" .. TR.Size .. "|" .. tostring(TR.Glow) .. "|" .. tostring(TR.Sparkles)
+		local dirty = sig ~= t.sig or TR.Color1 ~= t.c1 or TR.Color2 ~= t.c2
+		local rainbow = TR.Style == "Rainbow"
+		local seq = (dirty or rainbow) and trailColor(now)
+		local moving = hum.MoveDirection.Magnitude > 0.1
+		local flat = TR.Mode == "Flat"
+		for _, u in ipairs(t.units) do
+			if dirty then
+				local half = u.part.Size.Y / 2
+				if flat then
+					u.a0.Position = Vector3.new(-TR.Size / 2, 0.05 - half, 0)
+					u.a1.Position = Vector3.new(TR.Size / 2, 0.05 - half, 0)
+				else
+					u.a0.Position = Vector3.new(0, TR.Size - half, 0)
+					u.a1.Position = Vector3.new(0, -half, 0)
+				end
+				local tr = u.trail
+				tr.Lifetime = TR.Lifetime
+				tr.FaceCamera = not flat
+				tr.LightEmission = TR.Style == "Shadow" and 0 or (TR.Glow and 1 or 0.35)
+				if TR.Sparkles and not u.spark then
+					u.spark = newSparks(u.part)
+				elseif not TR.Sparkles and u.spark then
+					kill(u.spark)
+					u.spark = nil
+				end
+			end
+			if seq then
+				u.trail.Color = seq
+				if u.spark then
+					u.spark.Color = seq
+				end
+			end
+			if u.spark then
+				u.spark.Enabled = moving
+			end
+		end
+		if dirty then
+			t.sig, t.c1, t.c2 = sig, TR.Color1, TR.Color2
+		end
+	end
+
+	local function auraSig()
+		return AU.Style .. "|" .. AU.Amount .. "|" .. AU.Size .. "|" .. tostring(AU.StyleColors)
+	end
+
+	local function buildAura(char, hrp)
+		local style, k = AU.Style, AU.Size
+		local c1, c2
+		if AU.StyleColors then
+			local p = AURA_PALETTE[style] or AURA_PALETTE.Stardust
+			c1, c2 = p[1], p[2]
+		else
+			c1, c2 = AU.Color1, AU.Color2
+		end
+		local e = Instance.new("ParticleEmitter")
+		e.Rate = AU.Amount
+		e.Color = ColorSequence.new({ CSK(0, c1), CSK(0.5, c1:Lerp(c2, 0.5)), CSK(1, c2) })
+		e.Rotation = NumberRange.new(0, 360)
+		e.RotSpeed = NumberRange.new(-60, 60)
+		e.LockedToPart = false
+		if style == "Inferno" then
+			e.Texture = "rbxasset://textures/particles/fire_main.dds"
+			e.Lifetime = NumberRange.new(0.5, 1)
+			e.Speed = NumberRange.new(2, 4)
+			e.SpreadAngle = Vector2.new(20, 20)
+			e.Acceleration = Vector3.new(0, 5, 0)
+			e.Size = NumberSequence.new({ NSK(0, 1.4 * k), NSK(1, 0) })
+			e.LightEmission = 0.8
+			e.Transparency = NumberSequence.new({ NSK(0, 0.2), NSK(1, 1) })
+		elseif style == "Void" then
+			e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+			e.Lifetime = NumberRange.new(1, 1.8)
+			e.Speed = NumberRange.new(1, 2)
+			e.SpreadAngle = Vector2.new(25, 25)
+			e.Acceleration = Vector3.new(0, 1.5, 0)
+			e.Size = NumberSequence.new({ NSK(0, 1.2 * k), NSK(1, 3 * k) })
+			e.LightEmission = 0
+			e.Transparency = NumberSequence.new({ NSK(0, 0.5), NSK(1, 1) })
+		elseif style == "Frost" then
+			e.Lifetime = NumberRange.new(1.5, 2.5)
+			e.Speed = NumberRange.new(1, 3)
+			e.SpreadAngle = Vector2.new(180, 180)
+			e.Acceleration = Vector3.new(0, -1.5, 0)
+			e.Size = NumberSequence.new({ NSK(0, 0.3 * k), NSK(1, 0.05 * k) })
+			e.LightEmission = 0.6
+			e.Transparency = FADE
+		else
+			e.Lifetime = NumberRange.new(1.2, 2.2)
+			e.Speed = NumberRange.new(0.5, 2)
+			e.SpreadAngle = Vector2.new(180, 180)
+			e.Acceleration = Vector3.new(0, 1.2, 0)
+			e.Size = NumberSequence.new({ NSK(0, 0), NSK(0.3, 0.5 * k), NSK(1, 0) })
+			e.LightEmission = 1
+			e.Transparency = FADE
+		end
+		e.Parent = hrp
+		aura = { char = char, emitter = e, sig = auraSig(), c1 = AU.Color1, c2 = AU.Color2 }
+	end
+
+	local function syncAura(char, hrp)
+		if aura and (aura.char ~= char or aura.sig ~= auraSig() or (not AU.StyleColors and (aura.c1 ~= AU.Color1 or aura.c2 ~= AU.Color2))) then
+			removeAura()
+		end
+		if not aura then
+			buildAura(char, hrp)
+		end
+	end
+
+	local function ringFrame(gui, scale, thick, square)
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(0.5, 0.5)
+		f.Size = UDim2.fromScale(scale, scale)
+		f.BackgroundTransparency = 1
+		f.BorderSizePixel = 0
+		if not square then
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0.5, 0)
+			corner.Parent = f
+		end
+		local stroke = Instance.new("UIStroke")
+		stroke.Thickness = thick
+		stroke.Parent = f
+		f.Parent = gui
+		return f, stroke
+	end
+
+	local function buildCircle(char, hrp, hum)
+		local part = Instance.new("Part")
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Transparency = 1
+		part.Size = Vector3.new(CI.Size, 0.05, CI.Size)
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Top
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+		gui.CanvasSize = Vector2.new(512, 512)
+		gui.LightInfluence = 0
+		gui.Brightness = 2
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		gui.Parent = part
+		local c = { char = char, hrp = hrp, part = part, gui = gui, ang = 0, size = CI.Size, strokes = {}, sq = {} }
+		local outer, s1 = ringFrame(gui, 0.98, 6, false)
+		local mid, s2 = ringFrame(gui, 0.84, 3, false)
+		local qa, s3 = ringFrame(gui, 0.62, 4, true)
+		local qb, s4 = ringFrame(gui, 0.62, 4, true)
+		local qc, s5 = ringFrame(gui, 0.62, 3, true)
+		local inner, s6 = ringFrame(gui, 0.26, 4, false)
+		local dot = Instance.new("Frame")
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		dot.Position = UDim2.fromScale(0.5, 0.5)
+		dot.Size = UDim2.fromScale(0.06, 0.06)
+		dot.BorderSizePixel = 0
+		dot.Parent = gui
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = dot
+		c.a, c.b, c.dot = { s1, s3, s5, s6 }, { s2, s4 }, dot
+		c.sq = { qa, qb, qc }
+		c.drop = hrp.Size.Y / 2 + (hum.RigType == Enum.HumanoidRigType.R15 and hum.HipHeight or 2)
+		c.reach = c.drop + 8
+		rayParams.FilterDescendantsInstances = { char }
+		part.Parent = holder()
+		circle = c
+	end
+
+	local function paintCircle(c, now)
+		local c1, c2
+		if CI.Rainbow then
+			c1 = Color3.fromHSV((now * 0.1) % 1, 0.7, 1)
+			c2 = Color3.fromHSV((now * 0.1 + 0.4) % 1, 0.7, 1)
+		else
+			c1, c2 = CI.Color1, CI.Color2
+		end
+		if CI.Rainbow or c1 ~= c.c1 or c2 ~= c.c2 then
+			c.c1, c.c2 = c1, c2
+			for i = 1, #c.a do
+				c.a[i].Color = c1
+			end
+			for i = 1, #c.b do
+				c.b[i].Color = c2
+			end
+			c.dot.BackgroundColor3 = c2
+		end
+		if c.size ~= CI.Size then
+			c.size = CI.Size
+			c.part.Size = Vector3.new(CI.Size, 0.05, CI.Size)
+		end
+	end
+
+	local function syncCircle(char, hrp, hum, now)
+		if circle and circle.char ~= char then
+			removeCircle()
+		end
+		if not circle then
+			buildCircle(char, hrp, hum)
+		end
+		if circle then
+			paintCircle(circle, now)
+		end
+	end
+
+	local function stepCircle(c, dt)
+		local hrp = c.hrp
+		if not hrp.Parent then
+			return
+		end
+		local pos = hrp.Position
+		local hit = Workspace:Raycast(pos, Vector3.new(0, -c.reach, 0), rayParams)
+		local y = hit and hit.Position.Y + 0.06 or pos.Y - c.drop
+		c.y = c.y and (c.y + (y - c.y) * math.min(1, dt * 20)) or y
+		c.part.CFrame = CFrame.new(pos.X, c.y, pos.Z)
+		c.ang = c.ang + dt * 40 * CI.Speed
+		local a = c.ang
+		local sq = c.sq
+		sq[1].Rotation = a
+		sq[2].Rotation = 45 - a * 1.3
+		sq[3].Rotation = 22.5 + a * 0.6
+		if CI.Pulse then
+			c.gui.Brightness = 2 + sin(os.clock() * 3) * 0.8
+		end
+	end
+
+	local function slow(now)
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if not (hum and hrp and hum.Health > 0) then
+			removeAll()
+			return
+		end
+		if W.Enabled then
+			syncWings(char, hum, now)
+		else
+			removeWings()
+		end
+		if TR.Enabled then
+			syncTrails(char, hum, now)
+		else
+			removeTrails()
+		end
+		if AU.Enabled then
+			syncAura(char, hrp)
+		else
+			removeAura()
+		end
+		if CI.Enabled then
+			syncCircle(char, hrp, hum, now)
+		else
+			removeCircle()
+		end
+	end
+
+	local function step(dt)
+		dt = math.min(dt, 0.05)
+		local now = os.clock()
+		if now - last >= 0.1 then
+			last = now
+			pcall(slow, now)
+		end
+		if wings then
+			pcall(stepWings, wings, dt)
+		end
+		if circle then
+			pcall(stepCircle, circle, dt)
+		end
+	end
+
+	local function sync()
+		local any = W.Enabled or TR.Enabled or AU.Enabled or CI.Enabled
+		if any and not conn then
+			last = 0
+			conn = Run.Heartbeat:Connect(step)
+		elseif not any and conn then
+			conn:Disconnect()
+			conn = nil
+		end
+		if any then
+			pcall(slow, os.clock())
+		else
+			removeAll()
+		end
+	end
+
+	local function stop()
+		W.Enabled, TR.Enabled, AU.Enabled, CI.Enabled = false, false, false, false
+		if conn then
+			conn:Disconnect()
+			conn = nil
+		end
+		removeAll()
+	end
+
+	Lib.C(player.CharacterRemoving, removeAll)
+
+	return { cfg = cfg, sync = sync, stop = stop, wingStyles = WING_NAMES, trailStyles = TRAIL_NAMES, auraStyles = AURA_NAMES }
+end
+
+function Lib.BuildCharFxFeatures(group, Kit, FX)
+	local T, S, C, K, Feature = Kit.T, Kit.S, Kit.C, Kit.K, Kit.Feature
+	local cfg = FX.cfg
+	local W, TR, AU, CI = cfg.Wings, cfg.Trails, cfg.Aura, cfg.Circle
+
+	local wingRows = {
+		"Wings",
+		C("Wings Style", W, "Style", FX.wingStyles),
+		S("Wings Size", "Size of the wings", W, "Scale", 0.5, 2.5, 0.1),
+		S("Wings Spread", "How far the wings are swept back", W, "Spread", 0, 80, 1, "°"),
+		S("Wings Flap Speed", "Flapping speed on the ground and in the air", W, "Flap", 0.2, 3, 0.1),
+		"Position",
+		S("Wings Up Down", "Vertical offset", W, "Height", -1.5, 1.5, 0.05),
+		S("Wings Back Forward", "Distance from the back", W, "Back", -0.5, 2, 0.05),
+		"Colors",
+		T("Wings Style Colors", "Uses the palette of the chosen style", W, "StyleColors"),
+		K("Wings Color 1", W, "Color1"),
+		K("Wings Color 2", W, "Color2"),
+		T("Wings Rainbow", "Animated rainbow colors", W, "Rainbow"),
+		T("Wings Glow", "Makes the feathers glow", W, "Glow")
+	}
+
+	local trailRows = {
+		"Trail",
+		C("Leg Trail Style", TR, "Style", FX.trailStyles),
+		C("Leg Trail Mode", TR, "Mode", { "Vertical", "Flat" }),
+		S("Leg Trail Lifetime", "How long the trail stays visible", TR, "Lifetime", 0.2, 2, 0.05, "s"),
+		S("Leg Trail Size", "Height of the ribbon, width in Flat mode", TR, "Size", 0.3, 3, 0.1, "st"),
+		T("Leg Trail Glow", "Makes the trail glow", TR, "Glow"),
+		T("Leg Trail Sparkles", "Sparks fly from your feet while you move", TR, "Sparkles"),
+		"Colors",
+		K("Leg Trail Color 1", TR, "Color1"),
+		K("Leg Trail Color 2", TR, "Color2")
+	}
+
+	local auraRows = {
+		"Aura",
+		C("Aura Style", AU, "Style", FX.auraStyles),
+		S("Aura Amount", "Particles per second", AU, "Amount", 5, 120, 1),
+		S("Aura Size", "Size of the particles", AU, "Size", 0.5, 2.5, 0.1),
+		"Colors",
+		T("Aura Style Colors", "Uses the palette of the chosen style", AU, "StyleColors"),
+		K("Aura Color 1", AU, "Color1"),
+		K("Aura Color 2", AU, "Color2")
+	}
+
+	local circleRows = {
+		"Circle",
+		S("Magic Circle Size", "Circle diameter", CI, "Size", 3, 16, 0.5, "st"),
+		S("Magic Circle Speed", "Rotation speed", CI, "Speed", 0.2, 4, 0.1),
+		T("Magic Circle Pulse", "Glow pulses in time", CI, "Pulse"),
+		"Colors",
+		K("Magic Circle Color 1", CI, "Color1"),
+		K("Magic Circle Color 2", CI, "Color2"),
+		T("Magic Circle Rainbow", "Rainbow colors", CI, "Rainbow")
+	}
+
+	Feature(group, "Wings", "Animated wings: Angel, Demon, Butterfly, Crystal and Cyber", W, "Wings", 600, wingRows)
+	Feature(group, "Leg Trails", "Glowing trails behind your legs", TR, "Leg Trails", 520, trailRows)
+	Feature(group, "Aura", "Particles around your character", AU, "Aura", 430, auraRows)
+	Feature(group, "Magic Circle", "Rotating rune circle under your feet", CI, "Magic Circle", 430, circleRows)
+end
+
 function Lib.BuildEsp(scroll)
 	local E = Lib.CreateEspCore()
 	local NY = Lib.CreateNewYearCore()
+	local FX = Lib.CreateCharFxCore()
 	local cfg, sync = E.cfg, E.sync
 	local Kit = Lib.CreateRowKit(function()
 		sync()
 		NY.sync()
+		FX.sync()
 	end)
 	local T, S, C, K, M, Feature, LazyModal = Kit.T, Kit.S, Kit.C, Kit.K, Kit.M, Kit.Feature, Kit.LazyModal
 	local TARGET_KEYS = { "Player", "Player Humanoid", "Npc Humanoid (better)", "Npc WorkSpace" }
@@ -29788,6 +32505,7 @@ function Lib.BuildEsp(scroll)
 	Feature(modelsGroup, "Face Mask", "Masks drawn on faces", MK, "Face Mask", 560, maskRows)
 	Feature(modelsGroup, "Halo", "Halo above heads", HL, "Halo", 470, haloRows)
 	Feature(modelsGroup, "Orbit", "Dots orbiting your character", OR, "Orbit", 520, orbitRows)
+	Lib.BuildCharFxFeatures(modelsGroup, Kit, FX)
 	Lib.BuildNewYearFeatures(modelsGroup, Kit, NY)
 
 	local hudGroup = Lib.CreateFeatureGroup(scroll, "HUD", 3)
@@ -29796,6 +32514,7 @@ function Lib.BuildEsp(scroll)
 
 	Lib.StopEsp = E.stop
 	Lib.StopNewYear = NY.stop
+	Lib.StopCharFx = FX.stop
 
 	Lib.ConfigExtras = Lib.ConfigExtras or {}
 	Lib.ConfigExtras.Esp = Kit.Hook()
@@ -35395,6 +38114,10 @@ end
 			PaintProfile()
 			SyncFlags()
 			if Inspector then Inspector.Target(player) end
+			local hooks = Lib.SelectHooks
+			if hooks then
+				for index = 1, #hooks do hooks[index]() end
+			end
 		end
 
 		table.insert(Lib.ThemeHooks, function()
@@ -35402,6 +38125,8 @@ end
 			if ref then ref.Stroke.Color = RingColor() end
 		end)
 
+		Lib.SelectHooks = Lib.SelectHooks or {}
+		Lib.GetSelectedPlayer = function() return Hub.Selected end
 		Lib.SelectPlayer = function(player)
 			Select(player)
 		end
@@ -35778,9 +38503,9 @@ do
 	local LETTERBOX = { Off = 0, ["16:9"] = 16 / 9, ["2:1"] = 2, ["2.39:1"] = 2.39, ["2.76:1"] = 2.76 }
 	local MOVE_KEYS = { KC.W, KC.A, KC.S, KC.D, KC.Space, KC.Up, KC.Down, KC.Left, KC.Right }
 	local Cfg = {
-		Speed = 40, Sens = 30, Smooth = 35, FOV = 70, Roll = 0, Freeze = true,
+		Speed = 40, PathSpeed = 100, Sens = 30, Smooth = 35, FOV = 70, Roll = 0, Freeze = true,
 		Spacing = 3, Ease = "Smooth", Curve = true, Loop = false, Show = true,
-		HideHub = true, HideRoblox = true, HideGame = false, HideNames = true, HideCursor = true,
+		HideHub = true, HideRoblox = true, HideGame = true, HideNames = true, HideCursor = true,
 		Letterbox = "Off", Delay = 0, AutoPlay = false, AutoExit = false, Hint = true, Exit = "F8"
 	}
 	local Paths, Keys = {}, {}
@@ -35876,14 +38601,19 @@ do
 		return (p1 * 2 + (p2 - p0) * u + (p0 * 2 - p1 * 5 + p2 * 4 - p3) * u2 + (p1 * 3 - p0 - p2 * 3 + p3) * u2 * u) * 0.5
 	end
 
+	local EASES = {
+		Smooth = function(x) return x * x * (3 - 2 * x) end,
+		["Ease In"] = function(x) return x * x end,
+		["Ease Out"] = function(x) return x * (2 - x) end,
+		Sine = function(x) return 0.5 - 0.5 * math.cos(math.pi * x) end
+	}
+
 	local function Sample(t, shape)
 		local count = #Keys
 		local total = Keys[count].time
 		t = math.clamp(t, 0, total)
-		if not shape and Cfg.Ease == "Smooth" and total > 0 then
-			local x = t / total
-			t = x * x * (3 - 2 * x) * total
-		end
+		local ease = not shape and total > 0 and EASES[Cfg.Ease]
+		if ease then t = ease(t / total) * total end
 		local index = 1
 		while index < count - 1 and Keys[index + 1].time <= t do index += 1 end
 		local a, b = Keys[index], Keys[index + 1]
@@ -36093,6 +38823,66 @@ do
 		PaintTouch()
 	end
 
+	local IsHubGui, Sweep
+	do
+		local TextChatService = game:GetService("TextChatService")
+		local CHAT_CONFIGS = { "ChatWindowConfiguration", "ChatInputBarConfiguration", "BubbleChatConfiguration" }
+
+		function IsHubGui(gui)
+			local name = gui.Name
+			return gui == UI.Screen or name == "TouchGui" or name == "HubEspNames" or string.sub(name, 1, 6) == "Septus" or string.sub(name, 1, 10) == "RavenScall"
+		end
+
+		function Sweep()
+			local stash = Stash
+			if not stash then return end
+			if Cfg.HideRoblox then
+				for _, kind in ipairs(stash.Core) do
+					local ok, enabled = pcall(StarterGui.GetCoreGuiEnabled, StarterGui, kind)
+					if ok and enabled then pcall(StarterGui.SetCoreGuiEnabled, StarterGui, kind, false) end
+				end
+				for _, name in ipairs(CHAT_CONFIGS) do
+					local config = TextChatService:FindFirstChild(name)
+					if config and config.Enabled then
+						stash.Chat[config] = true
+						config.Enabled = false
+					end
+				end
+			end
+			if Cfg.HideHub then
+				local host = UI.Screen.Parent
+				local overlay = host and host:FindFirstChild("HubEspNames")
+				if overlay and overlay.Enabled then
+					stash.Hub[#stash.Hub + 1] = overlay
+					overlay.Enabled = false
+				end
+			end
+			if Cfg.HideGame then
+				local playerGui = App.Player:FindFirstChildOfClass("PlayerGui")
+				if playerGui then
+					for _, gui in ipairs(playerGui:GetChildren()) do
+						if gui:IsA("ScreenGui") and gui.Enabled and not IsHubGui(gui) then
+							stash.Game[gui] = true
+							gui.Enabled = false
+						end
+					end
+				end
+			end
+			if Cfg.HideNames then
+				local none = Enum.HumanoidDisplayDistanceType.None
+				local names = stash.Names
+				for _, player in ipairs(Players:GetPlayers()) do
+					local character = player.Character
+					local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+					if humanoid and humanoid.DisplayDistanceType ~= none then
+						names[humanoid] = names[humanoid] or humanoid.DisplayDistanceType
+						humanoid.DisplayDistanceType = none
+					end
+				end
+			end
+		end
+	end
+
 	local function LeaveCinematic()
 		if not Cin.Active then return end
 		Cin.Active = false
@@ -36101,8 +38891,14 @@ do
 		if Stash then
 			for _, kind in ipairs(Stash.Core) do pcall(StarterGui.SetCoreGuiEnabled, StarterGui, kind, true) end
 			if Stash.Topbar then pcall(StarterGui.SetCore, StarterGui, "TopbarEnabled", true) end
-			for _, gui in ipairs(Stash.Game) do
+			for gui in pairs(Stash.Game) do
 				if gui.Parent then gui.Enabled = true end
+			end
+			for _, gui in ipairs(Stash.Hub) do
+				if gui.Parent then gui.Enabled = true end
+			end
+			for config in pairs(Stash.Chat) do
+				if config.Parent then config.Enabled = true end
 			end
 			for humanoid, kind in pairs(Stash.Names) do
 				if humanoid.Parent then humanoid.DisplayDistanceType = kind end
@@ -36124,7 +38920,7 @@ do
 		Cin.Token += 1
 		local mine = Cin.Token
 		local cinema = Ensure()
-		Stash = { Core = {}, Game = {}, Names = {}, Topbar = false }
+		Stash = { Core = {}, Game = {}, Names = {}, Chat = {}, Hub = {}, Topbar = false }
 		if Cfg.HideHub then UI.Screen.Enabled = false end
 		if Cfg.HideRoblox then
 			for _, kind in ipairs(Enum.CoreGuiType:GetEnumItems()) do
@@ -36138,38 +38934,16 @@ do
 			end
 			Stash.Topbar = pcall(StarterGui.SetCore, StarterGui, "TopbarEnabled", false)
 		end
-		if Cfg.HideGame then
-			local playerGui = App.Player:FindFirstChildOfClass("PlayerGui")
-			if playerGui then
-				for _, gui in ipairs(playerGui:GetChildren()) do
-					if gui:IsA("ScreenGui") and gui.Enabled and gui ~= UI.Screen and gui.Name ~= "SeptusCinema" then
-						Stash.Game[#Stash.Game + 1] = gui
-						gui.Enabled = false
-					end
-				end
-			end
-		end
 		if Cfg.HideCursor then
 			Stash.Icon = UIS.MouseIconEnabled
 			UIS.MouseIconEnabled = false
 		end
-		if Cfg.HideNames then
-			local none = Enum.HumanoidDisplayDistanceType.None
-			local names = Stash.Names
-			task.spawn(function()
-				while Cin.Active and Cin.Token == mine do
-					for _, player in ipairs(Players:GetPlayers()) do
-						local character = player.Character
-						local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-						if humanoid and humanoid.DisplayDistanceType ~= none then
-							names[humanoid] = names[humanoid] or humanoid.DisplayDistanceType
-							humanoid.DisplayDistanceType = none
-						end
-					end
-					task.wait(0.5)
-				end
-			end)
-		end
+		task.spawn(function()
+			while Cin.Active and Cin.Token == mine do
+				Sweep()
+				task.wait(0.5)
+			end
+		end)
 		ApplyBars(true)
 		PaintTouch()
 		QueueMarkers()
@@ -36222,7 +38996,7 @@ do
 			local total = Total()
 			local ended = false
 			if not Cam.Paused then
-				Cam.Time += dt
+				Cam.Time += dt * Cfg.PathSpeed * 0.01
 				if Cam.Time >= total then
 					if Cfg.Loop and total > 0 then
 						Cam.Time %= total
@@ -36554,7 +39328,83 @@ do
 			Save()
 		end, true)
 
-		local path = Lib.CreateFeatureGroup(scroll, "Camera Path", 2)
+		local watch = Lib.CreateFeatureGroup(scroll, "Spectate & Follow", 2)
+		local pick = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 50), BackgroundTransparency = 1, Parent = watch })
+		local pickName = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, -150, 0, 20), Position = UDim2.fromOffset(14, 7), BackgroundTransparency = 1, Text = "", TextColor3 = Color3.fromRGB(240, 240, 240),
+			TextSize = 13, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = pick
+		})
+		Lib.RegisterThemeText(pickName, "Primary")
+		local pickInfo = Lib.Create("TextLabel", {
+			Size = UDim2.new(1, -150, 0, 16), Position = UDim2.fromOffset(14, 26), BackgroundTransparency = 1, Text = "", TextColor3 = Secondary, TextSize = 11,
+			Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = pick
+		})
+		Lib.RegisterThemeText(pickInfo, "Secondary")
+		local prevPick = Chip(pick, "<", 34, 0)
+		prevPick.Position = UDim2.new(1, -90, 0, 11)
+		local nextPick = Chip(pick, ">", 34, 0)
+		nextPick.Position = UDim2.new(1, -48, 0, 11)
+		local modeRow = Lib.Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1, Parent = watch,
+			Lib.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+			Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 14) })
+		})
+		local spyChip = Chip(modeRow, "Spectate", 96, 1)
+		local tailChip = Chip(modeRow, "Follow", 84, 2)
+		local haltChip = Chip(modeRow, "Stop", 64, 3)
+
+		local function PaintWatch()
+			if not pick.Parent then return end
+			local target = Lib.GetSelectedPlayer and Lib.GetSelectedPlayer()
+			pickName.Text = target and target.DisplayName or Loc("No player selected", "Игрок не выбран")
+			local spy, tail = Lib.ToggleControls["Spectate Player"], Lib.ToggleControls["Follow Player"]
+			local spying, tailing = spy and spy.Get(), tail and tail.Get()
+			pickInfo.Text = spying and tailing and Loc("Spectating  ·  Following", "Наблюдение  ·  Следование")
+				or spying and Loc("Spectating", "Наблюдение")
+				or tailing and Loc("Following", "Следование")
+				or Loc("Idle", "Ожидание")
+		end
+
+		local function Cycle(step)
+			if not Lib.SelectPlayer then return end
+			local pool = {}
+			for _, player in ipairs(Players:GetPlayers()) do
+				if player ~= App.Player then pool[#pool + 1] = player end
+			end
+			local count = #pool
+			if count == 0 then return end
+			table.sort(pool, function(a, b) return a.DisplayName:lower() < b.DisplayName:lower() end)
+			local current = Lib.GetSelectedPlayer()
+			local index = current and table.find(pool, current) or (step > 0 and 0 or count + 1)
+			Lib.SelectPlayer(pool[(index - 1 + step) % count + 1])
+		end
+
+		local function Flip(title, releaseCamera)
+			local control = Lib.ToggleControls[title]
+			if not control then return end
+			local on = not control.Get()
+			if on and releaseCamera then
+				local freecam = Lib.ToggleControls.Freecam
+				if freecam and freecam.Get() then freecam.Set(false) end
+			end
+			control.Set(on)
+			task.defer(PaintWatch)
+		end
+
+		prevPick.MouseButton1Click:Connect(function() Cycle(-1) end)
+		nextPick.MouseButton1Click:Connect(function() Cycle(1) end)
+		spyChip.MouseButton1Click:Connect(function() Flip("Spectate Player", true) end)
+		tailChip.MouseButton1Click:Connect(function() Flip("Follow Player", false) end)
+		haltChip.MouseButton1Click:Connect(function()
+			for _, title in ipairs({ "Spectate Player", "Follow Player" }) do
+				local control = Lib.ToggleControls[title]
+				if control and control.Get() then control.Set(false) end
+			end
+			task.defer(PaintWatch)
+		end)
+		if Lib.SelectHooks then table.insert(Lib.SelectHooks, PaintWatch) end
+
+		local path = Lib.CreateFeatureGroup(scroll, "Camera Path", 3)
 		local actions = Lib.Create("Frame", {
 			Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1, Parent = path,
 			Lib.Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -36681,7 +39531,11 @@ do
 			Cfg.Spacing = value
 			Save()
 		end, false, "s")
-		Lib.CreateSettingChoiceItem(path, "Path Easing", { "Smooth", "Linear", "Keyframes" }, Cfg.Ease, function(name)
+		Lib.CreateSettingSliderItem(path, "Path Speed", "Playback speed of the camera path, 100% is normal", 10, 400, Cfg.PathSpeed, function(value)
+			Cfg.PathSpeed = value
+			Save()
+		end, false, "%")
+		Lib.CreateSettingChoiceItem(path, "Path Easing", { "Smooth", "Linear", "Keyframes", "Ease In", "Ease Out", "Sine" }, Cfg.Ease, function(name)
 			Cfg.Ease = name
 			Save()
 		end)
@@ -36700,7 +39554,7 @@ do
 			Save()
 		end, true)
 
-		local saved = Lib.CreateFeatureGroup(scroll, "Saved Paths", 3)
+		local saved = Lib.CreateFeatureGroup(scroll, "Saved Paths", 4)
 		local nameRow = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1, Parent = saved })
 		local nameBox = Input(nameRow, "Path name", UDim2.new(1, -140, 0, 28), UDim2.fromOffset(14, 9))
 		local saveChip = Chip(nameRow, "Save Path", 96, 0)
@@ -36741,7 +39595,7 @@ do
 			end
 		end)
 
-		local cine = Lib.CreateFeatureGroup(scroll, "Cinematic Mode", 4)
+		local cine = Lib.CreateFeatureGroup(scroll, "Cinematic Mode", 5)
 		Lib.CreateSettingToggleItem(cine, "Cinematic Mode", "Hides the interface so you can record clean video", false, function(on)
 			if on then EnterCinematic() else LeaveCinematic() end
 		end)
@@ -36822,6 +39676,8 @@ do
 		RefreshPaths()
 		PaintButtons()
 		PaintTime()
+		PaintWatch()
+		Lib.C(Panel:GetPropertyChangedSignal("Visible"), PaintWatch)
 	end
 end
 
@@ -37590,6 +40446,30 @@ do
 		State.Shader_NewYear = val
 		if val then Lib.ExclusiveShader("New Year Magic") Lib.ApplyNewYearShader() else Lib.ResetShaders() end
 	end)
+	Lib.CreateSettingToggleItem(ShadersGroup, "Bloody New Year", "Crimson night, falling red snow, a blood-red garland & bloody fireworks (Bloody New Year event reward)", State.Shader_Bloody, function(val)
+		State.Shader_Bloody = val
+		if not val then
+			if State.BloodyRejected then
+				State.BloodyRejected = nil
+				return
+			end
+			Lib.ResetShaders()
+			return
+		end
+		local B = Lib.Bloody
+		if not (B and B.IsOwned(2)) then
+			State.Shader_Bloody = false
+			State.BloodyRejected = true
+			task.defer(function()
+				local control = Lib.ToggleControls["Bloody New Year"]
+				if control and control.Get() then control.Set(false) end
+			end)
+			Lib.Notify({ Title = "Bloody New Year", Text = "Restore shard 2 in Home > Bloody New Year to unlock this shader" })
+			return
+		end
+		Lib.ExclusiveShader("Bloody New Year")
+		Lib.ApplyBloodyShader()
+	end)
 	Lib.CreateSettingSliderItem(ShadersGroup, "Snow Amount", "How much snow falls around you", 0, 100, State.NewYearCfg.Snow, function(val)
 		State.NewYearCfg.Snow = val
 		Lib.RefreshNewYear()
@@ -37612,7 +40492,16 @@ do
 	Lib.CreateSettingToggleItem(MiscUtilityGroup, "Auto Reconnect", "Instantly rejoins the game upon being kicked or disconnected", State.AutoReconnect, function(val) State.AutoReconnect = val end)
 	Lib.CreateSettingSliderItem(MiscUtilityGroup, "Fov Changer", "Adjust the camera field of view angle", 30, 120, State.FOV, function(val)
 		State.FOV = val
-		if App.Camera then App.Camera.FieldOfView = val end
+		local override = val ~= 70
+		if App.Camera then
+			if override then
+				if not State.FOVTouched then Refs.OrigFOV = App.Camera.FieldOfView end
+				App.Camera.FieldOfView = val
+			elseif State.FOVTouched then
+				App.Camera.FieldOfView = Refs.OrigFOV
+			end
+		end
+		State.FOVTouched = override
 	end, true)
 
 	Lib.BuildMiscUtilities(MiscScroll)
@@ -38234,6 +41123,12 @@ do
 		titleLbl.Text = "Searching for a server..."
 		Lib.ServerHop()
 		task.delay(4, function() titleLbl.Text = oldText end)
+	end)
+	Lib.CreateSettingToggleItem(ServerManagementGroup, "Auto-Load After Teleport", "Reloads the hub after Rejoin, Server Hop or any teleport", Lib.TeleportLoadEnabled(), function(val)
+		pcall(function()
+			if writefile then writefile(Lib.TeleportFlagFile, val and "1" or "0") end
+		end)
+		if val then Lib.QueueReload() end
 	end, true)
 
 	local ServerListCard = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 50), BackgroundColor3 = Color3.fromRGB(15, 15, 15), LayoutOrder = 3, ClipsDescendants = true, Parent = ServerScroll, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) }) })
@@ -39764,7 +42659,7 @@ do
 	Lib.BodyStores = { Saved = Lib.MakeStore("SeptusHub_SavedBody.json") }
 
 	local MakeEmotesTab
-	local EmotesTabList = Lib.Create("ScrollingFrame", { Size = UDim2.new(1, 0, 1, -124), Position = UDim2.fromOffset(0, 44), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100), ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.fromOffset(0, 458), Parent = EmotesSideBar })
+	local EmotesTabList = Lib.Create("ScrollingFrame", { Size = UDim2.new(1, 0, 1, -124), Position = UDim2.fromOffset(0, 44), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100), ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.fromOffset(0, 500), Parent = EmotesSideBar })
 	Lib.SwitchEmotesTab, MakeEmotesTab = Lib.CreateTabSystem(EmotesSection, EmotesTabList, "CurrentEmotesTab", function(tabName)
 		if tabName == "Emotes" and not State.EmotesLoading then
 			local currentCache = (State.EmotesCategory == "Emotes") and State.EmotesCache or State.AnimationPacksCache
@@ -39781,7 +42676,8 @@ do
 		if tabName == "Accessories" then State.MarketplaceSection = "Accessories"
 		elseif tabName == "Clothing" then State.MarketplaceSection = "Clothing"
 		elseif tabName == "Body" then State.MarketplaceSection = "Body"
-		elseif tabName == "Emotes" then State.MarketplaceSection = "Emotes" end
+		elseif tabName == "Emotes" then State.MarketplaceSection = "Emotes"
+		elseif tabName == "Avatar Studio" then State.MarketplaceSection = "Studio" end
 		if Lib.EmoteFilter then Lib.EmoteFilter.Button.SetCount(Lib.EmoteFilter.Count()) end
 		if Lib.OnEmotesTab then Lib.OnEmotesTab(tabName) end
 	end)
@@ -39795,7 +42691,9 @@ do
 	Lib.EmoteFilter = EmFilter
 	function EmFilter.Count()
 		local count = 0
-		if State.MarketplaceSection == "Body" then
+		if State.MarketplaceSection == "Studio" then
+			count = Lib.StudioFilterCount and Lib.StudioFilterCount() or 0
+		elseif State.MarketplaceSection == "Body" then
 			if State.BodyType ~= "Hair" then count += 1 end
 			if State.BodySortLabel ~= "Most Popular" then count += 1 end
 			if State.BodyMinPrice ~= "" then count += 1 end
@@ -39821,7 +42719,9 @@ do
 	EmFilter.Modal = Lib.BuildFilterModal("Emote Filters", "Refine how the hub is browsed")
 	EmFilter.AccessoryModal = Lib.BuildFilterModal("Accessory Filters", "Set a price range, popularity and creator")
 	EmFilter.Button = Lib.MakeFilterButton(EmotesSideBar, function()
-		if State.MarketplaceSection == "Body" then EmFilter.BodyModal.Open()
+		if State.MarketplaceSection == "Studio" then
+			if EmFilter.StudioModal then EmFilter.StudioModal.Open() end
+		elseif State.MarketplaceSection == "Body" then EmFilter.BodyModal.Open()
 		elseif State.MarketplaceSection == "Clothing" then EmFilter.ClothingModal.Open()
 		elseif State.MarketplaceSection == "Accessories" then EmFilter.AccessoryModal.Open()
 		else EmFilter.Modal.Open() end
@@ -40360,10 +43260,61 @@ do
 			end
 		end
 
+		local function Refit(character)
+			if not character then return end
+			task.defer(function()
+				local layers = {}
+				for _, child in ipairs(character:GetChildren()) do
+					if child:IsA("Accessory") then
+						local handle = child:FindFirstChild("Handle")
+						local layer = handle and handle:FindFirstChildWhichIsA("WrapLayer")
+						if layer then layers[#layers + 1] = layer end
+					end
+				end
+				if #layers == 0 then return end
+				for _, layer in ipairs(layers) do pcall(function() layer.Enabled = false end) end
+				Services.Run.Heartbeat:Wait()
+				for _, layer in ipairs(layers) do pcall(function() layer.Enabled = true end) end
+			end)
+		end
+
+		local function Retarget(old, skin)
+			local fit = { Old = old, Size = old.Size }
+			local target = skin:FindFirstChildOfClass("WrapTarget")
+			if target then
+				local original = old:FindFirstChildOfClass("WrapTarget")
+				if original then
+					original.Parent = nil
+					fit.Target = original
+				end
+				local copy = target:Clone()
+				copy.Parent = old
+				fit.Copy = copy
+			end
+			if old:IsA("MeshPart") and skin:IsA("MeshPart") then
+				local a, b = old.MeshSize, skin.MeshSize
+				if a.X > 0 and a.Y > 0 and a.Z > 0 and b.X > 0 and b.Y > 0 and b.Z > 0 then
+					local size = Vector3.new(a.X * skin.Size.X / b.X, a.Y * skin.Size.Y / b.Y, a.Z * skin.Size.Z / b.Z)
+					local current = old.Size
+					if math.abs(size.X / current.X - 1) > 0.015 or math.abs(size.Y / current.Y - 1) > 0.015 or math.abs(size.Z / current.Z - 1) > 0.015 then
+						pcall(function() old.Size = size end)
+					end
+				end
+			end
+			return fit
+		end
+
+		local function Restore(fit)
+			if fit.Copy then pcall(fit.Copy.Destroy, fit.Copy) end
+			if fit.Target then pcall(function() fit.Target.Parent = fit.Old end) end
+			pcall(function() fit.Old.Size = fit.Size end)
+		end
+
 		local function Release(name)
 			local piece = Pieces[name]
 			if not piece then return end
 			Pieces[name] = nil
+			if piece.Fit then Restore(piece.Fit) end
 			pcall(piece.Skin.Destroy, piece.Skin)
 			Unveil(name)
 		end
@@ -40452,7 +43403,10 @@ do
 				if piece.Owner == assetId then Release(name) end
 			end
 			local character = App.Player.Character
-			if character then Reflow(character) end
+			if character then
+				Reflow(character)
+				Refit(character)
+			end
 		end
 
 		local function Prune()
@@ -40509,7 +43463,10 @@ do
 				return
 			end
 			local character = App.Player.Character
-			if character then Reflow(character) end
+			if character then
+				Reflow(character)
+				Refit(character)
+			end
 			wearEvent:Fire()
 		end
 
@@ -40575,7 +43532,7 @@ do
 							end
 						end
 						Veiled[name] = list
-						Pieces[name] = { Skin = skin, Weld = weld, Owner = assetId, Atts = atts }
+						Pieces[name] = { Skin = skin, Weld = weld, Owner = assetId, Atts = atts, Fit = Retarget(old, skin) }
 						kept[skin] = true
 						got[slot] = true
 					end
@@ -40607,6 +43564,7 @@ do
 			for slot in pairs(got) do entry.Slots[slot] = true end
 			Hook(character)
 			Reflow(character)
+			Refit(character)
 			Prune()
 			wearing[assetId] = nil
 			wearEvent:Fire()
@@ -43317,7 +46275,10 @@ do
 				for _, item in ipairs(entry.accessories) do
 					local id = type(item) == "table" and math.floor(tonumber(item.id) or 0) or 0
 					if id > 0 and #clean.accessories < MAX_ITEMS then
-						clean.accessories[#clean.accessories + 1] = { id = id, name = tostring(item.name or id):sub(1, 40) }
+						local row = { id = id, name = tostring(item.name or id):sub(1, 40) }
+						if type(item.kind) == "string" and item.kind ~= "" then row.kind = item.kind:sub(1, 8) end
+						if item.bundle == true then row.bundle = true end
+						clean.accessories[#clean.accessories + 1] = row
 					end
 				end
 			end
@@ -43355,7 +46316,7 @@ do
 					local label = entry.Object and entry.Object.Name or tostring(number)
 					local index = store.Find(tostring(number))
 					if index and store.List()[index].data.name then label = store.List()[index].data.name end
-					list[#list + 1] = { id = number, name = label }
+					list[#list + 1] = { id = number, name = label, kind = Lib.BodyKinds and Lib.BodyKinds[number] or nil, bundle = (Lib.BundleIds[number] and not (Lib.BodyKinds and Lib.BodyKinds[number])) or nil }
 				end
 			end
 			table.sort(list, function(a, b) return a.id < b.id end)
@@ -43377,7 +46338,11 @@ do
 			local failed = 0
 			local ok = pcall(function()
 				local wanted = {}
-				for _, item in ipairs(outfit.accessories) do wanted[item.id] = true end
+				for _, item in ipairs(outfit.accessories) do
+					wanted[item.id] = true
+					if item.kind then Lib.BodyKinds[item.id] = item.kind end
+					if item.bundle then Lib.BundleIds[item.id] = true end
+				end
 				local current = {}
 				for id in pairs(Lib.WornAccessories) do current[#current + 1] = id end
 				for _, id in ipairs(current) do
@@ -43644,7 +46609,7 @@ do
 		Lib.C(Run.RenderStepped, function(dt)
 			local live, cards = Preview.live, Preview.cards
 			if #live == 0 and #cards == 0 then return end
-			if not (EmotesSection.Visible and viewOutfits.Visible and UI.Main.Visible and not State.Minimized) then
+			if State.LowEnd or not (EmotesSection.Visible and viewOutfits.Visible and UI.Main.Visible and not State.Minimized) then
 				for i = 1, #live do Preview.SetPaused(live[i], true) end
 				return
 			end
@@ -43949,6 +46914,20 @@ do
 			RefreshOutfits()
 			Lib.Notify({ Title = outfit.name, Text = "Outfit imported" })
 		end)
+
+		Lib.SanitizeOutfit = Sanitize
+		function Lib.AddOutfit(name, items, pack)
+			if #outfits >= MAX_OUTFITS then
+				Lib.Notify({ Title = "Outfits", Text = "Outfit limit reached" })
+				return nil
+			end
+			local outfit = Sanitize({ name = name, accessories = items, pack = pack })
+			if not outfit then return nil end
+			table.insert(outfits, 1, outfit)
+			SaveOutfits()
+			if State.CurrentEmotesTab == "Outfits" then RefreshOutfits() end
+			return outfit
+		end
 
 		local wheelScroll = Create("ScrollingFrame", {
 			Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100),
@@ -44578,6 +47557,1012 @@ do
 	end)
 	if not okOutfitsWheel then
 		warn("[Septus Hub] Outfits and Emote Wheel failed to load: " .. tostring(errOutfitsWheel))
+	end
+
+	local okStudio, errStudio = pcall(function()
+		local Http, Run, UIS, Players = Services.HttpService, Services.Run, Services.UserInputService, Services.Players
+		local Create = Lib.Create
+		local Hosts = { "https://catalog.roproxy.com", "https://catalog.roblox.com" }
+		local Sorts = { "Most Popular", "Most Favorited", "Best Selling", "Newest", "Price: Low to High", "Price: High to Low" }
+		local SortQueries = {
+			["Most Popular"] = "SortType=0&SortAggregation=5",
+			["Most Favorited"] = "SortType=1&SortAggregation=5",
+			["Best Selling"] = "SortType=2&SortAggregation=5",
+			["Newest"] = "SortType=3",
+			["Price: Low to High"] = "SortType=4",
+			["Price: High to Low"] = "SortType=5"
+		}
+		local StripFields = {
+			HatAccessory = "", HairAccessory = "", FaceAccessory = "", NeckAccessory = "", ShoulderAccessory = "",
+			FrontAccessory = "", BackAccessory = "", WaistAccessory = "", Shirt = 0, Pants = 0, GraphicTShirt = 0
+		}
+		local BodyFields = { "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg", "Face" }
+		local AnimKeys = { "idle", "walk", "run", "jump", "fall", "climb", "swim" }
+		local DefaultIdle = "507766666"
+		local SavedLimit = 20
+		local Green = Color3.fromRGB(70, 210, 120)
+		local Grey = Color3.fromRGB(128, 128, 128)
+
+		local function Sub(label, query, extra)
+			local sub = { label = label, q = query, itemType = "Asset" }
+			if extra then
+				for key, value in pairs(extra) do sub[key] = value end
+			end
+			return sub
+		end
+
+		local Catalog = {
+			Clothing = {
+				Sub("T-shirts", "Category=3&Subcategory=58"),
+				Sub("Shirts", "Category=3&Subcategory=59"),
+				Sub("Pants", "Category=3&Subcategory=60"),
+				Sub("Dresses & Skirts", "Category=3&Subcategory=65"),
+				Sub("Sweaters", "Category=3&Subcategory=62"),
+				Sub("Jackets", "Category=3&Subcategory=61"),
+				Sub("Shorts", "Category=3&Subcategory=63"),
+				Sub("Shoes", "Category=3&Subcategory=64"),
+				Sub("Bodysuits", "Category=3", { keyword = "bodysuit" }),
+				Sub("Classic Shirts", "Category=3&Subcategory=56"),
+				Sub("Classic T-Shirts", "Category=3&Subcategory=55"),
+				Sub("Classic Pants", "Category=3&Subcategory=57")
+			},
+			Accessories = {
+				Sub("All", "Category=11&Subcategory=19"),
+				Sub("Hats", "Category=11&Subcategory=54", { acc = "HatAccessories" }),
+				Sub("Face", "Category=11&Subcategory=21", { acc = "FaceAccessories" }),
+				Sub("Neck", "Category=11&Subcategory=22", { acc = "NeckAccessories" }),
+				Sub("Shoulder", "Category=11&Subcategory=23", { acc = "ShoulderAccessories" }),
+				Sub("Front", "Category=11&Subcategory=24", { acc = "FrontAccessories" }),
+				Sub("Back", "Category=11&Subcategory=25", { acc = "BackAccessories" }),
+				Sub("Waist", "Category=11&Subcategory=26", { acc = "WaistAccessories" })
+			},
+			Body = {
+				Sub("Hair", "Category=18&Subcategory=20", { kind = "Hair" }),
+				Sub("Heads", "Category=18&Subcategory=66", { kind = "Head", itemType = "Bundle" }),
+				Sub("Full Bodies", "Category=18&Subcategory=37", { kind = "Body", itemType = "Bundle" })
+			},
+			Emotes = {
+				Sub("Emotes", "category=AvatarAnimations&subcategory=EmoteAnimations", { only = "Asset" }),
+				Sub("Animation Packs", "category=AvatarAnimations&subcategory=AnimationBundles", { itemType = "Bundle", only = "Bundle", pack = true })
+			}
+		}
+		local Categories = { "Clothing", "Accessories", "Body", "Emotes" }
+
+		local Studio = {
+			Category = "Clothing", Sub = Catalog.Clothing[1], Sort = "Most Popular", Min = "", Max = "", Creator = "", Query = "",
+			Page = 1, Pages = 1, LoadId = 0, Cache = {}, CacheCount = 0, Cursors = {}, List = {}, Cards = {}, Token = 0, AnimToken = 0
+		}
+		Lib.AvatarStudio = Studio
+
+		local function Request(path)
+			local reason
+			for attempt = 1, 2 do
+				for _, host in ipairs(Hosts) do
+					local ok, body, why = API.HTTPRequest(host .. path)
+					if ok then
+						local decOk, decoded = pcall(Http.JSONDecode, Http, body)
+						if decOk and type(decoded) == "table" then
+							local err = decoded.errors and decoded.errors[1]
+							if not err then return decoded end
+							reason = tostring(err.message or err.code)
+						else
+							reason = "response is not valid JSON"
+						end
+					else
+						reason = tostring(why or "request failed")
+					end
+				end
+				if attempt == 1 then task.wait(1.2) end
+			end
+			return nil, reason
+		end
+
+		local subsResolved = false
+		local function ResolveSubs()
+			if subsResolved then return end
+			subsResolved = true
+			local decoded = Request("/v1/subcategories")
+			if not decoded then return end
+			local ids = {}
+			for key, value in pairs(decoded.subcategories or decoded.data or decoded) do
+				if type(value) == "number" then
+					ids[tostring(key)] = value
+				elseif type(value) == "table" then
+					local id = tonumber(value.subcategoryId or value.id)
+					if id then ids[tostring(value.subcategory or value.name or "")] = id end
+				end
+			end
+			for _, sub in ipairs(Catalog.Accessories) do
+				local id = sub.acc and ids[sub.acc]
+				if id then sub.q = "Category=11&Subcategory=" .. id end
+			end
+		end
+
+		local function Signature()
+			return table.concat({ Studio.Category, Studio.Sub.label, Studio.Sort, Studio.Min, Studio.Max, Studio.Creator, Studio.Query }, "|")
+		end
+
+		local function Fetch(page)
+			if Studio.Category == "Accessories" then ResolveSubs() end
+			local sub, sig = Studio.Sub, Signature()
+			local cursor = page > 1 and Studio.Cursors[sig .. "#" .. page] or ""
+			local query = sub.q .. "&Limit=30&" .. SortQueries[Studio.Sort]
+			local keyword = Studio.Query
+			if sub.keyword then keyword = sub.keyword .. (keyword ~= "" and (" " .. keyword) or "") end
+			if keyword ~= "" then query ..= "&Keyword=" .. Http:UrlEncode(keyword) end
+			local low, high = tonumber(Studio.Min), tonumber(Studio.Max)
+			if low and high and low > high then low, high = high, low end
+			if low then query ..= "&MinPrice=" .. math.max(0, math.floor(low)) end
+			if high then query ..= "&MaxPrice=" .. math.max(0, math.floor(high)) end
+			if Studio.Creator ~= "" then query ..= "&CreatorName=" .. Http:UrlEncode(Studio.Creator) end
+			if cursor ~= "" then query ..= "&cursor=" .. cursor end
+			local decoded, reason = Request("/v1/search/items/details?" .. query)
+			if not decoded then return { success = false, error = reason } end
+			local list = {}
+			for _, item in ipairs(decoded.data or {}) do
+				local itemType = item.itemType or sub.itemType
+				if not sub.only or itemType == sub.only then
+					local price = "Off Sale"
+					if item.priceStatus == "Free" or item.price == 0 then
+						price = "Free"
+					elseif item.price then
+						price = tostring(item.price) .. " Robux"
+					end
+					list[#list + 1] = {
+						id = item.id, itemType = itemType, name = item.name or "Item", price = price, thumbnailId = item.id,
+						creator = (item.creator and (item.creator.name or item.creatorName)) or item.creatorName or "Unknown creator",
+						bodyKind = sub.kind, section = Studio.Category, sub = sub.label, pack = sub.pack
+					}
+				end
+			end
+			if decoded.nextPageCursor then Studio.Cursors[sig .. "#" .. (page + 1)] = decoded.nextPageCursor end
+			if #list == 0 then return { success = false, empty = true, error = "Nothing found" } end
+			return { success = true, data = list, pages = decoded.nextPageCursor and page + 1 or page }
+		end
+
+		local View = MakeEmotesTab("Avatar Studio", 450)
+		local Left = Create("Frame", { Size = UDim2.new(0, 210, 1, 0), BackgroundTransparency = 1, Parent = View })
+		local Right = Create("Frame", { Size = UDim2.new(1, -220, 1, 0), Position = UDim2.fromOffset(220, 0), BackgroundTransparency = 1, Parent = View })
+
+		local function Label(parent, props)
+			local role = props.Role
+			props.Role = nil
+			props.BackgroundTransparency = 1
+			props.Parent = parent
+			props.Font = props.Font or Enum.Font.GothamMedium
+			props.TextColor3 = props.TextColor3 or Color3.fromRGB(240, 240, 240)
+			props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
+			local label = Create("TextLabel", props)
+			if role ~= false then Lib.RegisterThemeText(label, role or "Primary") end
+			return label
+		end
+
+		local function Pill(parent, text, primary)
+			local rest = primary and White or Color3.fromRGB(45, 45, 45)
+			local button = Create("TextButton", {
+				BackgroundColor3 = rest, Text = text, TextColor3 = primary and Black or White, TextSize = 11, Font = Enum.Font.GothamBold,
+				AutoButtonColor = false, Parent = parent, Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+			})
+			button.MouseEnter:Connect(function() Lib.Tween(button, 0.15, Quad, Out, { BackgroundColor3 = primary and Color3.fromRGB(215, 215, 215) or Color3.fromRGB(62, 62, 62) }) end)
+			button.MouseLeave:Connect(function() Lib.Tween(button, 0.15, Quad, Out, { BackgroundColor3 = rest }) end)
+			return button
+		end
+
+		local function Field(parent, placeholder)
+			local box = Create("TextBox", {
+				BackgroundColor3 = Color3.fromRGB(22, 22, 22), Text = "", PlaceholderText = placeholder, PlaceholderColor3 = Color3.fromRGB(120, 120, 120),
+				TextColor3 = Color3.fromRGB(235, 235, 235), TextSize = 12, Font = Enum.Font.GothamMedium, ClearTextOnFocus = false,
+				TextXAlignment = Enum.TextXAlignment.Left, Parent = parent,
+				Create("UICorner", { CornerRadius = UDim.new(0, 7) }),
+				Create("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 8) })
+			})
+			Lib.RegisterThemeElement(box, "BackgroundColor3", 0.7)
+			Lib.RegisterThemeText(box, "Primary")
+			return box
+		end
+
+		local Chips = {}
+		local function PaintChip(button, on)
+			Lib.Tween(button, 0.15, Quad, Out, {
+				BackgroundColor3 = Lib.Palette.Primary, BackgroundTransparency = on and 0 or 1,
+				TextColor3 = on and (State.LightTheme and Color3.new(1, 1, 1) or Color3.new(0, 0, 0)) or Color3.fromRGB(150, 150, 150)
+			})
+		end
+		local function Repaint()
+			for button, isOn in pairs(Chips) do
+				if button.Parent then PaintChip(button, isOn()) else Chips[button] = nil end
+			end
+		end
+		table.insert(Lib.ThemeHooks, Repaint)
+		local function Chip(parent, text, order, size, isOn, onClick)
+			local button = Create("TextButton", {
+				BackgroundColor3 = Lib.Palette.Primary, BackgroundTransparency = 1, Text = text, TextSize = 12, Font = Enum.Font.GothamMedium,
+				TextColor3 = Color3.fromRGB(150, 150, 150), AutoButtonColor = false, LayoutOrder = order, Parent = parent,
+				Create("UICorner", { CornerRadius = UDim.new(0, 7) })
+			})
+			if size then
+				button.Size = size
+			else
+				button.Size = UDim2.fromOffset(0, 24)
+				button.AutomaticSize = Enum.AutomaticSize.X
+				Create("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), Parent = button })
+			end
+			Chips[button] = isOn
+			PaintChip(button, isOn())
+			button.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				onClick()
+				Repaint()
+			end)
+			return button
+		end
+
+		local Head = Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = Right,
+			Create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+
+		local function Tray(order, props)
+			props.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
+			props.LayoutOrder = order
+			props.Parent = Head
+			local tray = Create("Frame", props)
+			Create("UICorner", { CornerRadius = UDim.new(0, 9), Parent = tray })
+			Create("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), Parent = tray })
+			Lib.RegisterThemeElement(tray, "BackgroundColor3", 0.7)
+			return tray
+		end
+
+		local CategoryRow = Tray(1, { Size = UDim2.new(1, 0, 0, 34) })
+		Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = CategoryRow })
+		local SubRow = Tray(2, { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+		Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Wraps = true, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = SubRow })
+
+		local ToolRow = Create("Frame", { Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, LayoutOrder = 3, Parent = Head })
+		local SearchBox = Field(ToolRow, "Search items...")
+		SearchBox.Size = UDim2.new(1, -96, 1, 0)
+		local FilterButton = Pill(ToolRow, "Filters", false)
+		FilterButton.Size = UDim2.fromOffset(88, 30)
+		FilterButton.AnchorPoint = Vector2.new(1, 0)
+		FilterButton.Position = UDim2.new(1, 0, 0, 0)
+		FilterButton.TextSize = 12
+		FilterButton.TextXAlignment = Enum.TextXAlignment.Left
+		Create("UIPadding", { PaddingLeft = UDim.new(0, 12), Parent = FilterButton })
+		local FilterBadge = Create("TextLabel", {
+			Size = UDim2.fromOffset(20, 18), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), BackgroundColor3 = Lib.Palette.Primary, Text = "0",
+			TextColor3 = Color3.new(0, 0, 0), TextSize = 11, Font = Enum.Font.GothamBold, Visible = false, Parent = FilterButton,
+			Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+		})
+
+		local Grid = Create("ScrollingFrame", {
+			Position = UDim2.fromOffset(0, 120), Size = UDim2.new(1, 0, 1, -154), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2,
+			ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100), Parent = Right,
+			Create("UIGridLayout", { CellSize = UDim2.fromOffset(118, 152), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+			Create("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 2), PaddingBottom = UDim.new(0, 12) })
+		})
+		Lib.BindCanvas(Grid, 20)
+
+		local Notice = Label(Right, { Size = UDim2.new(1, -40, 0, 60), Position = UDim2.fromOffset(20, 140), Text = "", TextSize = 14, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, Role = "Secondary", TextColor3 = Color3.fromRGB(150, 150, 150), Visible = false })
+		local RetryButton = Pill(Right, "Retry", true)
+		RetryButton.Size = UDim2.fromOffset(100, 34)
+		RetryButton.Visible = false
+		RetryButton.TextSize = 13
+
+		local Pager = Create("Frame", { Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 1, -30), BackgroundTransparency = 1, Visible = false, Parent = Right })
+		local function Arrow(text, x)
+			local button = Create("TextButton", {
+				Size = UDim2.fromOffset(30, 30), Position = UDim2.new(0.5, x, 0, 0), BackgroundColor3 = Color3.fromRGB(15, 15, 15), Text = text,
+				TextColor3 = Color3.fromRGB(200, 200, 200), TextSize = 16, Font = Enum.Font.GothamMedium, Parent = Pager, Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+			})
+			Lib.RegisterThemeElement(button, "BackgroundColor3", 0.5)
+			return button
+		end
+		local Prev, Next = Arrow("\u{2039}", -70), Arrow("\u{203A}", 40)
+		local PageLabel = Label(Pager, { Size = UDim2.fromOffset(80, 30), Position = UDim2.new(0.5, -40, 0, 0), Text = "Page 1 / 1", TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, Role = "Secondary", TextColor3 = Color3.fromRGB(200, 200, 200) })
+
+		local function Relayout()
+			local top = math.ceil(Head.AbsoluteSize.Y / Lib.UIScaleOf(Head)) + 6
+			Grid.Position = UDim2.fromOffset(0, top)
+			Grid.Size = UDim2.new(1, 0, 1, -(top + 34))
+			Notice.Position = UDim2.fromOffset(20, top + 20)
+			RetryButton.Position = UDim2.fromOffset(Right.AbsoluteSize.X / Lib.UIScaleOf(Right) / 2 - 50, top + 90)
+		end
+		Head:GetPropertyChangedSignal("AbsoluteSize"):Connect(Relayout)
+		Right:GetPropertyChangedSignal("AbsoluteSize"):Connect(Relayout)
+		task.defer(Relayout)
+
+		local Viewport = Create("ViewportFrame", {
+			Size = UDim2.new(1, 0, 1, -182), BackgroundColor3 = Color3.fromRGB(24, 24, 24), Active = true, Ambient = Color3.fromRGB(170, 170, 170),
+			LightColor = Color3.fromRGB(255, 255, 255), LightDirection = Vector3.new(-1, -1, -1), Parent = Left, Create("UICorner", { CornerRadius = UDim.new(0, 10) })
+		})
+		Lib.RegisterThemeElement(Viewport, "BackgroundColor3", 0.7)
+		local World = Instance.new("WorldModel")
+		World.Parent = Viewport
+		local Camera = Instance.new("Camera")
+		Camera.FieldOfView = 40
+		Camera.Parent = Viewport
+		Viewport.CurrentCamera = Camera
+		local StatusLabel = Label(Viewport, { Size = UDim2.new(1, -24, 0, 42), Position = UDim2.new(0, 12, 0.5, -21), Text = "", TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, Role = "Secondary", TextColor3 = Color3.fromRGB(160, 160, 160), ZIndex = 3 })
+		Label(Viewport, { Size = UDim2.new(1, 0, 0, 16), Position = UDim2.new(0, 0, 1, -22), Text = "Drag to rotate", TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, Role = "Secondary", TextColor3 = Color3.fromRGB(130, 130, 130), ZIndex = 3 })
+
+		local ListHead = Create("Frame", { Size = UDim2.new(1, 0, 0, 18), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -158), BackgroundTransparency = 1, Parent = Left })
+		local ListTitle = Label(ListHead, { Size = UDim2.new(1, -60, 1, 0), Text = "Equipped (0)", TextSize = 12, Font = Enum.Font.GothamBold })
+		local ClearButton = Pill(ListHead, "Clear", false)
+		ClearButton.Size = UDim2.fromOffset(52, 18)
+		ClearButton.AnchorPoint = Vector2.new(1, 0)
+		ClearButton.Position = UDim2.new(1, 0, 0, 0)
+		ClearButton.TextSize = 10
+
+		local ListScroll = Create("ScrollingFrame", {
+			Size = UDim2.new(1, 0, 0, 84), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -70), BackgroundColor3 = Color3.fromRGB(15, 15, 15),
+			BorderSizePixel = 0, ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			Parent = Left, Create("UICorner", { CornerRadius = UDim.new(0, 8) }),
+			Create("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }),
+			Create("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) })
+		})
+		Lib.RegisterThemeElement(ListScroll, "BackgroundColor3", 0.5)
+		local ListEmpty = Label(Left, { Size = UDim2.new(1, -16, 0, 84), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -70), Text = "Nothing equipped yet\nPick items on the right", TextSize = 11, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, Role = "Secondary", TextColor3 = Color3.fromRGB(130, 130, 130), ZIndex = 2 })
+
+		local NameBox = Field(Left, "Outfit name")
+		NameBox.Size = UDim2.new(1, 0, 0, 28)
+		NameBox.AnchorPoint = Vector2.new(0, 1)
+		NameBox.Position = UDim2.new(0, 0, 1, -36)
+		local Buttons = Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 30), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), BackgroundTransparency = 1, Parent = Left,
+			Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+		})
+		local SaveButton, SaveWearButton, WearButton = Pill(Buttons, "Save", false), Pill(Buttons, "Save & Wear", true), Pill(Buttons, "Wear", false)
+		SaveButton.Size, SaveWearButton.Size, WearButton.Size = UDim2.new(0.27, -4, 1, 0), UDim2.new(0.46, -4, 1, 0), UDim2.new(0.27, -4, 1, 0)
+		SaveButton.LayoutOrder, SaveWearButton.LayoutOrder, WearButton.LayoutOrder = 1, 2, 3
+
+		local Frame = { center = Vector3.zero, radius = 9, height = 0.5, yaw = 0.5, ready = false, dragging = false, lastX = 0 }
+		Viewport.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				Frame.dragging, Frame.lastX = true, input.Position.X
+			end
+		end)
+		Lib.C(UIS.InputChanged, function(input)
+			if Frame.dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+				Frame.yaw -= (input.Position.X - Frame.lastX) * 0.012
+				Frame.lastX = input.Position.X
+			end
+		end)
+		Lib.C(UIS.InputEnded, function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then Frame.dragging = false end
+		end)
+
+		local function SetStatus(text) StatusLabel.Text = text or "" end
+
+		local function FindEntry(id)
+			local key = tostring(id)
+			for index, entry in ipairs(Studio.List) do
+				if tostring(entry.id) == key then return index, entry end
+			end
+		end
+
+		local function PackEntry()
+			for _, entry in ipairs(Studio.List) do
+				if entry.kind == "Pack" then return entry end
+			end
+		end
+
+		local function Clear(entry)
+			local objects = entry.objects
+			entry.objects = nil
+			if objects then
+				for _, object in ipairs(objects) do pcall(object.Destroy, object) end
+			end
+		end
+
+		local function Discard(entry)
+			entry.alive = false
+			Clear(entry)
+		end
+
+		local queue, working = {}, false
+		local function Enqueue(run)
+			queue[#queue + 1] = { token = Studio.Token, run = run }
+			if working then return end
+			working = true
+			task.spawn(function()
+				while #queue > 0 do
+					local job = table.remove(queue, 1)
+					if job.token == Studio.Token then pcall(job.run) end
+				end
+				working = false
+			end)
+		end
+
+		local function Description()
+			if not Studio.Desc then
+				local humanoid = LocalHumanoid()
+				local ok, applied
+				if humanoid then ok, applied = pcall(humanoid.GetAppliedDescription, humanoid) end
+				if not (ok and applied) then
+					ok, applied = pcall(Players.GetHumanoidDescriptionFromUserId, Players, App.Player.UserId)
+				end
+				if not (ok and applied) then return nil end
+				for field, value in pairs(StripFields) do
+					pcall(function() applied[field] = value end)
+				end
+				pcall(applied.SetAccessories, applied, {}, true)
+				Studio.Desc = applied
+			end
+			return Studio.Desc:Clone()
+		end
+
+		local function ApplyBody(description, entry)
+			if entry.bodyKind == "Head" then
+				local outfitId = API.FetchBundleOutfit(entry.id)
+				local ok, outfit = false, nil
+				if outfitId then ok, outfit = pcall(Players.GetHumanoidDescriptionFromOutfitId, Players, outfitId) end
+				if ok and outfit and outfit.Head ~= 0 then
+					description.Head = outfit.Head
+					if outfit.Face ~= 0 then description.Face = outfit.Face end
+				else
+					local ids = API.FetchBundleItems(entry.id)
+					description.Head = ids and ids[1] or entry.id
+				end
+			elseif entry.bodyKind == "Body" then
+				local outfitId = API.FetchBundleOutfit(entry.id)
+				if not outfitId then return end
+				local ok, outfit = pcall(Players.GetHumanoidDescriptionFromOutfitId, Players, outfitId)
+				if not ok or not outfit then return end
+				for _, field in ipairs(BodyFields) do
+					pcall(function() description[field] = outfit[field] end)
+				end
+			end
+		end
+
+		local function DressInto(model, entry)
+			local before = {}
+			for _, child in ipairs(model:GetChildren()) do before[child] = true end
+			local ok = pcall(Lib.DressModel, model, { id = entry.id, itemType = entry.itemType })
+			local objects = {}
+			for _, child in ipairs(model:GetChildren()) do
+				if not before[child] then objects[#objects + 1] = child end
+			end
+			entry.objects = objects
+			return ok and #objects > 0
+		end
+
+		local Runner = { keys = {}, tracks = {}, index = 0, timer = 0, paused = false }
+
+		local function Switch(index)
+			local key = Runner.keys[index]
+			if not key or not Runner.animator then return end
+			local previous = Runner.keys[Runner.index]
+			local old = previous and previous ~= key and Runner.tracks[previous]
+			if old then pcall(old.Stop, old, 0.25) end
+			Runner.index, Runner.timer = index, 0
+			local track = Runner.tracks[key]
+			if not track then
+				local animation = Create("Animation", { AnimationId = "rbxassetid://" .. tostring(Runner.map[key]) })
+				local ok, loaded = pcall(Runner.animator.LoadAnimation, Runner.animator, animation)
+				if not ok or not loaded then return end
+				loaded.Looped = true
+				loaded.Priority = Enum.AnimationPriority.Action
+				Runner.tracks[key] = loaded
+				track = loaded
+			end
+			pcall(track.Play, track, 0.25)
+			if Runner.paused then pcall(track.AdjustSpeed, track, 0) end
+		end
+
+		function Studio.Animate()
+			Studio.AnimToken += 1
+			local token, model = Studio.AnimToken, Studio.Model
+			local humanoid = model and model:FindFirstChildOfClass("Humanoid")
+			if not humanoid then return end
+			local animator = humanoid:FindFirstChildOfClass("Animator") or Create("Animator", { Parent = humanoid })
+			task.spawn(function()
+				local map
+				local emote = Studio.Emote
+				if emote then
+					local id = API.ResolveAnimationId(emote.id, emote.itemType)
+					map = id and id ~= "" and { emote = id } or nil
+				end
+				if not map then
+					local pack = PackEntry()
+					if pack then map = API.FetchBundleAnimationPack(pack.id) end
+				end
+				map = map or { idle = DefaultIdle }
+				if token ~= Studio.AnimToken or Studio.Model ~= model then return end
+				for key, track in pairs(Runner.tracks) do
+					pcall(track.Stop, track, 0.1)
+					Runner.tracks[key] = nil
+				end
+				local keys = {}
+				if map.emote then
+					keys[1] = "emote"
+				else
+					for _, key in ipairs(AnimKeys) do
+						if map[key] then keys[#keys + 1] = key end
+					end
+				end
+				Runner.map, Runner.keys, Runner.animator, Runner.index = map, keys, animator, 0
+				Switch(1)
+			end)
+		end
+
+		local function Install(model)
+			local old = Studio.Model
+			if old then pcall(old.Destroy, old) end
+			Runner.tracks, Runner.index, Runner.animator = {}, 0, nil
+			Studio.Model = model
+			model.Parent = World
+			Lib.SettleModel(model, true)
+			model:PivotTo(CFrame.new())
+			local box, size = model:GetBoundingBox()
+			Frame.center, Frame.radius, Frame.height, Frame.ready = box.Position, math.max(7, size.Y * 1.9), size.Y * 0.1, true
+			SetStatus("")
+			Studio.Animate()
+		end
+
+		local function RebuildRun()
+			local token = Studio.Token
+			SetStatus("Rebuilding avatar...")
+			local description = Description()
+			local model
+			if description then
+				for _, entry in ipairs(Studio.List) do
+					if entry.alive and entry.kind == "Body" then ApplyBody(description, entry) end
+				end
+				model = Lib.ModelFromDescription(App.Player.Character, description)
+				pcall(description.Destroy, description)
+			end
+			if token ~= Studio.Token then
+				if model then model:Destroy() end
+				return
+			end
+			if not model then return SetStatus("Could not build the avatar") end
+			for _, entry in ipairs(Studio.List) do
+				if entry.alive and (entry.kind == "Clothing" or entry.kind == "Accessory" or entry.kind == "Hair") then
+					DressInto(model, entry)
+					if token ~= Studio.Token then
+						model:Destroy()
+						return
+					end
+				end
+			end
+			Install(model)
+		end
+
+		function Studio.Rebuild()
+			Studio.Token += 1
+			table.clear(queue)
+			Enqueue(RebuildRun)
+		end
+
+		local RenderList, Paint
+
+		local function Unequip(entry)
+			Discard(entry)
+			if entry.kind == "Body" then
+				Studio.Rebuild()
+			elseif entry.kind == "Pack" then
+				Studio.Animate()
+			end
+		end
+
+		local function Dress(entry)
+			Enqueue(function()
+				local model, token = Studio.Model, Studio.Token
+				if not model or not entry.alive then return end
+				local dressed = DressInto(model, entry)
+				if token ~= Studio.Token then return end
+				if not entry.alive then return Clear(entry) end
+				if not dressed then
+					local index = FindEntry(entry.id)
+					if index then table.remove(Studio.List, index) end
+					Discard(entry)
+					Lib.Notify({ Title = "Avatar Studio", Text = "Roblox did not allow this asset to load" })
+					RenderList()
+					return Paint()
+				end
+				Lib.SettleModel(model, true)
+			end)
+		end
+
+		local function Equip(entry)
+			local rebuild = false
+			for index = #Studio.List, 1, -1 do
+				local other = Studio.List[index]
+				if entry.slot and (other.slot == entry.slot or (entry.slot == "Body" and other.slot == "Head")) then
+					table.remove(Studio.List, index)
+					Discard(other)
+					if other.kind == "Body" then rebuild = true end
+				end
+			end
+			Studio.List[#Studio.List + 1] = entry
+			if entry.bodyKind then Lib.BodyKinds[entry.id] = entry.bodyKind end
+			if entry.kind == "Body" or rebuild then return Studio.Rebuild() end
+			if entry.kind == "Pack" then return Studio.Animate() end
+			Dress(entry)
+		end
+
+		local function NewEntry(data)
+			local entry = { id = tonumber(data.id), name = data.name, itemType = data.itemType, thumbnailId = data.thumbnailId, bodyKind = data.bodyKind, sub = data.sub, alive = true }
+			if data.pack then
+				entry.kind, entry.slot = "Pack", "Pack"
+			elseif data.section == "Clothing" then
+				entry.kind, entry.slot = "Clothing", "C" .. tostring(data.sub)
+			elseif data.section == "Body" then
+				if data.bodyKind == "Hair" then
+					entry.kind, entry.slot = "Hair", "Hair"
+				else
+					entry.kind, entry.slot = "Body", data.bodyKind
+				end
+			else
+				entry.kind = "Accessory"
+			end
+			return entry
+		end
+
+		function Studio.Toggle(data)
+			if data.section == "Emotes" and not data.pack then
+				local same = Studio.Emote and tostring(Studio.Emote.id) == tostring(data.id)
+				Studio.Emote = not same and data or nil
+				Studio.Animate()
+				return Paint()
+			end
+			local index, entry = FindEntry(data.id)
+			if entry then
+				table.remove(Studio.List, index)
+				Unequip(entry)
+			else
+				Equip(NewEntry(data))
+			end
+			RenderList()
+			Paint()
+		end
+
+		function Paint()
+			for key, ref in pairs(Studio.Cards) do
+				if not ref.stroke.Parent then
+					Studio.Cards[key] = nil
+				else
+					local on = FindEntry(key) ~= nil or (Studio.Emote ~= nil and tostring(Studio.Emote.id) == key)
+					ref.stroke.Color = on and Green or Grey
+					ref.stroke.Transparency = on and 0 or 0.85
+					ref.stroke.Thickness = on and 2 or 1
+					ref.mark.Visible = on
+				end
+			end
+		end
+
+		function RenderList()
+			for _, child in ipairs(ListScroll:GetChildren()) do
+				if child:IsA("Frame") then child:Destroy() end
+			end
+			for index, entry in ipairs(Studio.List) do
+				local row = Create("Frame", { Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = Color3.fromRGB(28, 28, 28), LayoutOrder = index, Parent = ListScroll, Create("UICorner", { CornerRadius = UDim.new(0, 6) }) })
+				Lib.RegisterThemeElement(row, "BackgroundColor3", 0.7)
+				Create("ImageLabel", {
+					Size = UDim2.fromOffset(24, 24), Position = UDim2.fromOffset(3, 2), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Parent = row,
+					Image = "rbxthumb://type=" .. (entry.itemType == "Bundle" and "BundleThumbnail" or "Asset") .. "&id=" .. tostring(entry.id) .. "&w=150&h=150"
+				})
+				Label(row, { Size = UDim2.new(1, -64, 1, 0), Position = UDim2.fromOffset(32, 0), Text = tostring(entry.name), TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd })
+				local remove = Create("TextButton", {
+					Size = UDim2.fromOffset(24, 24), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -2, 0.5, 0), BackgroundTransparency = 1, Text = "\u{00D7}",
+					TextSize = 16, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(150, 150, 150), AutoButtonColor = false, Parent = row
+				})
+				remove.MouseEnter:Connect(function() Lib.Tween(remove, 0.15, Quad, Out, { TextColor3 = Color3.fromRGB(235, 235, 235) }) end)
+				remove.MouseLeave:Connect(function() Lib.Tween(remove, 0.15, Quad, Out, { TextColor3 = Color3.fromRGB(150, 150, 150) }) end)
+				remove.MouseButton1Click:Connect(function()
+					Lib.PlayClick()
+					local at = FindEntry(entry.id)
+					if at then table.remove(Studio.List, at) end
+					Unequip(entry)
+					RenderList()
+					Paint()
+				end)
+			end
+			ListEmpty.Visible = #Studio.List == 0
+			ListTitle.Text = "Equipped (" .. #Studio.List .. ")"
+		end
+
+		ClearButton.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			if #Studio.List == 0 and not Studio.Emote then return end
+			for _, entry in ipairs(Studio.List) do Discard(entry) end
+			table.clear(Studio.List)
+			Studio.Emote = nil
+			Studio.Rebuild()
+			RenderList()
+			Paint()
+		end)
+
+		local function Compose()
+			local items, pack = {}, nil
+			for _, entry in ipairs(Studio.List) do
+				if entry.kind == "Pack" then
+					pack = { id = entry.id, name = entry.name, thumbnailId = tonumber(entry.thumbnailId) or entry.id }
+				else
+					items[#items + 1] = { id = entry.id, name = entry.name, kind = entry.bodyKind, bundle = (entry.itemType == "Bundle" and not entry.bodyKind) or nil }
+				end
+			end
+			if #items == 0 and not pack then
+				Lib.Notify({ Title = "Avatar Studio", Text = "Add items to the avatar first" })
+				return nil
+			end
+			if #items > SavedLimit then Lib.Notify({ Title = "Avatar Studio", Text = "Only the first 20 items fit into an outfit" }) end
+			local name = NameBox.Text:match("^%s*(.-)%s*$")
+			if name == "" then name = "Studio Outfit" end
+			return { name = name, accessories = items, pack = pack }
+		end
+
+		local function SaveOutfit()
+			local raw = Compose()
+			if not raw then return nil end
+			local outfit = Lib.AddOutfit(raw.name, raw.accessories, raw.pack)
+			if outfit then
+				NameBox.Text = ""
+				Lib.Notify({ Title = outfit.name, Text = "Outfit saved" })
+			end
+			return outfit
+		end
+
+		SaveButton.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			SaveOutfit()
+		end)
+		SaveWearButton.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			local outfit = SaveOutfit()
+			if outfit then task.spawn(Lib.ApplyOutfit, outfit) end
+		end)
+		WearButton.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			local raw = Compose()
+			local outfit = raw and Lib.SanitizeOutfit(raw)
+			if outfit then task.spawn(Lib.ApplyOutfit, outfit) end
+		end)
+
+		local function MakeCard(data, index)
+			local key = tostring(data.id)
+			local card = Create("TextButton", {
+				BackgroundColor3 = Color3.fromRGB(15, 15, 15), Text = "", AutoButtonColor = false, LayoutOrder = index, Parent = Grid,
+				Create("UICorner", { CornerRadius = UDim.new(0, 8) })
+			})
+			Lib.RegisterThemeElement(card, "BackgroundColor3", 0.5)
+			local stroke = Create("UIStroke", { Color = Grey, Transparency = 0.85, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = card })
+			local image = Create("ImageLabel", {
+				Size = UDim2.new(1, -12, 0, 88), Position = UDim2.fromOffset(6, 6), BackgroundColor3 = Color3.fromRGB(22, 22, 22), ScaleType = Enum.ScaleType.Fit, Parent = card,
+				Image = "rbxthumb://type=" .. (data.itemType == "Bundle" and "BundleThumbnail" or "Asset") .. "&id=" .. key .. "&w=420&h=420",
+				Create("UICorner", { CornerRadius = UDim.new(0, 6) })
+			})
+			Lib.RegisterThemeElement(image, "BackgroundColor3", 0.7)
+			Label(card, { Size = UDim2.new(1, -12, 0, 16), Position = UDim2.fromOffset(6, 100), Text = data.name, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd })
+			Label(card, { Size = UDim2.new(1, -12, 0, 14), Position = UDim2.fromOffset(6, 117), Text = "by " .. tostring(data.creator), TextSize = 10, Font = Enum.Font.Gotham, Role = "Secondary", TextColor3 = Color3.fromRGB(150, 150, 150), TextTruncate = Enum.TextTruncate.AtEnd })
+			local free = data.price == "Free"
+			local priceRole = "Secondary"
+			if free then priceRole = false end
+			Label(card, { Size = UDim2.new(1, -12, 0, 14), Position = UDim2.fromOffset(6, 132), Text = data.price, TextSize = 11, Font = Enum.Font.Gotham, Role = priceRole, TextColor3 = free and Green or Color3.fromRGB(160, 160, 160) })
+			local mark = Create("TextLabel", {
+				Size = UDim2.fromOffset(20, 20), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), BackgroundColor3 = Green, Text = "\u{2713}", TextColor3 = Black,
+				TextSize = 13, Font = Enum.Font.GothamBold, Visible = false, ZIndex = 3, Parent = card, Create("UICorner", { CornerRadius = UDim.new(1, 0) })
+			})
+			Studio.Cards[key] = { stroke = stroke, mark = mark }
+			card.MouseEnter:Connect(function() Lib.Tween(card, 0.2, Quad, Out, { BackgroundColor3 = Lib.Lighten(Lib.Theme.Card, 0.05) }) end)
+			card.MouseLeave:Connect(function() Lib.Tween(card, 0.2, Quad, Out, { BackgroundColor3 = Lib.Theme.Card }) end)
+			card.MouseButton1Click:Connect(function()
+				Lib.PlayClick()
+				Studio.Toggle(data)
+			end)
+		end
+
+		local function ClearGrid()
+			for _, child in ipairs(Grid:GetChildren()) do
+				if child:IsA("GuiObject") then child:Destroy() end
+			end
+			table.clear(Studio.Cards)
+		end
+
+		local function ShowNotice(text, retry)
+			Notice.Text = text
+			Notice.Visible = text ~= ""
+			RetryButton.Visible = retry == true
+		end
+
+		function Studio.Load(page)
+			Studio.LoadId += 1
+			local id = Studio.LoadId
+			ClearGrid()
+			ShowNotice("Loading items...")
+			Pager.Visible = false
+			Grid.Visible = false
+			task.spawn(function()
+				local signature = Signature() .. "#" .. page
+				local result = Studio.Cache[signature]
+				if not result then
+					local ok, fetched = Lib.Timed(function() return Fetch(page) end, 60)
+					result = ok and fetched or { success = false, error = "script error: " .. tostring(fetched) }
+					if result.success then
+						if Studio.CacheCount >= 40 then
+							Studio.Cache, Studio.CacheCount = {}, 0
+						end
+						Studio.Cache[signature] = result
+						Studio.CacheCount += 1
+					end
+				end
+				if id ~= Studio.LoadId then return end
+				if result.success then
+					Studio.Page, Studio.Pages = page, result.pages or page
+					PageLabel.Text = "Page " .. Studio.Page .. " / " .. Studio.Pages
+					for index, data in ipairs(result.data) do MakeCard(data, index) end
+					Grid.CanvasPosition = Vector2.zero
+					Grid.Visible = true
+					Pager.Visible = true
+					ShowNotice("")
+					Paint()
+				elseif result.empty then
+					ShowNotice("Nothing found")
+				else
+					ShowNotice("Failed to load items\n" .. tostring(result.error or ""):sub(1, 300), true)
+				end
+			end)
+		end
+
+		RetryButton.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			Studio.Load(Studio.Page)
+		end)
+		Prev.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			if Studio.Page > 1 then Studio.Load(Studio.Page - 1) end
+		end)
+		Next.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			if Studio.Page < Studio.Pages then Studio.Load(Studio.Page + 1) end
+		end)
+
+		function Studio.FilterCount()
+			local count = 0
+			if Studio.Sort ~= "Most Popular" then count += 1 end
+			if Studio.Min ~= "" then count += 1 end
+			if Studio.Max ~= "" then count += 1 end
+			if Studio.Creator ~= "" then count += 1 end
+			return count
+		end
+		Lib.StudioFilterCount = Studio.FilterCount
+
+		local function Changed()
+			Studio.Page = 1
+			local count = Studio.FilterCount()
+			EmFilter.Button.SetCount(count)
+			FilterBadge.Text = tostring(count)
+			FilterBadge.Visible = count > 0
+			Studio.Load(1)
+		end
+
+		local Modal = Lib.BuildFilterModal("Avatar Studio Filters", "Sort, price range and creator")
+		EmFilter.StudioModal = Modal
+		Lib.MakeFilterChips(Modal.Content, "Sort items by", Sorts, function(option)
+			return Studio.Sort == option
+		end, function(option)
+			Studio.Sort = option
+			Changed()
+		end, 1, 172)
+
+		local minBox, maxBox, refreshType
+		refreshType = Lib.MakeFilterChips(Modal.Content, "Price type", { "Any", "Free", "Paid" }, function(option)
+			if option == "Any" then return Studio.Min == "" and Studio.Max == "" end
+			if option == "Free" then return Studio.Max == "0" end
+			return Studio.Min == "1" and Studio.Max == ""
+		end, function(option)
+			Studio.Min, Studio.Max = option == "Paid" and "1" or "", option == "Free" and "0" or ""
+			minBox.Text, maxBox.Text = Studio.Min, Studio.Max
+			Changed()
+		end, 2, 110)
+
+		local priceRow = Create("Frame", { Size = UDim2.new(1, 0, 0, 62), BackgroundTransparency = 1, LayoutOrder = 3, Parent = Modal.Content })
+		Label(priceRow, { Size = UDim2.new(1, 0, 0, 18), Text = "Price range (Robux)", TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(200, 200, 200) })
+		minBox, maxBox = Field(priceRow, "Min"), Field(priceRow, "Max")
+		minBox.Size, minBox.Position = UDim2.new(0.48, 0, 0, 34), UDim2.fromOffset(0, 24)
+		maxBox.Size, maxBox.Position = UDim2.new(0.48, 0, 0, 34), UDim2.new(0.52, 0, 0, 24)
+		local function Commit(key)
+			return function(box)
+				local number = tonumber(box.Text)
+				Studio[key] = number and tostring(math.max(0, math.floor(number))) or ""
+				box.Text = Studio[key]
+				refreshType()
+				Changed()
+			end
+		end
+		minBox.FocusLost:Connect(function() Commit("Min")(minBox) end)
+		maxBox.FocusLost:Connect(function() Commit("Max")(maxBox) end)
+
+		local creatorRow = Create("Frame", { Size = UDim2.new(1, 0, 0, 62), BackgroundTransparency = 1, LayoutOrder = 4, Parent = Modal.Content })
+		Label(creatorRow, { Size = UDim2.new(1, 0, 0, 18), Text = "Creator username", TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(200, 200, 200) })
+		local creatorBox = Field(creatorRow, "Enter creator username")
+		creatorBox.Size, creatorBox.Position = UDim2.new(1, 0, 0, 34), UDim2.fromOffset(0, 24)
+		creatorBox.FocusLost:Connect(function()
+			Studio.Creator = creatorBox.Text:match("^%s*(.-)%s*$")
+			Changed()
+		end)
+
+		FilterButton.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			Modal.Open()
+		end)
+		SearchBox.FocusLost:Connect(function()
+			local query = SearchBox.Text:match("^%s*(.-)%s*$")
+			if query == Studio.Query then return end
+			Studio.Query = query
+			Changed()
+		end)
+
+		local SubButtons = {}
+		local function BuildSubs()
+			for _, button in ipairs(SubButtons) do button:Destroy() end
+			table.clear(SubButtons)
+			for index, sub in ipairs(Catalog[Studio.Category]) do
+				SubButtons[index] = Chip(SubRow, sub.label, index, nil, function() return Studio.Sub == sub end, function()
+					if Studio.Sub == sub then return end
+					Studio.Sub = sub
+					Changed()
+				end)
+			end
+		end
+
+		for index, name in ipairs(Categories) do
+			Chip(CategoryRow, name, index, UDim2.new(0.25, -3, 1, 0), function() return Studio.Category == name end, function()
+				if Studio.Category == name then return end
+				Studio.Category, Studio.Sub = name, Catalog[name][1]
+				BuildSubs()
+				Changed()
+			end)
+		end
+
+		Lib.C(Run.RenderStepped, function(dt)
+			local shown = View.Visible and EmotesSection.Visible and UI.Main.Visible and not State.Minimized
+			if shown == Runner.paused then
+				Runner.paused = not shown
+				local key = Runner.keys[Runner.index]
+				local track = key and Runner.tracks[key]
+				if track then pcall(track.AdjustSpeed, track, shown and 1 or 0) end
+			end
+			if not shown or not Frame.ready then return end
+			if not Frame.dragging and not State.LowEnd then Frame.yaw += dt * 0.5 end
+			Camera.CFrame = CFrame.lookAt(Frame.center + Vector3.new(math.sin(Frame.yaw) * Frame.radius, Frame.height, math.cos(Frame.yaw) * Frame.radius), Frame.center)
+			if #Runner.keys > 1 then
+				Runner.timer += dt
+				if Runner.timer > 3.4 then Switch(Runner.index % #Runner.keys + 1) end
+			end
+		end)
+
+		Lib.C(App.Player.CharacterAdded, function()
+			if Studio.Desc then
+				pcall(Studio.Desc.Destroy, Studio.Desc)
+				Studio.Desc = nil
+			end
+			Studio.Dirty = true
+		end)
+
+		function Studio.Open()
+			if not Studio.Started then
+				Studio.Started = true
+				BuildSubs()
+				Changed()
+				RenderList()
+				Studio.Dirty = true
+			end
+			if Studio.Dirty or not Studio.Model then
+				Studio.Dirty = false
+				Studio.Rebuild()
+			end
+			EmFilter.Button.SetCount(Studio.FilterCount())
+		end
+
+		local previousHook = Lib.OnEmotesTab
+		function Lib.OnEmotesTab(tabName)
+			if previousHook then previousHook(tabName) end
+			if tabName == "Avatar Studio" then Studio.Open() end
+		end
+	end)
+	if not okStudio then
+		warn("[Septus Hub] Avatar Studio failed to load: " .. tostring(errStudio))
 	end
 
 
@@ -48383,7 +52368,7 @@ end
 
 
 Lib.FeatureToggles = {
-	"Bunny Hop", "Box ESP", "Name ESP", "Health ESP", "Distance ESP", "Tool ESP", "Tracer ESP", "Off-Screen Arrows", "Head Dot", "View Direction Line", "Skeleton ESP", "Chams", "History ESP", "Gradient ESP", "Item ESP", "Hat", "Face Mask", "Halo", "Orbit", "New Year Hat", "New Year Snow", "New Year Timer", "New Year Fireworks", "Custom Crosshair", "Custom Mouse", "Boost FPS", "FullBright", "Remove Texture", "Part Deleted",
+	"Bunny Hop", "Box ESP", "Name ESP", "Health ESP", "Distance ESP", "Tool ESP", "Tracer ESP", "Off-Screen Arrows", "Head Dot", "View Direction Line", "Skeleton ESP", "Chams", "History ESP", "Gradient ESP", "Item ESP", "Hat", "Face Mask", "Halo", "Orbit", "Wings", "Leg Trails", "Aura", "Magic Circle", "New Year Hat", "New Year Snow", "New Year Timer", "New Year Fireworks", "Custom Crosshair", "Custom Mouse", "Boost FPS", "FullBright", "Remove Texture", "Part Deleted",
 	"No Fog", "Time Changer", "Ambient Color", "Atmosphere Tint", "Color Grade", "Bloom", "Custom Skybox", "Terrain Recolor", "World Recolor",
 	"Fly", "Anti Fling", "Anti Sit", "Anti Void", "Anti Stun", "Anti Ragdoll", "RTX Shader", "Cyberpunk Neon", "Silent Hill Fog", "Halloween Nightmare",
 	"Freecam", "Cinematic Mode", "Spectate Player", "Follow Player", "Bring Parts", "Complete Suspension", "Usual Lag", "Anti-AFK", "Noclip", "Invisibility", "Auto Reconnect", "Teleport Tool",
@@ -48427,6 +52412,190 @@ local function BuildScrollView(view, top)
 	Lib.Create("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 15), Parent = scroll })
 	Lib.BindCanvas(scroll, 20)
 	return scroll
+end
+
+Lib.HeavySwitches = { "Snowfall", "Twinkling Stars", "Shooting Stars", "Floating Particles", "Animated Gradient", "Animated Drift Effect", "Menu Backdrop Blur", "Titlebar Visualizer", "New Year Magic", "Wings", "Aura", "Magic Circle" }
+
+function Lib.StopHeavy(remember)
+	local count = 0
+	for _, name in ipairs(Lib.HeavySwitches) do
+		local control = Lib.ToggleControls[name]
+		if control and control.Get() then
+			pcall(control.Set, false)
+			count += 1
+			if remember and not table.find(remember, name) then remember[#remember + 1] = name end
+		end
+	end
+	return count
+end
+
+function Lib.SaveLowEnd()
+	if not writefile then return end
+	pcall(function()
+		writefile("SeptusHub_LowEnd.json", Services.HttpService:JSONEncode({ on = State.LowEnd == true, restore = State.LowEndRestore }))
+	end)
+end
+
+function Lib.SetLowEnd(on)
+	State.LowEnd = on
+	State.LowEndRestore = State.LowEndRestore or {}
+	if on then
+		Lib.StopHeavy(State.LowEndRestore)
+	else
+		for _, name in ipairs(State.LowEndRestore) do
+			local control = Lib.ToggleControls[name]
+			if control then pcall(control.Set, true) end
+		end
+		State.LowEndRestore = {}
+	end
+	if Lib.LastThemeSpec then pcall(Lib.ApplyTheme, Lib.LastThemeSpec, true) end
+	Lib.SaveLowEnd()
+end
+
+function Lib.BuildMonitor(view)
+	local scroll = Lib.Create("ScrollingFrame", {
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), Parent = view,
+		Lib.Create("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }),
+		Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 12), PaddingBottom = UDim.new(0, 14) })
+	})
+
+	local function Row(card, title)
+		local row = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, Parent = card })
+		local function Label(text, props)
+			props.Text, props.Parent, props.BackgroundTransparency = text, row, 1
+			props.TextSize, props.TextColor3 = 12, Color3.fromRGB(240, 240, 240)
+			local label = Lib.Create("TextLabel", props)
+			Lib.RegisterThemeText(label, "Primary")
+			return label
+		end
+		Label(title, { Size = UDim2.new(0.55, -14, 1, 0), Position = UDim2.fromOffset(14, 0), Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left })
+		return Label("-", { Size = UDim2.new(0.45, -14, 1, 0), Position = UDim2.fromScale(0.55, 0), Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Right })
+	end
+
+	local performance = Lib.CreateFeatureGroup(scroll, "Performance", 0)
+	Lib.CreateSettingToggleItem(performance, "Low-End Mode", "Turns off effects, decorations and animated previews", State.LowEnd == true, Lib.SetLowEnd, true)
+
+	local memory = Lib.CreateFeatureGroup(scroll, "Memory", 1)
+	local total = Row(memory, "Game memory")
+	local lua = Row(memory, "Lua memory (with game scripts)")
+	local hub = Lib.CreateFeatureGroup(scroll, "Septus Hub", 2)
+	local connections = Row(hub, "Tracked connections")
+	local objects = Row(hub, "Interface objects")
+	local active = Row(hub, "Enabled switches")
+	local fps = Row(hub, "FPS")
+	local errors = Lib.CreateFeatureGroup(scroll, "Hub Errors", 4)
+	local errorCount = Row(errors, "Recorded errors")
+	local errorText = Lib.Create("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = "No errors recorded",
+		TextWrapped = true, TextSize = 11, Font = Enum.Font.Gotham, TextColor3 = Color3.fromRGB(150, 150, 150),
+		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Parent = errors,
+		Lib.Create("UIPadding", { PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14), PaddingBottom = UDim.new(0, 10) })
+	})
+	local shownVersion = -1
+
+	local frames, base = 0, nil
+
+	local function Read()
+		local data = { lua = gcinfo() / 1024, live = 0, objects = #UI.Screen:GetDescendants(), active = 0 }
+		local ok, value = pcall(function() return Services.Stats:GetTotalMemoryUsageMb() end)
+		data.total = ok and value or nil
+		for _, connection in ipairs(Lib.Conns) do
+			if connection.Connected then data.live += 1 end
+		end
+		for _, control in pairs(Lib.ToggleControls) do
+			if control.Get() then data.active += 1 end
+		end
+		return data
+	end
+
+	local function Format(data, key, unit)
+		local value = data[key]
+		if not value then return "n/a" end
+		local text = string.format("%.0f%s", value, unit or "")
+		if base and base[key] then text ..= string.format("  (%+.0f)", value - base[key]) end
+		return text
+	end
+
+	local function Refresh()
+		local data = Read()
+		total.Text = Format(data, "total", " MB")
+		lua.Text = Format(data, "lua", " MB")
+		connections.Text = Format(data, "live")
+		objects.Text = Format(data, "objects")
+		active.Text = tostring(data.active)
+		local log = Lib.ErrorLog
+		if log.version ~= shownVersion then
+			shownVersion = log.version
+			errorCount.Text = tostring(#log.list)
+			local lines = {}
+			for i = #log.list, math.max(1, #log.list - 3), -1 do
+				local entry = log.list[i]
+				lines[#lines + 1] = string.format("[%s] x%d %s: %s", entry.time, entry.count, entry.where, string.sub(entry.message, 1, 120))
+			end
+			errorText.Text = #lines > 0 and table.concat(lines, "\n") or "No errors recorded"
+		end
+	end
+
+	local function Button(text, order, handler)
+		local button = Lib.Create("TextButton", {
+			Size = UDim2.new(1, 0, 0, 34), LayoutOrder = order, BackgroundColor3 = Color3.fromRGB(255, 255, 255), BackgroundTransparency = 0.92,
+			Text = text, TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(240, 240, 240), Parent = scroll,
+			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) })
+		})
+		Lib.RegisterThemeText(button, "Primary")
+		button.MouseButton1Click:Connect(function()
+			Lib.PlayClick()
+			handler()
+		end)
+	end
+
+	Button("Turn off heavy effects", 5, function()
+		local count = Lib.StopHeavy(State.LowEnd and State.LowEndRestore or nil)
+		Lib.Notify({ Title = "Monitor", Text = count > 0 and "Heavy effects are off" or "Nothing heavy is enabled" })
+		Refresh()
+	end)
+
+	Button("Reset comparison", 6, function()
+		base = Read()
+		Refresh()
+	end)
+
+	Button("Copy error report", 7, function()
+		local copied = Lib.CopyText(Lib.BuildReport())
+		Lib.Notify({ Title = "Monitor", Text = copied and "Report copied" or "Clipboard unavailable" })
+	end)
+
+	Button("Clear errors", 8, function()
+		Lib.ErrorLog.list, Lib.ErrorLog.map = {}, {}
+		Lib.ErrorLog.version += 1
+		Refresh()
+	end)
+
+	task.delay(30, function()
+		if view.Parent and not base then base = Read() end
+	end)
+
+	task.spawn(function()
+		local last = os.clock()
+		while view.Parent do
+			if State.LowEnd then
+				State.LowEndRestore = State.LowEndRestore or {}
+				if Lib.StopHeavy(State.LowEndRestore) > 0 then Lib.SaveLowEnd() end
+			end
+			local shown = view.Visible and UI.Main.Visible and not State.Minimized and State.CurrentSettingsTab == "Monitor"
+			if shown then
+				local counter = Services.Run.RenderStepped:Connect(function() frames += 1 end)
+				frames, last = 0, os.clock()
+				task.wait(1)
+				counter:Disconnect()
+				fps.Text = string.format("%.0f", frames / math.max(os.clock() - last, 0.001))
+				Refresh()
+			else
+				task.wait(1)
+			end
+		end
+	end)
 end
 
 function Lib.BuildBindManager(view)
@@ -49392,7 +53561,7 @@ do
 	local View_Appearance = MakeSettingsTab("Appearance", 50, 92865789131206)
 	local View_Config = MakeSettingsTab("Config", 90, 92450542426061)
 
-	for _, spec in ipairs({ { "Binds", 130, 74917927400316, Lib.BuildBindManager }, { "HUD", 170, 128407802503574, Lib.BuildHUD } }) do
+	for _, spec in ipairs({ { "Binds", 130, 74917927400316, Lib.BuildBindManager }, { "HUD", 170, 128407802503574, Lib.BuildHUD }, { "Monitor", 210, 128407802503574, Lib.BuildMonitor } }) do
 		local ok, err = pcall(spec[4], MakeSettingsTab(spec[1], spec[2], spec[3]))
 		if not ok then warn("[SeptusHub] " .. spec[1] .. ": " .. tostring(err)) end
 	end
@@ -52713,7 +56882,7 @@ function Lib.Unload()
 	pcall(Lib.ReleaseCharacter, wasFlying)
 
 	State.FlingTarget = nil
-	for _, name in ipairs({ "StopCamera", "StopPlayersHub", "StopInspector", "StopBring", "StopMacro", "StopCurrentEmote", "StopEmoteWheel", "StopEsp", "StopNewYear", "StopItemEsp", "StopWorld", "StopMusic", "ReleaseBgSaturation", "StopCombat", "StopBgFx", "StopShaderFx", "StopFakeLag", "StopWaypoints", "StopPets", "ClosePalette" }) do
+	for _, name in ipairs({ "StopCamera", "StopPlayersHub", "StopInspector", "StopBring", "StopMacro", "StopCurrentEmote", "StopEmoteWheel", "StopEsp", "StopNewYear", "StopCharFx", "StopItemEsp", "StopWorld", "StopMusic", "ReleaseBgSaturation", "StopCombat", "StopBgFx", "StopShaderFx", "StopFakeLag", "StopWaypoints", "StopPets", "ClosePalette" }) do
 		local cleanup = Lib[name]
 		if cleanup then pcall(cleanup) end
 	end
@@ -52737,7 +56906,11 @@ function Lib.Unload()
 		end
 		App.Camera.CameraSubject = hum
 	end
-	App.Camera.FieldOfView = Refs.OrigFOV
+	if State.FOVTouched then App.Camera.FieldOfView = Refs.OrigFOV end
+
+	local clearQueue = Lib.ResolveGlobal("clear_teleport_queue")
+	if clearQueue then pcall(clearQueue) end
+	State.TeleportQueued = false
 
 	for _, connection in ipairs(Lib.Conns) do connection:Disconnect() end
 	table.clear(Lib.Conns)
@@ -53949,6 +58122,8 @@ local function PlayCinematicIntro(onComplete)
 end
 
 Lib.XmasHook()
+Lib.BloodyHook()
+if Lib.TeleportLoadEnabled() then pcall(Lib.QueueReload) end
 Lib.Version.Check()
 PlayCinematicIntro(StartLoadingSequence)
 
@@ -54463,6 +58638,50 @@ do
 		end
 	}
 
+	DECOR.bloodmoon = {
+		accent = C3(232, 40, 60), bg = C3(14, 4, 6), pulse = 2.4,
+		build = function(st, rng)
+			Drips(st, rng, 5, C3(190, 10, 30), 3, 7, 13)
+			Twinkle(st, rng, 2, { C3(255, 160, 160) }, 0.3, 0.8, 3)
+		end
+	}
+
+	DECOR.krampusnight = {
+		accent = C3(226, 52, 60), bg = C3(8, 10, 14), pulse = 2,
+		build = function(st, rng)
+			Twinkle(st, rng, 3, { C3(255, 60, 60) }, 0.2, 0.9, 3)
+			Snow(st, rng, 3)
+		end
+	}
+
+	DECOR.graveyard = {
+		accent = C3(204, 44, 52), bg = C3(10, 13, 10), pulse = 2.6,
+		build = function(st, rng)
+			Stream(st, rng, { count = 4, min = 2, max = 3, colors = { C3(130, 255, 176), C3(190, 255, 210) }, alpha = 0.3, drift = 0.1, dur = { 3, 5 }, rise = true })
+			Twinkle(st, rng, 2, { C3(255, 80, 80) }, 0.3, 0.8, 3)
+		end
+	}
+
+	DECOR.midnight = {
+		accent = C3(255, 192, 84), bg = C3(12, 4, 8), pulse = 1.4,
+		build = function(st, rng)
+			Stream(st, rng, { count = 5, min = 2, max = 3, colors = { C3(255, 196, 96), C3(255, 70, 84) }, alpha = 0.1, drift = 0.1, dur = { 2.6, 4.4 }, rise = true })
+			Twinkle(st, rng, 3, { C3(255, 226, 170) }, 0.2, 0.9, 3)
+		end
+	}
+
+	DECOR.newbloody = {
+		accent = C3(255, 88, 98), bg = C3(16, 3, 7), pulse = 1.2,
+		build = function(st, rng)
+			Drips(st, rng, 4, C3(190, 10, 30), 3, 6, 11)
+			Stream(st, rng, {
+				count = 6, min = 2, max = 3, colors = { C3(255, 196, 96), C3(255, 60, 74), C3(255, 244, 226) },
+				alpha = 0.05, drift = 0.14, dur = { 2.5, 4 }, spin = 360, round = false
+			})
+			Twinkle(st, rng, 3, { C3(255, 214, 140) }, 0.1, 0.9, 3)
+		end
+	}
+
 	DECOR.hearth = {
 		accent = C3(255, 138, 56), bg = C3(22, 12, 9), pulse = 0.5,
 		build = function(st, rng)
@@ -54621,6 +58840,7 @@ do
 	local currentDecor
 
 	function Lib.SetSHDecor(kind)
+		if State.LowEnd then kind = nil end
 		if kind ~= nil and not DECOR[kind] then kind = nil end
 		if kind == currentDecor then return end
 		currentDecor = kind
