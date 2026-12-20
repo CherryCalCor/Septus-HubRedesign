@@ -4,7 +4,14 @@
 
 ## Changelog
 
-Version = V4.3
+Version "V4.3.1
+
+				"Fixed the Home sidebar after the Bloody New Year tab was added: scrolling the list of sections no longer slides it over the Search bar, the list now starts under the search and scrolls inside its own area (the Settings sidebar got the same fix).",
+				"Fixed layered clothing still fitting the old body instead of the new one from Marketplace > Body > Full Bodies: the hidden original body parts now take the mesh, size and cage of the chosen body, and clothing is refitted several times while the cages load, then goes back to the original fit when the body is taken off.",
+				"Reworked all Wings in Features > Visuals > Models: wings now have a real structure with a bone arm, joints and layered feathers, they fold when idle and open wide with a smooth flap that lags toward the tips; Angel has three feather layers, Demon is a bat wing with a membrane between the fingers, Butterfly has two lobes with a pattern, Crystal is made of glass shards and Cyber of neon blades with a holographic membrane.",
+				"Adding Wings Open and Wings Dust to Features > Visuals > Models > Wings: choose how wide the wings are held open at rest and turn on glittering dust that drifts off the feathers
+
+Version V4.3
 
 				"Adding Character Effects to Features > Visuals > Models: Wings in five styles (Angel, Demon, Butterfly, Crystal and Cyber) that flap faster in the air, Leg Trails in six styles with a flat ribbon mode and sparks, an Aura with four particle styles and a Magic Circle that rotates on the ground under your feet, all with their own colors, rainbow and glow settings.",
 				"Adding new Pet: Krampus - a horned winter beast with a chain, a sack and a birch rod, unlocked on the final day of the Bloody New Year event.",
