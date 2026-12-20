@@ -262,8 +262,8 @@ local Refs = App.Refs
 
 Lib.Conns = {}
 Lib.Version = {
-	Current = "4.3",
-	Display = "V4.3",
+	Current = "4.3.1",
+	Display = "V4.3.1",
 	Url = "https://raw.githubusercontent.com/CherryCalCor/Septus-HubRedesign/refs/heads/main/version.json",
 	Repo = "https://github.com/CherryCalCor/Septus-HubRedesign",
 	Status = "idle",
@@ -1514,6 +1514,14 @@ do
 		["Wings Color 2"] = "Цвет крыльев 2",
 		["Wings Rainbow"] = "Радужные крылья",
 		["Wings Glow"] = "Свечение крыльев",
+		["Wings Open"] = "Раскрытие крыльев",
+		["How wide the wings are held open"] = "Насколько широко раскрыты крылья",
+		["Wings Dust"] = "Пыль крыльев",
+		["Glittering dust drifts off the wings"] = "Мерцающая пыль слетает с крыльев",
+		["Fixed the Home sidebar after the Bloody New Year tab was added: scrolling the list of sections no longer slides it over the Search bar, the list now starts under the search and scrolls inside its own area (the Settings sidebar got the same fix)."] = "Исправлена боковая панель Home после добавления вкладки Bloody New Year: список разделов больше не заезжает на строку Search при прокрутке, теперь он начинается под поиском и прокручивается в своей области (такое же исправление в боковой панели Settings).",
+		["Fixed layered clothing still fitting the old body instead of the new one from Marketplace > Body > Full Bodies: the hidden original body parts now take the mesh, size and cage of the chosen body, and clothing is refitted several times while the cages load, then goes back to the original fit when the body is taken off."] = "Исправлено: объёмная одежда всё ещё подгонялась под старое тело, а не под новое из Marketplace > Body > Full Bodies: скрытые исходные части тела теперь получают меш, размер и клетку выбранного тела, а одежда подгоняется заново несколько раз, пока загружаются клетки, и возвращается к прежней посадке, когда тело снято.",
+		["Reworked all Wings in Features > Visuals > Models: wings now have a real structure with a bone arm, joints and layered feathers, they fold when idle and open wide with a smooth flap that lags toward the tips; Angel has three feather layers, Demon is a bat wing with a membrane between the fingers, Butterfly has two lobes with a pattern, Crystal is made of glass shards and Cyber of neon blades with a holographic membrane."] = "Переработаны все крылья в Features > Visuals > Models: у крыльев теперь настоящая структура с костяной рукой, суставами и слоями перьев, в покое они сложены, а при взмахе широко раскрываются с плавным запаздыванием к кончикам; у ангела три слоя перьев, демон получил перепончатое крыло, бабочка две доли с узором, кристальные состоят из стеклянных осколков, а кибер из неоновых лезвий с голографической перепонкой.",
+		["Adding Wings Open and Wings Dust to Features > Visuals > Models > Wings: choose how wide the wings are held open at rest and turn on glittering dust that drifts off the feathers."] = "Добавлены Wings Open и Wings Dust в Features > Visuals > Models > Wings: можно выбрать, насколько широко раскрыты крылья в покое, и включить мерцающую пыль, слетающую с перьев.",
 		["Makes the feathers glow"] = "Перья светятся",
 		["Butterfly"] = "Бабочка",
 		["Crystal"] = "Кристалл",
@@ -9850,7 +9858,16 @@ end
 function Lib.BuildUpdateLog(view)
 	local releases = {
 		{
-			version = "V4.3", date = "Date TBA", latest = true,
+			version = "V4.3.1", date = "Dec 20", latest = true,
+			notes = {
+				"Fixed the Home sidebar after the Bloody New Year tab was added: scrolling the list of sections no longer slides it over the Search bar, the list now starts under the search and scrolls inside its own area (the Settings sidebar got the same fix).",
+				"Fixed layered clothing still fitting the old body instead of the new one from Marketplace > Body > Full Bodies: the hidden original body parts now take the mesh, size and cage of the chosen body, and clothing is refitted several times while the cages load, then goes back to the original fit when the body is taken off.",
+				"Reworked all Wings in Features > Visuals > Models: wings now have a real structure with a bone arm, joints and layered feathers, they fold when idle and open wide with a smooth flap that lags toward the tips; Angel has three feather layers, Demon is a bat wing with a membrane between the fingers, Butterfly has two lobes with a pattern, Crystal is made of glass shards and Cyber of neon blades with a holographic membrane.",
+				"Adding Wings Open and Wings Dust to Features > Visuals > Models > Wings: choose how wide the wings are held open at rest and turn on glittering dust that drifts off the feathers."
+			}
+		},
+		{
+			version = "V4.3", date = "Dec 20",
 			notes = {
 				"Adding Character Effects to Features > Visuals > Models: Wings in five styles (Angel, Demon, Butterfly, Crystal and Cyber) that flap faster in the air, Leg Trails in six styles with a flat ribbon mode and sparks, an Aura with four particle styles and a Magic Circle that rotates on the ground under your feet, all with their own colors, rainbow and glow settings.",
 				"Adding new Pet: Krampus - a horned winter beast with a chain, a sack and a birch rod, unlocked on the final day of the Bloody New Year event.",
@@ -20327,6 +20344,13 @@ function Lib.BuildGlobalSearch(section, sideBar, tabs, views, stateKey)
 	end
 
 	local box = Lib.MakeSearchBox(sideBar, "Search", UDim2.fromOffset(15, 46), UDim2.new(1, -30, 0, 28), 0, Apply)
+	if stateKey ~= "CurrentFeaturesTab" then
+		tabs.Position += UDim2.fromOffset(0, 46)
+		tabs.Size -= UDim2.fromOffset(0, 46)
+		for _, child in ipairs(tabs:GetChildren()) do
+			if child:IsA("GuiObject") then child.Position -= UDim2.fromOffset(0, 46) end
+		end
+	end
 	for _, button in ipairs(tabs:GetChildren()) do
 		if button:IsA("TextButton") then
 			button.MouseButton1Click:Connect(function()
@@ -31420,7 +31444,7 @@ function Lib.CreateCharFxCore()
 	local cfg = {
 		Wings = {
 			Enabled = false, Style = "Angel", Scale = 1, Spread = 35, Flap = 1, Height = 0, Back = 0,
-			Glow = false, StyleColors = true, Rainbow = false,
+			Glow = false, StyleColors = true, Rainbow = false, Open = 70, Dust = true,
 			Color1 = Color3.fromRGB(255, 255, 255), Color2 = Color3.fromRGB(255, 222, 140)
 		},
 		Trails = {
@@ -31481,69 +31505,61 @@ function Lib.CreateCharFxCore()
 		return a + (b - a) * t
 	end
 
-	local function feather(a, len, wid, thk, shade, z, r0, cyl, tr, roll, neon)
-		return { a = a, len = len, wid = wid, thk = thk, shade = shade, z = z or 0, r0 = r0 or 0.3, cyl = cyl, tr = tr or 0, roll = roll or 0, neon = neon }
-	end
-
-	local DEMON_LEN = { 3.2, 4.4, 5.2, 4.6, 3.6, 2.6 }
-	local CRYSTAL_LEN = { 3.0, 4.2, 5.4, 4.6, 3.6, 2.6 }
-
 	local WING_SPECS = {
-		Angel = function()
-			local list = {}
-			for i = 0, 9 do
-				local t = i / 9
-				local len = 2.2 + 2.8 * sin(PI * (0.15 + 0.7 * t))
-				list[#list + 1] = feather(lerp(100, -45, t), len, len * 0.2, 0.08, t, (i % 2) * 0.05, 0.3, true)
-			end
-			for i = 0, 7 do
-				local t = i / 7
-				local len = 1.3 + 1.1 * sin(PI * (0.15 + 0.7 * t))
-				list[#list + 1] = feather(lerp(95, -35, t), len, len * 0.34, 0.08, t * 0.6, -0.08 - (i % 2) * 0.04, 0.25, true)
-			end
-			return list
-		end,
-		Demon = function()
-			local list, angles = {}, {}
-			for i = 1, 6 do
-				angles[i] = lerp(105, -30, (i - 1) / 5)
-				list[#list + 1] = feather(angles[i], DEMON_LEN[i], 0.16, 0.14, (i - 1) / 5, 0, 0.3, false)
-			end
-			for i = 1, 5 do
-				local len = math.min(DEMON_LEN[i], DEMON_LEN[i + 1]) * 0.78
-				list[#list + 1] = feather((angles[i] + angles[i + 1]) / 2, len, len * 0.3, 0.05, i / 6, 0.05, 0.35, true, 0.2)
-			end
-			return list
-		end,
-		Butterfly = function()
-			return {
-				feather(50, 4.6, 3.1, 0.06, 0.2, 0, 0.1, true),
-				feather(-35, 3.2, 2.2, 0.06, 0.6, 0.03, 0.1, true),
-				feather(50, 2.4, 1.5, 0.07, 1, -0.03, 0.7, true),
-				feather(-35, 1.7, 1.1, 0.07, 0.9, -0.02, 0.5, true),
-				feather(50, 0.8, 0.8, 0.08, 0.5, -0.07, 3, true),
-				feather(-35, 0.6, 0.6, 0.08, 0.3, -0.06, 1.9, true)
+		Angel = {
+			arm = { l1 = 2.1, l2 = 2.3, a1o = 66, a1f = 88, bo = 58, bf = 165, th = 0.17, shade = 1, orb = 0.24 },
+			groups = {
+				{ kind = "oval", from = "b2", f0 = 1, f1 = 0.7, n = 9, ao0 = 24, ao1 = -56, af0 = -80, af1 = -100, l0 = 4.2, l1 = 3.4, bulge = 0.22, w = 0.2, th = 0.09, s0 = 0.05, s1 = 0.6, dust = true },
+				{ kind = "oval", from = "b2", f0 = 0.75, f1 = 0.05, n = 8, ao0 = -52, ao1 = -96, af0 = -86, af1 = -102, l0 = 3.3, l1 = 2.5, w = 0.26, th = 0.09, s0 = 0.1, s1 = 0.5, z = 0.06 },
+				{ kind = "oval", from = "b1", f0 = 1, f1 = 0.15, n = 6, ao0 = -70, ao1 = -100, af0 = -88, af1 = -104, l0 = 2.6, l1 = 1.6, w = 0.3, th = 0.09, s0 = 0.2, s1 = 0.6, z = 0.12 },
+				{ kind = "oval", from = "b2", f0 = 0.95, f1 = 0.05, n = 8, ao0 = -40, ao1 = -90, af0 = -84, af1 = -102, l0 = 1.5, l1 = 1.1, w = 0.42, th = 0.08, s0 = 0, s1 = 0.2, z = 0.18 },
+				{ kind = "oval", from = "b1", f0 = 0.9, f1 = 0.1, n = 6, ao0 = -60, ao1 = -95, af0 = -90, af1 = -104, l0 = 0.9, l1 = 0.7, w = 0.5, th = 0.08, s0 = 0, s1 = 0.1, z = 0.24 }
 			}
-		end,
-		Crystal = function()
-			local list = {}
-			for i = 1, 6 do
-				local t = (i - 1) / 5
-				list[#list + 1] = feather(lerp(100, -40, t), CRYSTAL_LEN[i], 0.42, 0.42, t, (i % 2) * 0.06, 0.3, false, 0.3, 45)
-			end
-			for i = 1, 5 do
-				list[#list + 1] = feather(lerp(100, -40, (i - 0.5) / 5), CRYSTAL_LEN[i] * 0.5, 0.3, 0.3, i / 6, -0.1, 0.25, false, 0.2, 45)
-			end
-			return list
-		end,
-		Cyber = function()
-			local list = { feather(100, 3.4, 0.2, 0.14, 0, 0, 0.2, false, 0, 0, true) }
-			for i = 0, 6 do
-				local t = i / 6
-				list[#list + 1] = feather(lerp(60, -15, t), 5.2 - 2.6 * t, 0.16, 0.1, t, 0.04, 0.3, false, 0, 0, true)
-			end
-			return list
-		end
+		},
+		Demon = {
+			arm = { l1 = 2.4, l2 = 2.9, a1o = 60, a1f = 90, bo = 44, bf = 172, th = 0.24, shade = 0.1, orb = 0.3 },
+			groups = {
+				{ kind = "bone", from = "b2", f0 = 1, f1 = 1, n = 4, ao0 = 46, ao1 = -58, af0 = -64, af1 = -100, l0 = 5.4, l1 = 3.4, bulge = 0.25, th = 0.14, s0 = 0.1, s1 = 0.3, dust = true },
+				{ kind = "blade", from = "b2", f0 = 1, f1 = 1, n = 1, ao0 = 82, ao1 = 82, af0 = 100, af1 = 100, l0 = 1.2, l1 = 1.2, w = 0.28, s0 = 0.05, s1 = 0.05 },
+				{ kind = "blade", from = "b1", f0 = 0.55, f1 = 0.55, n = 1, ao0 = 110, ao1 = 110, af0 = 120, af1 = 120, l0 = 0.9, l1 = 0.9, w = 0.3, s0 = 0.05, s1 = 0.05 }
+			},
+			webs = { { group = 1, joint = "elbow", close = true, tr = 0.05, shade = 0.85, z = 0.01 } }
+		},
+		Butterfly = {
+			arm = { l1 = 1.5, l2 = 1.4, a1o = 70, a1f = 88, bo = 28, bf = 170, th = 0.1, shade = 0.9, orb = 0.14 },
+			groups = {
+				{ kind = "oval", from = "b1", f0 = 0.15, f1 = 0.15, n = 1, ao0 = 52, ao1 = 52, af0 = 88, af1 = 88, l0 = 4.6, l1 = 4.6, w = 0.66, th = 0.07, s0 = 0.15, s1 = 0.15, dust = true },
+				{ kind = "oval", from = "b1", f0 = 0.15, f1 = 0.15, n = 1, ao0 = -34, ao1 = -34, af0 = 80, af1 = 80, l0 = 3.2, l1 = 3.2, w = 0.66, th = 0.07, s0 = 0.55, s1 = 0.55, z = 0.03 },
+				{ kind = "oval", from = "b1", f0 = 0.15, f1 = 0.15, n = 1, ao0 = 52, ao1 = 52, af0 = 88, af1 = 88, r = 0.5, l0 = 2.7, l1 = 2.7, w = 0.58, th = 0.07, s0 = 1, s1 = 1, z = 0.07 },
+				{ kind = "oval", from = "b1", f0 = 0.15, f1 = 0.15, n = 1, ao0 = -34, ao1 = -34, af0 = 80, af1 = 80, r = 0.4, l0 = 1.9, l1 = 1.9, w = 0.6, th = 0.07, s0 = 0.95, s1 = 0.95, z = 0.09 },
+				{ kind = "oval", from = "b1", f0 = 0.15, f1 = 0.15, n = 1, ao0 = 52, ao1 = 52, af0 = 88, af1 = 88, r = 3, l0 = 1, l1 = 1, w = 1, th = 0.07, s0 = 0.4, s1 = 0.4, z = 0.11 },
+				{ kind = "oval", from = "b1", f0 = 0.15, f1 = 0.15, n = 1, ao0 = -34, ao1 = -34, af0 = 80, af1 = 80, r = 2, l0 = 0.8, l1 = 0.8, w = 1, th = 0.07, s0 = 0.4, s1 = 0.4, z = 0.11 }
+			}
+		},
+		Crystal = {
+			arm = { l1 = 2.2, l2 = 2.4, a1o = 64, a1f = 88, bo = 52, bf = 166, th = 0.14, shade = 0.5, orb = 0.26, glass = true },
+			groups = {
+				{ kind = "blade", glass = true, from = "b2", f0 = 1, f1 = 0.85, n = 6, ao0 = 42, ao1 = -52, af0 = -78, af1 = -100, l0 = 5, l1 = 3.3, bulge = 0.18, w = 0.2, s0 = 0, s1 = 1, tr = 0.12, dust = true },
+				{ kind = "blade", glass = true, from = "b2", f0 = 0.75, f1 = 0.05, n = 5, ao0 = -58, ao1 = -94, af0 = -86, af1 = -102, l0 = 3.4, l1 = 2.4, w = 0.26, s0 = 0.5, s1 = 0.9, tr = 0.12, z = 0.08 },
+				{ kind = "blade", glass = true, from = "b1", f0 = 1, f1 = 0.2, n = 4, ao0 = -76, ao1 = -106, af0 = -90, af1 = -106, l0 = 2.3, l1 = 1.5, w = 0.3, s0 = 0.3, s1 = 0.7, tr = 0.12, z = 0.14 }
+			}
+		},
+		Cyber = {
+			arm = { l1 = 2.2, l2 = 2.4, a1o = 60, a1f = 88, bo = 46, bf = 168, th = 0.1, shade = 0, orb = 0.2, neon = true },
+			groups = {
+				{ kind = "blade", neon = true, from = "b2", f0 = 1, f1 = 0.5, n = 7, ao0 = 46, ao1 = -62, af0 = -74, af1 = -102, l0 = 5.2, l1 = 3, w = 0.09, s0 = 0, s1 = 1, dust = true },
+				{ kind = "blade", neon = true, from = "b1", f0 = 1, f1 = 0.3, n = 4, ao0 = -66, ao1 = -104, af0 = -90, af1 = -106, l0 = 2.8, l1 = 1.6, w = 0.1, s0 = 0.6, s1 = 0.9, z = 0.04 }
+			},
+			webs = { { group = 1, joint = "elbow", close = true, tr = 0.78, shade = 0.5, z = -0.02, neon = true } }
+		}
+	}
+
+	local WING_DUST = {
+		Angel = { rate = 8, life = 1.8, speed = 0.4, accel = -1.4, size = 0.22 },
+		Demon = { rate = 7, life = 1.6, speed = 0.6, accel = 2.2, size = 0.2 },
+		Butterfly = { rate = 10, life = 1.6, speed = 0.5, accel = -0.8, size = 0.2 },
+		Crystal = { rate = 8, life = 1.4, speed = 0.4, accel = -1, size = 0.2 },
+		Cyber = { rate = 9, life = 1.2, speed = 0.8, accel = 0, size = 0.16 }
 	}
 
 	local wings, trails, aura, circle
@@ -31624,61 +31640,262 @@ function Lib.CreateCharFxCore()
 		return c1:Lerp(c2, shade)
 	end
 
-	local function wingPivots(w, torso)
+	local function dustColor(c1, c2, now)
+		return ColorSequence.new(wingColor(c1, c2, 0.9, now), wingColor(c1, c2, 0.9, now):Lerp(wingColor(c1, c2, 0, now), 0.35))
+	end
+
+	local function wingPivot(w, torso)
 		local y = torso.Size.Y * 0.22 + W.Height
 		local z = torso.Size.Z / 2 + 0.12 + W.Back
 		w.piv = { [1] = CFrame.new(0.25 * w.s, y, z), [-1] = CFrame.new(-0.25 * w.s, y, z) }
 		w.h, w.b = W.Height, W.Back
 	end
 
+	local function drawTri(rec, p1, p2, p3, thick)
+		local a, b, c = p1, p2, p3
+		local ab, ac, bc = b - a, c - a, c - b
+		local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
+		if abd > acd and abd > bcd then
+			c, a = a, c
+		elseif acd > bcd and acd > abd then
+			a, b = b, a
+		end
+		ab, ac, bc = b - a, c - a, c - b
+		local normal = ac:Cross(ab)
+		if normal.Magnitude < 1e-4 then
+			return
+		end
+		local right = normal.Unit
+		local up = bc:Cross(right).Unit
+		local back = bc.Unit
+		local height = math.max(math.abs(ab:Dot(up)), 0.02)
+		rec.a.Size = Vector3.new(thick, height, math.max(math.abs(ab:Dot(back)), 0.02))
+		rec.a.CFrame = CFrame.fromMatrix((a + b) / 2, right, up, back)
+		rec.b.Size = Vector3.new(thick, height, math.max(math.abs(ac:Dot(back)), 0.02))
+		rec.b.CFrame = CFrame.fromMatrix((a + c) / 2, -right, up, -back)
+	end
+
+	local function toWorld(B, side, s, v, z)
+		return B * Vector3.new(v.X * side * s, v.Y * s, z * s)
+	end
+
+	local function frameOf(B, side, s, center, dx, dy, z)
+		local x = Vector3.new(dx * side, dy, 0)
+		return B * CFrame.fromMatrix(Vector3.new(center.X * side * s, center.Y * s, z * s), x, Vector3.zAxis:Cross(x), Vector3.zAxis)
+	end
+
+	local function stepSide(w, sd, base, open, phase, amp, sweep)
+		local side, s, spec, cf = sd.side, w.s, w.spec, w.cf
+		local a = spec.arm
+		local B = base * w.piv[side] * CFrame.Angles(0, -side * sweep, 0)
+		local ao = math.clamp(open + amp * sin(phase), 0, 1)
+		local A1 = rad(a.a1f + (a.a1o - a.a1f) * ao)
+		local A2 = A1 - rad(a.bf + (a.bo - a.bf) * ao)
+		local c1, s1, c2, s2 = cos(A1), sin(A1), cos(A2), sin(A2)
+		local E = Vector3.new(c1 * a.l1, s1 * a.l1, 0)
+		local Wr = E + Vector3.new(c2 * a.l2, s2 * a.l2, 0)
+		cf[sd.bone1] = frameOf(B, side, s, E * 0.5, c1, s1, 0)
+		cf[sd.bone2] = frameOf(B, side, s, (E + Wr) * 0.5, c2, s2, 0)
+		if sd.orb1 then
+			cf[sd.orb1] = CFrame.new(toWorld(B, side, s, E, 0))
+			cf[sd.orb2] = CFrame.new(toWorld(B, side, s, Wr, 0))
+		end
+		local groups, thick = sd.groups, w.thick
+		for gi = 1, #groups do
+			local list = groups[gi]
+			for i = 1, #list do
+				local e = list[i]
+				local g = e.g
+				local oi = math.clamp(open + amp * sin(phase - e.lag), 0, 1)
+				local ang = rad(e.af + (e.ao - e.af) * oi)
+				local dx, dy = cos(ang), sin(ang)
+				local from, anchor = g.from
+				if from == "b1" then
+					anchor = E * e.f
+				elseif from == "b2" then
+					anchor = E + (Wr - E) * e.f
+				else
+					anchor = Vector3.zero
+				end
+				local dir, r = Vector3.new(dx, dy, 0), g.r or 0
+				local tip = anchor + dir * (r + e.len)
+				e.tip = tip
+				if e.rec then
+					local half = g.w * e.len * 0.5
+					local root = anchor + dir * r
+					local perp = Vector3.new(-dy, dx, 0) * half
+					drawTri(e.rec, toWorld(B, side, s, root + perp, e.z), toWorld(B, side, s, root - perp, e.z), toWorld(B, side, s, tip, e.z), thick)
+				else
+					cf[e.mi] = frameOf(B, side, s, anchor + dir * (r + e.len * 0.5), dx, dy, e.z)
+				end
+			end
+		end
+		local webs = sd.webs
+		for wi = 1, #webs do
+			local web = webs[wi]
+			local def = web.def
+			local list = groups[def.group]
+			local z = def.z or 0
+			local joint = def.joint == "elbow" and E or def.joint == "wrist" and Wr or Vector3.zero
+			local jw = toWorld(B, side, s, joint, z)
+			local tris, count = web.tris, #list
+			for i = 1, count - 1 do
+				drawTri(tris[i], jw, toWorld(B, side, s, list[i].tip, z), toWorld(B, side, s, list[i + 1].tip, z), thick)
+			end
+			if def.close then
+				drawTri(tris[count], toWorld(B, side, s, Vector3.zero, z), jw, toWorld(B, side, s, list[count].tip, z), thick)
+			end
+		end
+	end
+
+	local function stepWings(w, dt)
+		local torso = w.torso
+		if not torso.Parent then
+			return
+		end
+		local air = w.hum.FloorMaterial == Air
+		local k = math.min(1, dt * 6)
+		w.amp = w.amp + ((air and 0.5 or 0.04) - w.amp) * k
+		w.spd = w.spd + ((air and 9 or 1.6) * W.Flap - w.spd) * k
+		w.phase = w.phase + w.spd * dt
+		local open, phase, amp = W.Open / 100, w.phase, w.amp
+		local sweep = rad(W.Spread) + amp * 0.45 * sin(phase + 0.5)
+		local base = torso.CFrame
+		local sides = w.sides
+		stepSide(w, sides[1], base, open, phase, amp, sweep)
+		stepSide(w, sides[2], base, open, phase, amp, sweep)
+		Workspace:BulkMoveTo(w.mov, w.cf, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+
+	local function newDust(host)
+		local d = WING_DUST[W.Style] or WING_DUST.Angel
+		local e = Instance.new("ParticleEmitter")
+		e.Rate = d.rate
+		e.Lifetime = NumberRange.new(d.life * 0.7, d.life)
+		e.Speed = NumberRange.new(d.speed * 0.5, d.speed)
+		e.Acceleration = Vector3.new(0, d.accel, 0)
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.LightEmission = 0.8
+		e.Drag = 1
+		e.Size = NumberSequence.new({ NSK(0, d.size), NSK(1, 0) })
+		e.Transparency = NumberSequence.new({ NSK(0, 0.15), NSK(1, 1) })
+		e.Rotation = NumberRange.new(0, 360)
+		e.RotSpeed = NumberRange.new(-60, 60)
+		e.Enabled = W.Dust
+		e.Parent = host
+		return e
+	end
+
+	local function wingPiece(w, kind, size, shade, tr, mat)
+		local part = Instance.new(kind == "wedge" and "WedgePart" or "Part")
+		if kind == "bone" then
+			part.Shape = Enum.PartType.Cylinder
+		elseif kind == "orb" then
+			part.Shape = Enum.PartType.Ball
+		end
+		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
+		part.Material, part.Size, part.Transparency = mat, size, tr
+		if kind == "oval" then
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = part
+		end
+		part.Parent = w.model
+		w.paint[#w.paint + 1] = { part, shade }
+		return part
+	end
+
+	local function wingMover(w, part)
+		local mov = w.mov
+		mov[#mov + 1] = part
+		w.cf[#mov] = part.CFrame
+		return #mov
+	end
+
+	local function wingMaterial(def)
+		if def.neon or W.Glow then
+			return Neon
+		end
+		return def.glass and Enum.Material.Glass or Plastic
+	end
+
 	local function buildWings(char, torso, hum, now)
-		local make = WING_SPECS[W.Style]
-		if not make then
+		local spec = WING_SPECS[W.Style]
+		if not spec then
 			return
 		end
 		local s = W.Scale * torso.Size.X / 2
 		local model = Instance.new("Model")
-		local w = { char = char, hum = hum, model = model, items = {}, s = s, amp = 0.1, spd = 2.2, phase = 0, sig = wingSig() }
-		wingPivots(w, torso)
+		local w = {
+			char = char, hum = hum, torso = torso, model = model, spec = spec, s = s, thick = math.max(0.06 * s, 0.05),
+			amp = 0.04, spd = 1.6, phase = 0, sig = wingSig(), mov = {}, cf = {}, paint = {}, dust = {}, sides = {}
+		}
+		wingPivot(w, torso)
 		local c1, c2 = wingPalette()
 		w.c1, w.c2 = c1, c2
-		for _, spec in ipairs(make()) do
-			local len, wid, thk = spec.len * s, spec.wid * s, math.max(spec.thk * s, 0.05)
-			local a = rad(spec.a)
-			local dist = spec.r0 * s + len / 2
-			for side = -1, 1, 2 do
-				local part = Instance.new("Part")
-				if spec.cyl then
-					part.Shape = Enum.PartType.Cylinder
-					part.Size = Vector3.new(thk, wid, len)
-				else
-					part.Size = Vector3.new(len, wid, thk)
-				end
-				part.Material = (spec.neon or W.Glow) and Neon or Plastic
-				part.Color = wingColor(c1, c2, spec.shade, now)
-				part.Transparency = spec.tr
-				part.CanCollide = false
-				part.CanQuery = false
-				part.CanTouch = false
-				part.CastShadow = false
-				part.Massless = true
-				local cf = CFrame.new(cos(a) * side * dist, sin(a) * dist, spec.z * s) * CFrame.Angles(0, 0, side > 0 and a or PI - a)
-				if spec.cyl then
-					cf = cf * CFrame.Angles(0, PI / 2, 0)
-				else
-					cf = cf * CFrame.Angles(rad(spec.roll), 0, 0)
-				end
-				local weld = Instance.new("Weld")
-				weld.Part0 = torso
-				weld.Part1 = part
-				weld.C0 = w.piv[side] * cf
-				weld.Parent = part
-				part.Parent = model
-				w.items[#w.items + 1] = { part = part, weld = weld, cf = cf, side = side, shade = spec.shade }
+		local arm = spec.arm
+		local armMat = wingMaterial(arm)
+		local orbSize = (arm.orb or 0) * 2 * s
+		for side = 1, -1, -2 do
+			local sd = { side = side, groups = {}, webs = {} }
+			sd.bone1 = wingMover(w, wingPiece(w, "bone", Vector3.new(arm.l1 * s, arm.th * s, arm.th * s), arm.shade, 0, armMat))
+			sd.bone2 = wingMover(w, wingPiece(w, "bone", Vector3.new(arm.l2 * s, arm.th * s, arm.th * s), arm.shade, 0, armMat))
+			if arm.orb then
+				sd.orb1 = wingMover(w, wingPiece(w, "orb", Vector3.new(orbSize, orbSize, orbSize), arm.shade, 0, armMat))
+				sd.orb2 = wingMover(w, wingPiece(w, "orb", Vector3.new(orbSize, orbSize, orbSize), arm.shade, 0, armMat))
 			end
+			for gi, g in ipairs(spec.groups) do
+				local list = {}
+				sd.groups[gi] = list
+				local mat = wingMaterial(g)
+				for i = 1, g.n do
+					local t = g.n == 1 and 0 or (i - 1) / (g.n - 1)
+					local len = lerp(g.l0, g.l1, t) * (1 + (g.bulge or 0) * sin(PI * t))
+					local shade = lerp(g.s0 or 0, g.s1 or 1, t)
+					local e = {
+						g = g, len = len, ao = lerp(g.ao0, g.ao1, t), af = lerp(g.af0, g.af1, t), f = lerp(g.f0, g.f1, t),
+						z = (g.z or 0) + (i - 1) * 0.012, lag = (g.lag or 0.5) * t + gi * 0.12, tip = Vector3.zero
+					}
+					local host
+					if g.kind == "blade" then
+						local tiny = Vector3.new(0.05, 0.05, 0.05)
+						e.rec = { a = wingPiece(w, "wedge", tiny, shade, g.tr or 0, mat), b = wingPiece(w, "wedge", tiny, shade, g.tr or 0, mat) }
+						host = e.rec.a
+					elseif g.kind == "bone" then
+						host = wingPiece(w, "bone", Vector3.new(len * s, g.th * s, g.th * s), shade, g.tr or 0, mat)
+						e.mi = wingMover(w, host)
+					else
+						host = wingPiece(w, "oval", Vector3.new(len * s, math.max(len * g.w * s, 0.05), math.max(g.th * s, 0.05)), shade, g.tr or 0, mat)
+						e.mi = wingMover(w, host)
+					end
+					if g.dust and i == math.ceil(g.n / 2) then
+						w.dust[#w.dust + 1] = newDust(host)
+					end
+					list[i] = e
+				end
+			end
+			for _, def in ipairs(spec.webs or {}) do
+				local count = #sd.groups[def.group]
+				local mat = (def.neon or W.Glow) and Neon or Plastic
+				local tris = {}
+				local tiny = Vector3.new(0.05, 0.05, 0.05)
+				for i = 1, count - 1 + (def.close and 1 or 0) do
+					tris[i] = { a = wingPiece(w, "wedge", tiny, def.shade, def.tr or 0, mat), b = wingPiece(w, "wedge", tiny, def.shade, def.tr or 0, mat) }
+				end
+				sd.webs[#sd.webs + 1] = { def = def, tris = tris }
+			end
+			w.sides[#w.sides + 1] = sd
+		end
+		for i = 1, #w.paint do
+			local item = w.paint[i]
+			item[1].Color = wingColor(c1, c2, item[2], now)
+		end
+		for i = 1, #w.dust do
+			w.dust[i].Color = dustColor(c1, c2, now)
 		end
 		model.Parent = holder()
 		wings = w
+		pcall(stepWings, w, 0)
 	end
 
 	local function syncWings(char, hum, now)
@@ -31697,31 +31914,27 @@ function Lib.CreateCharFxCore()
 		if not w then
 			return
 		end
+		w.torso = torso
 		if w.h ~= W.Height or w.b ~= W.Back then
-			wingPivots(w, torso)
+			wingPivot(w, torso)
+		end
+		local dust = w.dust
+		for i = 1, #dust do
+			if dust[i].Enabled ~= W.Dust then
+				dust[i].Enabled = W.Dust
+			end
 		end
 		local c1, c2 = wingPalette()
 		if W.Rainbow or c1 ~= w.c1 or c2 ~= w.c2 then
 			w.c1, w.c2 = c1, c2
-			local items = w.items
-			for i = 1, #items do
-				local it = items[i]
-				it.part.Color = wingColor(c1, c2, it.shade, now)
+			local paint = w.paint
+			for i = 1, #paint do
+				local item = paint[i]
+				item[1].Color = wingColor(c1, c2, item[2], now)
 			end
-		end
-	end
-
-	local function stepWings(w, dt)
-		local air = w.hum.FloorMaterial == Air
-		local k = math.min(1, dt * 6)
-		w.amp = w.amp + ((air and 0.55 or 0.1) - w.amp) * k
-		w.spd = w.spd + ((air and 9 or 2.2) * W.Flap - w.spd) * k
-		w.phase = w.phase + w.spd * dt
-		local spread, phase, amp, piv, items = rad(W.Spread), w.phase, w.amp, w.piv, w.items
-		for i = 1, #items do
-			local it = items[i]
-			local th = spread + amp * sin(phase - it.shade * 0.9)
-			it.weld.C0 = piv[it.side] * CFrame.Angles(0, -it.side * th, 0) * it.cf
+			for i = 1, #dust do
+				dust[i].Color = dustColor(c1, c2, now)
+			end
 		end
 	end
 
@@ -32098,6 +32311,7 @@ function Lib.BuildCharFxFeatures(group, Kit, FX)
 		"Wings",
 		C("Wings Style", W, "Style", FX.wingStyles),
 		S("Wings Size", "Size of the wings", W, "Scale", 0.5, 2.5, 0.1),
+		S("Wings Open", "How wide the wings are held open", W, "Open", 0, 100, 5, "%"),
 		S("Wings Spread", "How far the wings are swept back", W, "Spread", 0, 80, 1, "°"),
 		S("Wings Flap Speed", "Flapping speed on the ground and in the air", W, "Flap", 0.2, 3, 0.1),
 		"Position",
@@ -32108,7 +32322,8 @@ function Lib.BuildCharFxFeatures(group, Kit, FX)
 		K("Wings Color 1", W, "Color1"),
 		K("Wings Color 2", W, "Color2"),
 		T("Wings Rainbow", "Animated rainbow colors", W, "Rainbow"),
-		T("Wings Glow", "Makes the feathers glow", W, "Glow")
+		T("Wings Glow", "Makes the feathers glow", W, "Glow"),
+		T("Wings Dust", "Glittering dust drifts off the wings", W, "Dust")
 	}
 
 	local trailRows = {
@@ -32146,7 +32361,7 @@ function Lib.BuildCharFxFeatures(group, Kit, FX)
 		T("Magic Circle Rainbow", "Rainbow colors", CI, "Rainbow")
 	}
 
-	Feature(group, "Wings", "Animated wings: Angel, Demon, Butterfly, Crystal and Cyber", W, "Wings", 600, wingRows)
+	Feature(group, "Wings", "Animated wings: Angel, Demon, Butterfly, Crystal and Cyber", W, "Wings", 680, wingRows)
 	Feature(group, "Leg Trails", "Glowing trails behind your legs", TR, "Leg Trails", 520, trailRows)
 	Feature(group, "Aura", "Particles around your character", AU, "Aura", 430, auraRows)
 	Feature(group, "Magic Circle", "Rotating rune circle under your feet", CI, "Magic Circle", 430, circleRows)
@@ -43262,7 +43477,7 @@ do
 
 		local function Refit(character)
 			if not character then return end
-			task.defer(function()
+			local function Pass()
 				local layers = {}
 				for _, child in ipairs(character:GetChildren()) do
 					if child:IsA("Accessory") then
@@ -43275,7 +43490,10 @@ do
 				for _, layer in ipairs(layers) do pcall(function() layer.Enabled = false end) end
 				Services.Run.Heartbeat:Wait()
 				for _, layer in ipairs(layers) do pcall(function() layer.Enabled = true end) end
-			end)
+			end
+			task.defer(Pass)
+			task.delay(0.7, function() if character.Parent then Pass() end end)
+			task.delay(2.5, function() if character.Parent then Pass() end end)
 		end
 
 		local function Retarget(old, skin)
@@ -43290,8 +43508,20 @@ do
 				local copy = target:Clone()
 				copy.Parent = old
 				fit.Copy = copy
+				target:Destroy()
 			end
 			if old:IsA("MeshPart") and skin:IsA("MeshPart") then
+				fit.MeshId = old.MeshId
+				if pcall(function() old.MeshId = skin.MeshId end) and old.MeshId == skin.MeshId then
+					fit.Mode = "id"
+				else
+					local ok, template = pcall(old.Clone, old)
+					if ok and template and pcall(old.ApplyMesh, old, skin) then
+						fit.Template, fit.Mode = template, "apply"
+					elseif template then
+						template:Destroy()
+					end
+				end
 				local a, b = old.MeshSize, skin.MeshSize
 				if a.X > 0 and a.Y > 0 and a.Z > 0 and b.X > 0 and b.Y > 0 and b.Z > 0 then
 					local size = Vector3.new(a.X * skin.Size.X / b.X, a.Y * skin.Size.Y / b.Y, a.Z * skin.Size.Z / b.Z)
@@ -43307,6 +43537,12 @@ do
 		local function Restore(fit)
 			if fit.Copy then pcall(fit.Copy.Destroy, fit.Copy) end
 			if fit.Target then pcall(function() fit.Target.Parent = fit.Old end) end
+			if fit.Mode == "id" then
+				pcall(function() fit.Old.MeshId = fit.MeshId end)
+			elseif fit.Mode == "apply" and fit.Template then
+				pcall(fit.Old.ApplyMesh, fit.Old, fit.Template)
+			end
+			if fit.Template then pcall(fit.Template.Destroy, fit.Template) end
 			pcall(function() fit.Old.Size = fit.Size end)
 		end
 
@@ -43505,6 +43741,7 @@ do
 				if object:IsA("JointInstance") or object:IsA("LuaSourceContainer") or object:IsA("FaceControls") then object:Destroy() end
 			end
 			local kept, got = {}, {}
+			local fitTotal, fitWrap, fitMesh = 0, 0, 0
 			for _, slot in ipairs(fresh) do
 				for _, name in ipairs(Slots[slot]) do
 					local skin, old = model:FindFirstChild(name), character:FindFirstChild(name)
@@ -43535,6 +43772,10 @@ do
 						Pieces[name] = { Skin = skin, Weld = weld, Owner = assetId, Atts = atts, Fit = Retarget(old, skin) }
 						kept[skin] = true
 						got[slot] = true
+						local fit = Pieces[name].Fit
+						fitTotal += 1
+						if fit.Copy then fitWrap += 1 end
+						if fit.Mode then fitMesh += 1 end
 					end
 				end
 			end
@@ -43542,6 +43783,7 @@ do
 				model:Destroy()
 				return Fail("Could not load this body")
 			end
+			warn(string.format("[SeptusHub] Body fit: wrap %d/%d, mesh %d/%d", fitWrap, fitTotal, fitMesh, fitTotal))
 			local modelHum = model:FindFirstChildOfClass("Humanoid")
 			for _, child in ipairs(model:GetChildren()) do
 				if child ~= modelHum and not kept[child] then child:Destroy() end
