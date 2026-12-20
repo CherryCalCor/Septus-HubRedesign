@@ -9867,7 +9867,7 @@ function Lib.BuildUpdateLog(view)
 			}
 		},
 		{
-			version = "V4.3", date = "Dec 20",
+			version = "V4.3", date = "Dec 19",
 			notes = {
 				"Adding Character Effects to Features > Visuals > Models: Wings in five styles (Angel, Demon, Butterfly, Crystal and Cyber) that flap faster in the air, Leg Trails in six styles with a flat ribbon mode and sparks, an Aura with four particle styles and a Magic Circle that rotates on the ground under your feet, all with their own colors, rainbow and glow settings.",
 				"Adding new Pet: Krampus - a horned winter beast with a chain, a sack and a birch rod, unlocked on the final day of the Bloody New Year event.",
