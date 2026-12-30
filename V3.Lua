@@ -262,8 +262,8 @@ local Refs = App.Refs
 
 Lib.Conns = {}
 Lib.Version = {
-	Current = "4.3.1",
-	Display = "V4.3.1",
+	Current = "4.3.2",
+	Display = "V4.3.2",
 	Url = "https://raw.githubusercontent.com/CherryCalCor/Septus-HubRedesign/refs/heads/main/version.json",
 	Repo = "https://github.com/CherryCalCor/Septus-HubRedesign",
 	Status = "idle",
@@ -4015,6 +4015,29 @@ do
 		["Adding Character Effects to Features > Visuals > Models: Wings in five styles (Angel, Demon, Butterfly, Crystal and Cyber) that flap faster in the air, Leg Trails in six styles with a flat ribbon mode and sparks, an Aura with four particle styles and a Magic Circle that rotates on the ground under your feet, all with their own colors, rainbow and glow settings."] = "Добавлены эффекты персонажа в Features > Visuals > Models: крылья в пяти стилях (ангел, демон, бабочка, кристалл и кибер), которые чаще машут в воздухе, следы от ног в шести стилях с режимом плоской ленты и искрами, аура в четырёх стилях частиц и магический круг, вращающийся на земле под ногами, у всех есть свои цвета, радуга и свечение.",
 		["Adding new Pet: Krampus - a horned winter beast with a chain, a sack and a birch rod, unlocked on the final day of the Bloody New Year event."] = "Добавлен новый питомец Крампус: рогатый зимний зверь с цепью, мешком и берёзовой розгой, выдаётся в финальный день ивента Bloody New Year.",
 		["Bloody New Year"] = "Кровавый Новый год",
+		["Adding a New Year gift: everyone who opens Septus Hub on January 1, 2027 (only that day) gets the First Dawn 2027 theme, a badge, a profile frame, an avatar ring, a cursor effect and a personal prediction for the year. The gift stays forever."] = "Добавлен новогодний подарок: все, кто откроет Septus Hub 1 января 2027 года (только в этот день), получат тему First Dawn 2027, значок, рамку профиля, кольцо аватарки, эффект курсора и личное предсказание на год. Подарок остаётся навсегда.",
+		["Reworked the New Year Gold theme: a warmer gold palette, a hanging light garland, golden fireworks, a night city with lit windows and falling gold snow."] = "Переработана тема New Year Gold: более тёплая золотая палитра, висящая гирлянда, золотые салюты, ночной город с горящими окнами и золотой снег.",
+		["Reworked the Bloody New Year theme: a deeper crimson palette, a blood eclipse, cracked dripping baubles, red fireworks, a dark pine forest with watching eyes and two layers of snow."] = "Переработана тема Bloody New Year: более глубокая багровая палитра, кровавое затмение, треснувшие шары с каплями, красные салюты, тёмный еловый лес с глазами и два слоя снега.",
+		["A gift for everyone who came on January 1st"] = "Подарок всем, кто зашёл 1 января",
+		["Open the gift"] = "Открыть подарок",
+		["Your gift"] = "Твой подарок",
+		["It stays with you forever"] = "Он останется с тобой навсегда",
+		["Wear everything"] = "Надеть всё",
+		["Later"] = "Позже",
+		["New Year gift 2027"] = "Новогодний подарок 2027",
+		["First Dawn 2027"] = "Первый рассвет 2027",
+		["First of 2027"] = "Первый в 2027",
+		["Dawn Edge"] = "Рассветная рамка",
+		["Rising Sun"] = "Восходящее солнце",
+		["Dawn Sparks"] = "Искры рассвета",
+		["In 2027 you will finally finish what you keep putting off"] = "В 2027 ты наконец доделаешь то, что всё откладываешь",
+		["2027 will bring you a friend you will play with for a long time"] = "2027 подарит тебе друга, с которым вы будете играть ещё долго",
+		["In 2027 luck will be on your side more often than you expect"] = "В 2027 удача будет на твоей стороне чаще, чем ты ждёшь",
+		["2027 is your year to start something of your own"] = "2027 — твой год, чтобы начать что-то своё",
+		["In 2027 one brave decision of yours will pay off"] = "В 2027 одно твоё смелое решение окупится",
+		["2027 will give you more calm evenings and good news"] = "2027 даст тебе больше спокойных вечеров и хороших новостей",
+		["In 2027 you will get better at the thing you love"] = "В 2027 ты станешь сильнее в любимом деле",
+		["2027 will surprise you in a good way"] = "2027 приятно тебя удивит",
 		["Bloody New Year Shader"] = "Шейдер Bloody New Year",
 		["Shard restored"] = "Осколок восстановлен",
 		["Ready to claim"] = "Готово к получению",
@@ -7140,10 +7163,10 @@ do
 			loops[#loops + 1] = Tweens:Create(inst, TweenInfo.new(seconds, Linear, Out, -1), { Rotation = inst.Rotation + 360 })
 		end
 
-		function S.Cycle(inst, seconds, goal, wait)
+		function S.Cycle(inst, seconds, goal, wait, style)
 			local origin = {}
 			for key in pairs(goal) do origin[key] = inst[key] end
-			cycles[#cycles + 1] = { inst = inst, origin = origin, tween = Tweens:Create(inst, TweenInfo.new(seconds, Linear, Out, -1, false, wait or 0), goal) }
+			cycles[#cycles + 1] = { inst = inst, origin = origin, tween = Tweens:Create(inst, TweenInfo.new(seconds, style or Linear, Out, -1, false, wait or 0), goal) }
 		end
 
 		function S.Drift(inst, x, y, seconds, back)
@@ -7725,43 +7748,6 @@ do
 		end
 	end
 
-	Kinds.newyear = function(S)
-		local rng = S.rng
-		local Gold, Silver, Pink, Blue = C3(255, 214, 92), C3(224, 230, 240), C3(255, 120, 190), C3(110, 190, 255)
-		local tones = { Gold, Pink, Blue, Silver }
-		for side = 0, 1 do
-			local dir = side == 0 and -1 or 1
-			for i = 1, 4 do
-				local pivot = S.Frame({
-					Name = "Streamer", Size = UDim2.fromOffset(2, 2), Position = UDim2.new(side, side == 0 and 4 + i * 6 or -(4 + i * 6), 0, 0),
-					BackgroundTransparency = 1, Rotation = dir * 6
-				})
-				S.Frame({
-					Name = "Ribbon", Size = UDim2.fromOffset(3, 22 + i * 9), AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = tones[i], BackgroundTransparency = 0.2, Parent = pivot,
-					Lib.Create("UICorner", { CornerRadius = Circle })
-				})
-				S.Loop(pivot, 1.6 + i * 0.35, { Rotation = -dir * 14 })
-			end
-		end
-		for i = 1, 12 do
-			local spark = S.Glyph({ text = "\u{2726}", size = rng:NextInteger(9, 15), x = rng:NextNumber(0.04, 0.96), y = rng:NextNumber(0.08, 0.92), color = i % 2 == 0 and Gold or Silver, alpha = 0.2 })
-			S.Loop(spark, 0.8 + rng:NextNumber() * 1.4, { TextTransparency = 0.92, Rotation = 45 })
-		end
-		for _ = 1, 16 do
-			local bit = S.Frame({
-				Name = "Confetti", Size = UDim2.fromOffset(rng:NextInteger(4, 7), rng:NextInteger(3, 5)), AnchorPoint = Anchor, BackgroundColor3 = tones[rng:NextInteger(1, 4)],
-				BackgroundTransparency = rng:NextNumber(0.15, 0.4), Rotation = rng:NextInteger(0, 180)
-			})
-			S.Fall(bit, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(-0.06, 0.06), 9 + rng:NextNumber() * 7)
-			S.Spin(bit, 3 + rng:NextNumber() * 4)
-		end
-		for _ = 1, 12 do
-			local bubble = S.Dot({ size = rng:NextInteger(3, 6), color = White, alpha = rng:NextNumber(0.5, 0.8) })
-			S.Fall(bubble, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(-0.03, 0.03), 8 + rng:NextNumber() * 6, true)
-		end
-		S.Glyph({ text = "2027", size = 44, x = 0.9, y = 0.9, color = Gold, alpha = 0.9 })
-	end
-
 	Kinds.hearth = function(S)
 		local rng = S.rng
 		local Flame, Ember, Wood, Brick = C3(255, 150, 54), C3(255, 196, 96), C3(96, 58, 34), C3(104, 66, 48)
@@ -8074,6 +8060,64 @@ do
 		end
 	end
 
+	local function Burst(S, x, y, radius, count, color, seconds)
+		for i = 1, count do
+			local angle = i / count * math.pi * 2
+			local reach = radius * (i % 2 == 0 and 1 or 0.62)
+			local spark = S.Dot({ size = i % 2 == 0 and 3 or 2, x = x, y = y, color = color })
+			S.Cycle(spark, seconds, { Position = UDim2.new(x, math.cos(angle) * reach, y, math.sin(angle) * reach + radius * 0.3) }, 0, Quad)
+			S.Cycle(spark, seconds, { BackgroundTransparency = 1 }, 0, Enum.EasingStyle.Quart)
+		end
+	end
+
+	local function Snowfall(S, count, color, small, big, low, high, speed)
+		local rng = S.rng
+		for _ = 1, count do
+			local flake = S.Dot({ size = rng:NextInteger(small, big), color = color, alpha = rng:NextNumber(low, high) })
+			S.Fall(flake, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(-0.06, 0.06), speed + rng:NextNumber() * speed * 0.6)
+		end
+	end
+
+	Kinds.newyear = function(S)
+		local rng = S.rng
+		local Gold, Champagne, Night = C3(232, 190, 96), C3(255, 236, 190), C3(6, 5, 4)
+		Sky.Wash(S, true, 0.42, C3(10, 9, 8), C3(150, 108, 40), 1, 0.74)
+		Sky.Twinkle(S, 16, 0.55, Champagne, 0.35, 0.75)
+		for i = 0, 36 do
+			local x = i / 36
+			local y = 4 + math.floor(math.abs(math.sin(x * math.pi * 3)) * 15)
+			S.Dot({ size = 2, x = x, oy = y, color = Gold, alpha = 0.55 })
+			if i % 2 == 1 then
+				local halo = S.Dot({ size = 13, x = x, oy = y + 5, color = Gold, alpha = 0.84 })
+				S.Dot({ size = 5, x = x, oy = y + 5, color = Champagne, alpha = 0.05 })
+				S.Loop(halo, 1.1 + (i % 5) * 0.35, { BackgroundTransparency = 0.97 })
+			end
+		end
+		Burst(S, 0.17, 0.27, 58, 18, Gold, 2.9)
+		Burst(S, 0.81, 0.2, 72, 22, Champagne, 3.7)
+		Burst(S, 0.6, 0.38, 40, 14, White, 2.3)
+		local x = 0
+		while x < 1 do
+			local width, height = rng:NextInteger(26, 46), rng:NextInteger(18, 48)
+			local house = S.Frame({ Name = "House", Size = UDim2.fromOffset(width, height), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(x, 1), BackgroundColor3 = Night, BackgroundTransparency = 0.2 })
+			S.Frame({ Parent = house, Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Gold, BackgroundTransparency = 0.6 })
+			for row = 0, (height - 12) // 9 do
+				for column = 0, (width - 10) // 9 do
+					if rng:NextNumber() < 0.3 then
+						local window = S.Frame({ Parent = house, Size = UDim2.fromOffset(3, 4), Position = UDim2.fromOffset(5 + column * 9, 6 + row * 9), BackgroundColor3 = Champagne, BackgroundTransparency = 0.25 })
+						if rng:NextNumber() < 0.25 then S.Loop(window, 2 + rng:NextNumber() * 3, { BackgroundTransparency = 0.9 }) end
+					end
+				end
+			end
+			x += (width + 3) / 620
+		end
+		for _ = 1, 7 do
+			local bokeh = S.Dot({ size = rng:NextInteger(14, 30), color = Gold, alpha = rng:NextNumber(0.9, 0.95) })
+			S.Fall(bokeh, rng:NextNumber(), rng:NextNumber(), rng:NextNumber(-0.04, 0.04), 18 + rng:NextNumber() * 10, true)
+		end
+		Snowfall(S, 24, Champagne, 2, 3, 0.25, 0.65, 10)
+	end
+
 	Kinds.bloodmoon = function(S)
 		local rng = S.rng
 		Sky.Wash(S, false, 0.6, C3(78, 6, 16), C3(14, 4, 6), 0.45, 1)
@@ -8213,29 +8257,70 @@ do
 
 	Kinds.newbloody = function(S)
 		local rng = S.rng
-		Sky.Wash(S, false, 0.65, C3(80, 8, 22), C3(16, 3, 8), 0.4, 1)
-		Sky.Wash(S, true, 0.45, C3(16, 3, 8), C3(190, 120, 40), 1, 0.7)
-		Sky.Twinkle(S, 22, 0.55, C3(255, 230, 200), 0.3, 0.7)
-		local year = S.Glyph({ text = "2027", size = 84, x = 0.5, y = 0.78, color = C3(255, 196, 96), alpha = 0.9 })
-		S.Loop(year, 2.8, { TextTransparency = 0.78 })
-		local bursts = { { 0.2, 0.26, C3(255, 60, 70), 0 }, { 0.52, 0.16, C3(255, 206, 100), 0.9 }, { 0.82, 0.3, C3(255, 244, 226), 1.7 } }
-		for _, b in ipairs(bursts) do
-			local holder = Lib.Create("CanvasGroup", {
-				Name = "Burst", Size = UDim2.fromOffset(10, 10), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(b[1], b[2]), BackgroundTransparency = 1, Parent = S.root
-			})
-			for i = 0, 15 do
-				S.Frame({
-					Parent = holder, Size = UDim2.new(0, 2, 0.5, 0), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.5), Rotation = i * 22.5,
-					BackgroundColor3 = i % 2 == 0 and b[3] or White, Lib.Create("UICorner", { CornerRadius = Circle })
-				})
+		local Blood, Deep, Bone = C3(214, 30, 52), C3(96, 6, 20), C3(255, 224, 214)
+		Sky.Wash(S, false, 0.6, C3(70, 4, 18), C3(13, 3, 6), 0.45, 1)
+		Sky.Wash(S, true, 0.4, C3(13, 3, 6), C3(126, 8, 28), 1, 0.7)
+		Sky.Twinkle(S, 16, 0.55, Bone, 0.4, 0.8)
+		S.Loop(S.Dot({ size = 178, x = 0.84, y = 0.24, color = Blood, alpha = 0.93 }), 3.6, { BackgroundTransparency = 0.98, Size = UDim2.fromOffset(214, 214) })
+		S.Dot({ size = 100, x = 0.84, y = 0.24, color = C3(255, 60, 66), alpha = 0.35 })
+		S.Dot({ size = 92, x = 0.84, y = 0.24, ox = -6, oy = -4, color = C3(20, 2, 6), alpha = 0.08 })
+		Burst(S, 0.3, 0.3, 62, 18, Blood, 3.1)
+		Burst(S, 0.58, 0.18, 46, 14, Bone, 2.4)
+		for i, spec in ipairs({ { 0.05, 34, 22 }, { 0.12, 62, 16 }, { 0.19, 22, 13 }, { 0.93, 20, 14 } }) do
+			local x, length, size = spec[1], spec[2], spec[3]
+			local pivot = S.Frame({ Name = "Bauble", Size = UDim2.fromOffset(2, 2), Position = UDim2.fromScale(x, 0), BackgroundTransparency = 1, Rotation = -5 })
+			Piece(pivot, { x = 1, y = length / 2, w = 1, h = length, color = C3(150, 154, 166), alpha = 0.35 })
+			Piece(pivot, { x = 1, y = length + 1, w = 7, h = 5, r = 1, color = C3(150, 154, 166) })
+			local ball = Piece(pivot, { x = 1, y = length + 3 + size / 2, w = size, h = size, r = true, grad = ColorSequence.new(Blood, Deep), grot = 60 })
+			S.Dot({ size = 3, x = 0.3, y = 0.27, color = Bone, alpha = 0.3, parent = ball })
+			if i < 3 then
+				for k, crack in ipairs({ { 0, -3, 28 }, { 2, 2, -34 }, { -1, 6, 20 } }) do
+					Piece(pivot, { x = 1 + crack[1], y = length + 3 + size / 2 + crack[2], w = 1, h = 7 - k, color = C3(14, 2, 4), rot = crack[3] })
+				end
+				local drop = S.Dot({ size = 4, ox = 1, oy = length + size + 4, color = Blood, parent = pivot })
+				S.Cycle(drop, 1.8 + i * 0.5, { Position = UDim2.fromOffset(1, length + size + 46), BackgroundTransparency = 1 }, 0, Quad)
 			end
-			S.Cycle(holder, 2.6, { Size = UDim2.fromOffset(170, 170), GroupTransparency = 1 }, b[4])
+			S.Loop(pivot, 2.2 + i * 0.3, { Rotation = 5 })
 		end
-		Drips(S, C3(176, 8, 26), 12)
-		for _ = 1, 26 do
-			local confetti = S.Dot({ size = rng:NextInteger(3, 5), color = rng:NextInteger(0, 1) == 0 and C3(255, 196, 96) or C3(255, 60, 70), alpha = rng:NextNumber(0.1, 0.5) })
-			S.Fall(confetti, rng:NextNumber(0, 1), rng:NextNumber(), rng:NextNumber(-0.06, 0.06), 6 + rng:NextNumber() * 8)
+		for _, layer in ipairs({ { 12, C3(46, 5, 14), 0.3, 40, 66 }, { 9, C3(6, 1, 3), 0.15, 24, 46 } }) do
+			for i = 1, layer[1] do
+				local x, h = (i - 0.5) / layer[1] + rng:NextNumber(-0.02, 0.02), rng:NextInteger(layer[4], layer[5])
+				for tier = 0, 6 do
+					S.Frame({ Name = "Pine", Size = UDim2.fromOffset(30 - tier * 4, h // 7 + 1), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(x, 0, 1, -tier * (h // 7)), BackgroundColor3 = layer[2], BackgroundTransparency = layer[3] })
+				end
+			end
 		end
+		for _, spot in ipairs({ { 0.27, -16 }, { 0.72, -22 } }) do
+			for side = -1, 1, 2 do
+				local eye = S.Dot({ size = 4, x = spot[1], y = 1, ox = side * 5, oy = spot[2], color = C3(255, 56, 56) })
+				S.Loop(eye, 1.4 + spot[1] * 2, { BackgroundTransparency = 1 })
+			end
+		end
+		Snowfall(S, 26, Blood, 2, 3, 0.2, 0.6, 9)
+		Snowfall(S, 10, Bone, 3, 5, 0.55, 0.8, 6)
+	end
+
+	Kinds.firstdawn = function(S)
+		local rng = S.rng
+		local Sun, Glow = C3(255, 226, 170), C3(255, 150, 96)
+		Sky.Wash(S, false, 0.55, C3(44, 28, 88), C3(14, 12, 24), 0.55, 1)
+		Sky.Wash(S, true, 0.55, C3(120, 56, 96), C3(255, 150, 92), 1, 0.64)
+		Sky.Twinkle(S, 18, 0.45, White, 0.35, 0.75)
+		for i, ring in ipairs({ { 250, 0.95 }, { 180, 0.91 }, { 122, 0.84 } }) do
+			S.Loop(S.Dot({ size = ring[1], x = 0.5, y = 1, color = Glow, alpha = ring[2] }), 3 + i, { BackgroundTransparency = ring[2] + 0.04 })
+		end
+		S.Dot({ size = 80, x = 0.5, y = 1, color = Sun, alpha = 0.18 })
+		S.Dot({ size = 420, x = 0.06, y = 1, oy = 186, color = C3(30, 18, 46), alpha = 0.12 })
+		S.Dot({ size = 460, x = 0.96, y = 1, oy = 210, color = C3(22, 14, 36), alpha = 0.12 })
+		for i = 1, 8 do
+			local size = rng:NextInteger(7, 13)
+			local lantern = S.Frame({ Name = "Lantern", Size = UDim2.fromOffset(size, size * 4 // 3), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = C3(255, 176, 92), BackgroundTransparency = 0.2, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 4) }) })
+			S.Dot({ size = size * 2, x = 0.5, y = 0.5, color = Glow, alpha = 0.86, parent = lantern })
+			S.Frame({ Parent = lantern, Size = UDim2.fromOffset(size - 4, 2), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), BackgroundColor3 = Sun })
+			S.Fall(lantern, (i - 0.5) / 8 + rng:NextNumber(-0.04, 0.04), rng:NextNumber(), rng:NextNumber(-0.08, 0.08), 16 + rng:NextNumber() * 12, true)
+		end
+		Sky.Meteor(S, 0.55, 0.08, 24, 6)
+		Snowfall(S, 20, C3(255, 240, 232), 2, 3, 0.35, 0.7, 12)
 	end
 
 	local scenes, current = {}, nil
@@ -9858,7 +9943,15 @@ end
 function Lib.BuildUpdateLog(view)
 	local releases = {
 		{
-			version = "V4.3.1", date = "Dec 20", latest = true,
+			version = "V4.3.2", date = "Dec 31", latest = true,
+			notes = {
+				"Adding a New Year gift: everyone who opens Septus Hub on January 1, 2027 (only that day) gets the First Dawn 2027 theme, a badge, a profile frame, an avatar ring, a cursor effect and a personal prediction for the year. The gift stays forever.",
+				"Reworked the New Year Gold theme: a warmer gold palette, a hanging light garland, golden fireworks, a night city with lit windows and falling gold snow.",
+				"Reworked the Bloody New Year theme: a deeper crimson palette, a blood eclipse, cracked dripping baubles, red fireworks, a dark pine forest with watching eyes and two layers of snow."
+			}
+		},
+		{
+			version = "V4.3.1", date = "Dec 20",
 			notes = {
 				"Fixed the Home sidebar after the Bloody New Year tab was added: scrolling the list of sections no longer slides it over the Search bar, the list now starts under the search and scrolls inside its own area (the Settings sidebar got the same fix).",
 				"Fixed layered clothing still fitting the old body instead of the new one from Marketplace > Body > Full Bodies: the hidden original body parts now take the mesh, size and cage of the chosen body, and clothing is refitted several times while the cages load, then goes back to the original fit when the body is taken off.",
@@ -12992,7 +13085,7 @@ function Lib.SetupAdvent()
 		{ "Evergreen", C3(5, 20, 14), C3(9, 34, 24), C3(15, 52, 36), C3(230, 255, 240), C3(128, 188, 150), C3(64, 224, 132), C3(24, 68, 48), "evergreen" },
 		{ "Gingerbread", C3(26, 15, 8), C3(42, 25, 12), C3(62, 37, 18), C3(255, 243, 228), C3(204, 162, 122), C3(255, 168, 68), C3(84, 52, 26), "gingerbread" },
 		{ "Christmas Eve", C3(17, 8, 22), C3(31, 13, 38), C3(48, 21, 57), C3(255, 245, 234), C3(208, 160, 200), C3(255, 200, 84), C3(72, 34, 84), "christmas" },
-		{ "New Year Gold", C3(9, 9, 13), C3(19, 19, 27), C3(31, 31, 43), C3(255, 249, 232), C3(192, 182, 152), C3(255, 214, 92), C3(52, 52, 70), "newyear" }
+		{ "New Year Gold", C3(10, 9, 8), C3(21, 19, 16), C3(34, 30, 23), C3(255, 248, 232), C3(188, 172, 136), C3(232, 190, 96), C3(58, 50, 36), "newyear" }
 	}) do
 		Pool.theme[i] = { name = d[1], spec = Spec(table.unpack(d)) }
 	end
@@ -13120,7 +13213,7 @@ function Lib.SetupAdvent()
 		{ 6, "Krampus Night", C3(8, 10, 14), C3(16, 20, 28), C3(26, 32, 44), C3(236, 240, 248), C3(140, 152, 172), C3(226, 52, 60), C3(40, 48, 64), "krampusnight" },
 		{ 8, "Midnight Graveyard", C3(10, 13, 10), C3(18, 24, 18), C3(28, 36, 28), C3(232, 242, 228), C3(142, 164, 138), C3(204, 44, 52), C3(44, 56, 44), "graveyard" },
 		{ 11, "Midnight Strike", C3(12, 4, 8), C3(28, 8, 16), C3(46, 14, 26), C3(255, 242, 226), C3(206, 154, 150), C3(255, 192, 84), C3(78, 26, 40), "midnight" },
-		{ 13, "Bloody New Year", C3(16, 3, 7), C3(36, 6, 13), C3(58, 10, 20), C3(255, 246, 232), C3(218, 152, 142), C3(255, 88, 98), C3(96, 22, 34), "newbloody" }
+		{ 13, "Bloody New Year", C3(13, 3, 6), C3(28, 6, 11), C3(46, 10, 18), C3(255, 238, 232), C3(200, 140, 138), C3(214, 36, 58), C3(80, 20, 30), "newbloody" }
 	}) do
 		BloodItem(200 + d[1], d[1], "theme", { name = d[2], spec = Spec(d[2], table.unpack(d, 3)) })
 	end
@@ -13151,6 +13244,19 @@ function Lib.SetupAdvent()
 		count = 4, sizeMin = 11, sizeMax = 14, speed = 7
 	})
 
+	for i, gift in ipairs({
+		{ "theme", { name = "First Dawn 2027", spec = Spec("First Dawn 2027", C3(14, 12, 24), C3(26, 21, 40), C3(42, 33, 58), C3(255, 244, 232), C3(198, 170, 176), C3(255, 170, 104), C3(68, 52, 82), "firstdawn") } },
+		{ "badge", { name = "First of 2027", glyph = "\u{2600}", color = C3(255, 188, 112) } },
+		{ "frame", { name = "Dawn Edge", colors = { C3(255, 200, 130), C3(255, 120, 110), C3(120, 90, 170), C3(255, 120, 110) }, hard = false, speed = 6, thick = 2 } },
+		{ "avatar", { name = "Rising Sun", colors = { C3(255, 236, 190), C3(255, 140, 90) }, hard = false, speed = 4, thick = 3, pulse = 1.6 } },
+		{ "cursor", { name = "Dawn Sparks", glyph = "\u{2726}", glyphs = { "\u{2726}", "\u{25CF}", "\u{2727}" }, colors = { C3(255, 236, 190), C3(255, 176, 104), C3(255, 255, 255) }, life = 1.2, vy = -30, spread = 22, sizeMin = 7, sizeMax = 13, spin = 90, gap = 8, alpha = 0.05 } }
+	}) do
+		local item, id = gift[2], 300 + i
+		item.kind, item.day, item.tag = gift[1], id, "New Year gift 2027"
+		Rewards[id] = item
+		Ids[#Ids + 1] = id
+	end
+
 	local function Now()
 		local ok, value = pcall(function() return Services.Workspace:GetServerTimeNow() end)
 		return ok and value or os.time()
@@ -13176,6 +13282,7 @@ function Lib.SetupAdvent()
 
 	local function IsOwned(id)
 		if Adv.TestAll then return true end
+		if id > 300 then return Adv.Gift == true end
 		if id > 200 then
 			if not Lib.Bloody and Lib.SetupBloody then Lib.SetupBloody() end
 			local B, reward = Lib.Bloody, Rewards[id]
@@ -13194,7 +13301,7 @@ function Lib.SetupAdvent()
 		local list = {}
 		for day in pairs(Adv.Owned) do list[#list + 1] = day end
 		table.sort(list)
-		local json = Http:JSONEncode({ c = list, e = Adv.Equip })
+		local json = Http:JSONEncode({ c = list, e = Adv.Equip, g = Adv.Gift })
 		pcall(writefile, FILE, json .. "||" .. Sign(json))
 	end
 
@@ -13216,6 +13323,7 @@ function Lib.SetupAdvent()
 			local json = raw:sub(1, cut - 1)
 			if raw:sub(cut + 2) ~= Sign(json) then return end
 			local data = Http:JSONDecode(json)
+			Adv.Gift = data.g == true
 			for _, day in ipairs(data.c or {}) do
 				if type(day) == "number" and day >= 1 and day <= DAYS then Adv.Owned[day] = true end
 			end
@@ -13620,6 +13728,27 @@ function Lib.SetupAdvent()
 
 	Load()
 	FxStart(Equipped("cursor"))
+
+	function Adv.GiftState()
+		local date = os.date("*t", math.floor(Now()))
+		if date.year == 2027 and date.month == 1 and date.day == 1 then return "open" end
+		return date.year < 2027 and "wait" or "over"
+	end
+
+	function Adv.ClaimGift()
+		Adv.Gift = true
+		Adv.Save()
+		Adv.Notify()
+	end
+
+	function Adv.WearGift()
+		for id = 302, 305 do
+			Adv.Equip[Rewards[id].kind] = id
+		end
+		Adv.Save()
+		UseTheme(Rewards[301])
+		Adv.Sync()
+	end
 
 	function Adv.Sync()
 		FxStart(Equipped("cursor"))
@@ -58363,8 +58492,137 @@ local function PlayCinematicIntro(onComplete)
 	end)
 end
 
+function Lib.ShowNewYearGift()
+	local Adv = Lib.Advent
+	local C3, Offset, Center = Color3.fromRGB, UDim2.fromOffset, Vector2.new(0.5, 0.5)
+	local Quad, Back, Out, In = Enum.EasingStyle.Quad, Enum.EasingStyle.Back, Enum.EasingDirection.Out, Enum.EasingDirection.In
+	local Gold, Cream, Muted, Red = C3(232, 190, 96), C3(255, 248, 232), C3(170, 158, 134), C3(150, 30, 44)
+
+	local function Round(radius)
+		return Lib.Create("UICorner", { CornerRadius = UDim.new(0, radius) })
+	end
+
+	local function Box(parent, w, h, x, y, color, radius, z)
+		return Lib.Create("Frame", { Size = Offset(w, h), AnchorPoint = Center, Position = Offset(x, y), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = z, Parent = parent, Round(radius) })
+	end
+
+	local function Label(parent, text, size, color, y, height, font)
+		return Lib.Create("TextLabel", {
+			Size = UDim2.new(1, -40, 0, height), Position = Offset(20, y), BackgroundTransparency = 1, Text = text, TextSize = size, TextColor3 = color,
+			Font = font or Enum.Font.GothamMedium, TextWrapped = true, ZIndex = 902, Parent = parent
+		})
+	end
+
+	local overlay = Lib.Create("TextButton", {
+		Name = "NewYearGift", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C3(0, 0, 0), BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
+		Modal = true, ZIndex = 900, Parent = UI.Screen
+	})
+	local view = App.Camera and App.Camera.ViewportSize or Vector2.new(800, 600)
+	local fit = math.min(1, (view.Y - 24) / 420, (view.X - 24) / 340)
+	local scale = Lib.Create("UIScale", { Scale = fit * 0.85 })
+	local card = Lib.Create("Frame", {
+		Size = Offset(340, 420), AnchorPoint = Center, Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = C3(14, 13, 12), ClipsDescendants = true, ZIndex = 901, Parent = overlay,
+		Round(16), scale, Lib.Create("UIStroke", { Color = Gold, Transparency = 0.65, Thickness = 1 })
+	})
+	Lib.Tween(overlay, 0.35, Quad, Out, { BackgroundTransparency = 0.4 })
+	Lib.Tween(scale, 0.5, Back, Out, { Scale = fit })
+
+	local title = Label(card, "Happy New Year!", 22, Cream, 24, 28, Enum.Font.GothamBold)
+	local subtitle = Label(card, "A gift for everyone who came on January 1st", 12, Muted, 56, 32)
+
+	local present = Lib.Create("Frame", { Size = Offset(140, 140), AnchorPoint = Center, Position = Offset(170, 200), BackgroundTransparency = 1, ZIndex = 902, Parent = card })
+	local body = Box(present, 104, 78, 70, 94, Red, 6, 903)
+	Box(body, 16, 78, 52, 39, Gold, 0, 904)
+	local lid = Box(present, 120, 26, 70, 46, C3(176, 38, 52), 5, 905)
+	Box(lid, 16, 26, 60, 13, Gold, 0, 906)
+	for side = -1, 1, 2 do
+		local loop = Box(lid, 26, 16, 60 + side * 15, -5, C3(14, 13, 12), 8, 906)
+		loop.Rotation = side * 22
+		Lib.Create("UIStroke", { Color = Gold, Thickness = 4, Parent = loop })
+	end
+	Box(lid, 14, 12, 60, -1, Gold, 4, 907)
+	local bob = Services.Tween:Create(present, TweenInfo.new(1.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = Offset(170, 190) })
+	bob:Play()
+
+	local function Button(text, y, filled)
+		local button = Lib.Create("TextButton", {
+			Size = UDim2.new(1, -40, 0, 38), Position = Offset(20, y), BackgroundColor3 = filled and Gold or C3(28, 26, 22), Text = text, AutoButtonColor = false,
+			TextColor3 = filled and C3(24, 18, 8) or Cream, TextSize = 14, Font = Enum.Font.GothamBold, ZIndex = 903, Parent = card, Round(10)
+		})
+		button.MouseEnter:Connect(function() Lib.Tween(button, 0.15, Quad, Out, { BackgroundTransparency = 0.15 }) end)
+		button.MouseLeave:Connect(function() Lib.Tween(button, 0.15, Quad, Out, { BackgroundTransparency = 0 }) end)
+		return button
+	end
+
+	local function Close()
+		Lib.Tween(scale, 0.25, Back, In, { Scale = fit * 0.85 })
+		Lib.Tween(overlay, 0.25, Quad, Out, { BackgroundTransparency = 1 })
+		task.delay(0.26, overlay.Destroy, overlay)
+	end
+
+	local open = Button("Open the gift", 344, true)
+	open.Activated:Once(function()
+		Adv.ClaimGift()
+		bob:Cancel()
+		open.Visible = false
+		Lib.Tween(lid, 0.6, Quad, Out, { Position = Offset(120, -90), Rotation = 34 })
+		local rng = Random.new()
+		for i = 1, 42 do
+			local bit = Box(card, rng:NextInteger(3, 6), rng:NextInteger(3, 6), 170, 190, i % 3 == 0 and Cream or Gold, 2, 910)
+			local angle, reach = rng:NextNumber(0, math.pi * 2), rng:NextNumber(60, 190)
+			Lib.Tween(bit, rng:NextNumber(0.8, 1.5), Quad, Out, {
+				Position = Offset(170 + math.cos(angle) * reach, 190 + math.sin(angle) * reach + 40), Rotation = rng:NextInteger(-220, 220), BackgroundTransparency = 1
+			})
+			task.delay(1.6, bit.Destroy, bit)
+		end
+		task.wait(0.65)
+		if not overlay.Parent then return end
+		present:Destroy()
+		title.Text = "Your gift"
+		subtitle.Text = "It stays with you forever"
+		local wishes = {
+			"In 2027 you will finally finish what you keep putting off",
+			"2027 will bring you a friend you will play with for a long time",
+			"In 2027 luck will be on your side more often than you expect",
+			"2027 is your year to start something of your own",
+			"In 2027 one brave decision of yours will pay off",
+			"2027 will give you more calm evenings and good news",
+			"In 2027 you will get better at the thing you love",
+			"2027 will surprise you in a good way"
+		}
+		for i = 1, 5 do
+			local reward = Adv.Reward(300 + i)
+			local row = Lib.Create("CanvasGroup", { Size = UDim2.new(1, -40, 0, 30), Position = Offset(32, 94 + (i - 1) * 34), BackgroundColor3 = C3(25, 23, 20), GroupTransparency = 1, ZIndex = 902, Parent = card, Round(8) })
+			Box(row, 8, 8, 14, 15, reward.color or Gold, 4, 903)
+			Lib.Create("TextLabel", { Size = UDim2.new(0.62, 0, 1, 0), Position = Offset(28, 0), BackgroundTransparency = 1, Text = reward.name, TextColor3 = Cream, TextSize = 12, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 903, Parent = row })
+			Lib.Create("TextLabel", { Size = UDim2.new(0.38, -12, 1, 0), Position = UDim2.fromScale(0.62, 0), BackgroundTransparency = 1, Text = Adv.KindName[reward.kind], TextColor3 = Muted, TextSize = 11, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 903, Parent = row })
+			task.delay((i - 1) * 0.12, Lib.Tween, row, 0.35, Quad, Out, { GroupTransparency = 0, Position = Offset(20, 94 + (i - 1) * 34) })
+		end
+		Label(card, wishes[App.Player.UserId % #wishes + 1], 12, Gold, 268, 30)
+		Button("Wear everything", 310, true).Activated:Once(function()
+			Adv.WearGift()
+			Close()
+		end)
+		Button("Later", 358, false).Activated:Once(Close)
+	end)
+end
+
+function Lib.WatchNewYearGift()
+	while UI.Screen and UI.Screen.Parent do
+		local Adv = Lib.Advent
+		if Adv then
+			if Adv.Gift then return end
+			local state = Adv.GiftState()
+			if UI.Main.Visible and (state == "open" or Adv.TestAll) then return Lib.ShowNewYearGift() end
+			if state == "over" and not Adv.TestAll then return end
+		end
+		task.wait(2)
+	end
+end
+
 Lib.XmasHook()
 Lib.BloodyHook()
+task.spawn(Lib.WatchNewYearGift)
 if Lib.TeleportLoadEnabled() then pcall(Lib.QueueReload) end
 Lib.Version.Check()
 PlayCinematicIntro(StartLoadingSequence)
