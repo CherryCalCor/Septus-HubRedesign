@@ -1,14 +1,18 @@
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/41f65ca7-5e06-4b01-8372-b768b49a7449" width="600">
+</p>
+
 #
 <div align="center">
 
 # SEPTUS HUB
-### REDESIGN V4.3
+### REDESIGN V4.3.1
 
 **"Precision in every line."**
 
-[ ![Version](https://img.shields.io/badge/Version-V4.3-000000?style=for-the-badge) ](ССЫЛКА)
+[ ![Version](https://img.shields.io/badge/Version-V4.3.1-000000?style=for-the-badge) ](ССЫЛКА)
 
-By RS Project x Catalyst Team
+By RS Entertainment
 
 ---
 
