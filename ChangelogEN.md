@@ -4,7 +4,13 @@
 
 ## Changelog
 
-Version "V4.3.1
+Version V4.3.2
+
+				"Adding a New Year gift: everyone who opens Septus Hub on January 1, 2027 (only that day) gets the First Dawn 2027 theme, a badge, a profile frame, an avatar ring, a cursor effect and a personal prediction for the year. The gift stays forever.",
+				"Reworked the New Year Gold theme: a warmer gold palette, a hanging light garland, golden fireworks, a night city with lit windows and falling gold snow.",
+				"Reworked the Bloody New Year theme: a deeper crimson palette, a blood eclipse, cracked dripping baubles, red fireworks, a dark pine forest with watching eyes and two layers of snow."
+
+Version V4.3.1
 
 				"Fixed the Home sidebar after the Bloody New Year tab was added: scrolling the list of sections no longer slides it over the Search bar, the list now starts under the search and scrolls inside its own area (the Settings sidebar got the same fix).",
 				"Fixed layered clothing still fitting the old body instead of the new one from Marketplace > Body > Full Bodies: the hidden original body parts now take the mesh, size and cage of the chosen body, and clothing is refitted several times while the cages load, then goes back to the original fit when the body is taken off.",
