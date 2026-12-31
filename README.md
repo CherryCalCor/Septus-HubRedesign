@@ -1,3 +1,5 @@
+[![Reviewed on ScriptBlox](https://scriptblox.com/badge/Universal-Script-Septus-Hub-V3-237606)](https://scriptblox.com/script/Universal-Script-Septus-Hub-V3-237606)
+
 <p align="center">
   <img src="https://github.com/user-attachments/assets/41f65ca7-5e06-4b01-8372-b768b49a7449" width="600">
 </p>
@@ -54,4 +56,3 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/CherryCalCor/Septus-H
 - [Functions](Functions.md)
 - [ChangelogEN](ChangelogEN.md)
 - [FAQ](FAQ.md)
-
