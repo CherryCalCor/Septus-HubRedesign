@@ -262,8 +262,8 @@ local Refs = App.Refs
 
 Lib.Conns = {}
 Lib.Version = {
-	Current = "4.3.2",
-	Display = "V4.3.2",
+	Current = "4.3.3",
+	Display = "V4.3.3",
 	Url = "https://raw.githubusercontent.com/CherryCalCor/Septus-HubRedesign/refs/heads/main/version.json",
 	Repo = "https://github.com/CherryCalCor/Septus-HubRedesign",
 	Status = "idle",
@@ -4052,6 +4052,8 @@ do
 		["The clock awakens in"] = "Часы пробудятся через",
 		["Midnight has struck"] = "Полночь пробила",
 		["Happy Bloody New Year"] = "С Кровавым Новым годом",
+		["Final day: Jan 2, 00:00 local - Jan 2, 12:00 Belgrade"] = "Последний день: 2 января с 00:00 местного - до 2 января 12:00 по Белграду",
+		["The final day of Bloody New Year now opens on January 2 at 00:00 your local time, and its quests can be completed until January 2, 12:00 Belgrade time."] = "Последний день Bloody New Year теперь открывается 2 января в 00:00 по вашему местному времени, а задания можно выполнять до 12:00 2 января по Белграду.",
 		["Next shard in"] = "Следующий осколок через",
 		["The event ends in"] = "Ивент закончится через",
 		["Dec 21 - Jan 2"] = "21 дек - 2 янв",
@@ -9943,7 +9945,13 @@ end
 function Lib.BuildUpdateLog(view)
 	local releases = {
 		{
-			version = "V4.3.2", date = "Dec 31", latest = true,
+			version = "V4.3.3", date = "Jan 1", latest = true,
+			notes = {
+				"The final day of Bloody New Year now opens on January 2 at 00:00 your local time, and its quests can be completed until January 2, 12:00 Belgrade time."
+			}
+		},
+		{
+			version = "V4.3.2", date = "Dec 31",
 			notes = {
 				"Adding a New Year gift: everyone who opens Septus Hub on January 1, 2027 (only that day) gets the First Dawn 2027 theme, a badge, a profile frame, an avatar ring, a cursor effect and a personal prediction for the year. The gift stays forever.",
 				"Reworked the New Year Gold theme: a warmer gold palette, a hanging light garland, golden fireworks, a night city with lit windows and falling gold snow.",
@@ -16392,6 +16400,7 @@ function Lib.SetupBloody()
 	local X = Lib.Xmas
 	local Http = Services.HttpService
 	local START, DAYS, DAY, PET = 1797843600, 13, 86400, 13
+	local LAST, FINISH = DateTime.fromLocalTime(2027, 1, 2, 0, 0, 0).UnixTimestamp, 1798887600
 	local FILE = "SeptusHub_Bloody_" .. tostring(App.Player.UserId) .. ".json"
 	local B = { Owned = {}, P = {}, Force = {}, Seen = {}, Day = 0, Ticks = 0, Listeners = {}, START = START, DAYS = DAYS, DAY = DAY, PET = PET, Test = X.Test }
 	Lib.Bloody = B
@@ -16446,7 +16455,15 @@ function Lib.SetupBloody()
 
 	function B.RealDay(now)
 		if now < START then return 0 end
-		return math.min(math.floor((now - START) / DAY) + 1, DAYS + 1)
+		if now >= FINISH then return DAYS + 1 end
+		if now >= LAST then return DAYS end
+		return math.min(math.floor((now - START) / DAY) + 1, DAYS - 1)
+	end
+
+	function B.Bounds(d)
+		if d >= DAYS then return LAST, FINISH end
+		local begin = START + (d - 1) * DAY
+		return begin, d == DAYS - 1 and LAST or begin + DAY
 	end
 
 	function B.Clock(seconds)
@@ -16857,7 +16874,7 @@ function Lib.BuildBloody(view)
 	})
 	local timerCaption = Lbl(timerCard, { Size = U(0.6, 0, 0, 14), Position = UDim2.fromOffset(18, 12), Text = "", TextSize = 12, TextColor3 = C3(255, 190, 196) })
 	local timerText = Lbl(timerCard, { Size = U(0.62, 0, 0, 34), Position = UDim2.fromOffset(18, 28), Text = "--:--:--", TextSize = 28, Font = Enum.Font.GothamBold, TextColor3 = WHITE })
-	Lbl(timerCard, { Size = U(0.7, 0, 0, 14), Position = UDim2.fromOffset(18, 64), Text = "A new shard every day at 12:00 MSK", TextSize = 11, TextColor3 = C3(210, 160, 170) })
+	local timerNote = Lbl(timerCard, { Size = U(1, -36, 0, 14), Position = UDim2.fromOffset(18, 64), Text = "A new shard every day at 12:00 MSK", TextSize = 11, TextColor3 = C3(210, 160, 170) })
 	local dayText = Lbl(timerCard, { Size = U(0.36, 0, 0, 20), AnchorPoint = V2(1, 0), Position = U(1, -18, 0, 14), Text = "", TextSize = 15, Font = Enum.Font.GothamBold, TextColor3 = WHITE, TextXAlignment = Right })
 	local countText = Lbl(timerCard, { Size = U(0.36, 0, 0, 16), AnchorPoint = V2(1, 0), Position = U(1, -18, 0, 38), Text = "", TextSize = 12, TextColor3 = C3(255, 190, 196), TextXAlignment = Right })
 	local track = Lib.Create("Frame", {
@@ -17028,8 +17045,9 @@ function Lib.BuildBloody(view)
 	end
 
 	local function ShowTimer()
-		local now = B.Sim and (B.START + (B.Sim - 1) * DAY + 3600) or B.Now()
+		local now = B.Sim and (B.Bounds(B.Sim) + 3600) or B.Now()
 		local day = B.Day
+		timerNote.Text = day >= DAYS - 1 and "Final day: Jan 2, 00:00 local - Jan 2, 12:00 Belgrade" or "A new shard every day at 12:00 MSK"
 		dayText.Text = day >= 1 and day <= DAYS and ("Day " .. day .. " of " .. DAYS) or (day < 1 and "Soon" or "Finished")
 		countText.Text = B.Count() .. " / " .. DAYS .. " shards"
 		if day < 1 then
@@ -17041,10 +17059,11 @@ function Lib.BuildBloody(view)
 			timerText.Text = "Happy Bloody New Year"
 			fill.Size = UDim2.fromScale(1, 1)
 		else
-			local left = B.START + day * DAY - now
+			local begin, finish = B.Bounds(day)
+			local left = math.max(finish - now, 0)
 			timerCaption.Text = day == DAYS and "The event ends in" or "Next shard in"
 			timerText.Text = B.Clock(left)
-			fill.Size = UDim2.fromScale(math.clamp(1 - left / DAY, 0, 1), 1)
+			fill.Size = UDim2.fromScale(math.clamp(1 - left / (finish - begin), 0, 1), 1)
 		end
 	end
 
