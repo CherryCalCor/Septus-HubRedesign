@@ -4,6 +4,10 @@
 
 ## Changelog
 
+Version V4.3.3
+
+				"The final day of Bloody New Year now opens on January 2 at 00:00 your local time, and its quests can be completed until January 2, 12:00 Belgrade time."
+
 Version V4.3.2
 
 				"Adding a New Year gift: everyone who opens Septus Hub on January 1, 2027 (only that day) gets the First Dawn 2027 theme, a badge, a profile frame, an avatar ring, a cursor effect and a personal prediction for the year. The gift stays forever.",
